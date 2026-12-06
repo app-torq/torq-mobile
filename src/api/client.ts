@@ -29,7 +29,7 @@ export interface TorqClientOptions {
   fetch?: typeof globalThis.fetch;
 }
 
-const CSRF_HEADER_PATHS = ['/auth/login', '/setup'];
+const CSRF_HEADER_PATHS = ['/auth/login', '/auth/mfa', '/setup'];
 
 function needsCsrfHeader(url: string, method: string): boolean {
   if (method === 'GET' || method === 'HEAD') return false;

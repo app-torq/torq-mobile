@@ -11,12 +11,14 @@ export class ApiError extends Error {
   readonly code: string;
   readonly fields: Record<string, string>;
   readonly params: Record<string, string | number>;
+  readonly listParams: Record<string, string[]>;
 
   constructor(opts: {
     status: number;
     code: string;
     fields?: Record<string, string>;
     params?: Record<string, string | number>;
+    listParams?: Record<string, string[]>;
   }) {
     super(opts.code);
     this.name = 'ApiError';
@@ -24,6 +26,7 @@ export class ApiError extends Error {
     this.code = opts.code;
     this.fields = opts.fields ?? {};
     this.params = opts.params ?? {};
+    this.listParams = opts.listParams ?? {};
   }
 }
 
@@ -53,6 +56,17 @@ function parseParams(raw: unknown): Record<string, string | number> {
   return out;
 }
 
+function parseListParams(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (Array.isArray(v) && v.every((item) => typeof item === 'string')) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
 export function parseApiError(status: number, body: unknown): ApiError {
   const errObj =
     body && typeof body === 'object' && 'error' in body
@@ -70,6 +84,7 @@ export function parseApiError(status: number, body: unknown): ApiError {
     code,
     fields: parseFields(errObj?.fields),
     params: parseParams(errObj?.params),
+    listParams: parseListParams(errObj?.params),
   });
 }
 
