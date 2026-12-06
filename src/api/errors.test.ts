@@ -1,0 +1,44 @@
+import { ApiError, isApiError, networkError, parseApiError } from './errors';
+
+describe('ApiError and parseApiError', () => {
+  it('parses structured torq error payloads with fields and params', () => {
+    const err = parseApiError(422, {
+      error: {
+        code: 'validation.failed',
+        fields: { odometer_km: 'validation.min' },
+        params: { retry_after_s: 30 },
+      },
+    });
+
+    expect(isApiError(err)).toBe(true);
+    expect(err.status).toBe(422);
+    expect(err.code).toBe('validation.failed');
+    expect(err.fields).toEqual({ odometer_km: 'validation.min' });
+    expect(err.params).toEqual({ retry_after_s: 30 });
+  });
+
+  it('falls back to internal on 5xx and request.failed on 4xx when body is missing', () => {
+    expect(parseApiError(502, null).code).toBe('internal');
+    expect(parseApiError(400, undefined).code).toBe('request.failed');
+    expect(parseApiError(400, { error: { code: '' } }).code).toBe('request.failed');
+  });
+
+  it('ignores malformed fields and params entries', () => {
+    const err = parseApiError(400, {
+      error: {
+        code: 'validation.failed',
+        fields: { a: 'ok', b: 123 },
+        params: { retry_after_s: 15, bad: { nested: true } },
+      },
+    });
+    expect(err.fields).toEqual({ a: 'ok' });
+    expect(err.params).toEqual({ retry_after_s: 15 });
+  });
+
+  it('builds a network error with code network.unreachable', () => {
+    const err = networkError();
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.status).toBe(0);
+    expect(err.code).toBe('network.unreachable');
+  });
+});

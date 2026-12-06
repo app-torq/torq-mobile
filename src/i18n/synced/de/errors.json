@@ -1,0 +1,209 @@
+{
+  "generic": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+  "internal": "Auf dem Server ist ein Fehler aufgetreten. Bitte versuche es erneut.",
+  "not_found": "Dieser Eintrag existiert nicht mehr.",
+  "network": {
+    "unreachable": "torq ist nicht erreichbar. Prüfe deine Verbindung."
+  },
+  "request": {
+    "malformed": "Die Anfrage konnte nicht verarbeitet werden.",
+    "too_large": "Die Anfrage ist zu groß.",
+    "failed": "Die Anfrage ist fehlgeschlagen."
+  },
+  "csrf": {
+    "missing_header": "Die Anfrage wurde aus Sicherheitsgründen blockiert. Lade die Seite neu.",
+    "origin_mismatch": "Die Anfrage wurde aus Sicherheitsgründen blockiert. Lade die Seite neu."
+  },
+  "auth": {
+    "unauthenticated": "Bitte melde dich erneut an.",
+    "forbidden": "Dafür fehlt dir die Berechtigung.",
+    "invalid_credentials": "Benutzername oder Passwort falsch.",
+    "throttled": "Zu viele Versuche. Versuche es in {{retry_after_s}} s erneut.",
+    "mfa_required": "Dieses Konto nutzt die Zwei-Faktor-Anmeldung. Aktualisiere die App, um dich anzumelden.",
+    "mfa_invalid": "Dieser Code hat nicht funktioniert.",
+    "mfa_challenge_expired": "Die Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
+    "mfa_setup_required": "Richte zuerst die Zwei-Faktor-Anmeldung ein.",
+    "link_invalid": "Dieser Link ist nicht mehr gültig. Links funktionieren einmal und laufen nach einer Weile ab.",
+    "throttled_later": "Zu viele Versuche. Versuche es in ein paar Minuten erneut.",
+    "oidc_not_configured": "Single Sign-on ist auf diesem Server nicht eingerichtet.",
+    "oidc_unavailable": "Der Anmeldedienst ist gerade nicht erreichbar. Versuche es später erneut.",
+    "oidc_failed": "Die Anmeldung über den Anbieter ist fehlgeschlagen. Bitte versuche es erneut.",
+    "oidc_cancelled": "Die Anmeldung wurde abgebrochen.",
+    "oidc_expired": "Die Anmeldung hat zu lange gedauert oder wurde schon verwendet. Bitte starte neu.",
+    "oidc_not_linked": "Mit dieser Identität ist kein torq-Konto verknüpft. Melde dich mit deinem Passwort an und verknüpfe sie unter Einstellungen → Anmeldung & Sicherheit, oder bitte einen Administrator darum.",
+    "oidc_not_allowed": "Dein Konto beim Anmeldedienst ist in keiner Gruppe, die torq nutzen darf. Bitte einen Administrator um Zugang.",
+    "oidc_already_linked": "Diese Identität ist bereits mit einem torq-Konto verknüpft, oder dein Konto hat schon eine Verknüpfung.",
+    "oidc_last_method": "Das ist deine einzige Anmeldemöglichkeit und kann daher nicht entfernt werden.",
+    "local_signin_disabled": "Auf diesem Server meldest du dich per Single Sign-on an, Passwörter und Passkeys sind hier nicht nutzbar."
+  },
+  "setup": {
+    "already_completed": "Diese Instanz ist bereits eingerichtet."
+  },
+  "demo": {
+    "accounts_locked": "In der Demo können Konten nicht geändert werden.",
+    "webhooks_locked": "Webhooks sind in der Demo abgeschaltet.",
+    "uploads_locked": "Uploads sind in der Demo abgeschaltet.",
+    "branding_locked": "Name und Logo können in der Demo nicht geändert werden.",
+    "shares_locked": "Öffentliche Links können in der Demo nicht geändert werden.",
+    "legal_locked": "Die rechtlichen Links können in der Demo nicht geändert werden.",
+    "email_locked": "E-Mail ist in der Demo ausgeschaltet."
+  },
+  "user": {
+    "last_admin": "Mindestens ein aktiver Administrator ist erforderlich.",
+    "cannot_delete_self": "Du kannst dein eigenes Konto nicht löschen.",
+    "cannot_disable_self": "Du kannst dein eigenes Konto nicht deaktivieren.",
+    "username_taken": "Dieser Benutzername ist bereits vergeben.",
+    "email_taken": "Ein anderes Konto verwendet diese E-Mail-Adresse bereits.",
+    "invitation_pending": "Dieser Benutzer hat die Einladung noch nicht angenommen. Widerrufe sie stattdessen und lade neu ein.",
+    "not_invited": "Dieser Benutzer hat die Einladung bereits angenommen."
+  },
+  "validation": {
+    "failed": "Bitte prüfe die markierten Felder.",
+    "required": "Pflichtfeld.",
+    "username_format": "3–32 Zeichen: Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich.",
+    "password_too_short": "Mindestens 10 Zeichen.",
+    "password_too_long": "Zu lang.",
+    "length": "Zu kurz oder zu lang.",
+    "invalid_choice": "Wähle eine der Optionen.",
+    "currency_code": "Dreistelliger Code wie EUR.",
+    "number": "Gib eine gültige Zahl ein.",
+    "positive": "Muss größer als null sein.",
+    "non_negative": "Darf nicht negativ sein.",
+    "range": "Außerhalb des erlaubten Bereichs.",
+    "date": "Gib ein gültiges Datum ein.",
+    "future_date": "Darf nicht in der Zukunft liegen.",
+    "url": "Gib eine vollständige http(s)-Adresse ein.",
+    "vin": "1–32 Buchstaben, Ziffern oder Bindestriche.",
+    "header_name": "Kein erlaubter Header-Name.",
+    "duplicate": "Doppelter Eintrag.",
+    "header_value": "Header-Werte dürfen keine Zeilenumbrüche enthalten.",
+    "email": "Gib eine E-Mail-Adresse wie name@example.com ein (ohne Namen, ohne Sonderzeichen).",
+    "requires_tls": "Eine Anmeldung braucht SSL/TLS oder STARTTLS."
+  },
+  "vehicle": {
+    "confirm_name_mismatch": "Der Name stimmt nicht überein.",
+    "odometer_use_quick_update": "Ändere den Kilometerstand über die Aktualisierung.",
+    "hsn_invalid": "Die HSN muss genau 4 Ziffern haben.",
+    "tsn_invalid": "Die TSN muss genau 3 Buchstaben oder Ziffern haben.",
+    "displacement_out_of_range": "Der Hubraum liegt außerhalb des gültigen Bereichs.",
+    "power_out_of_range": "Die Leistung liegt außerhalb des gültigen Bereichs.",
+    "fuel_type_invalid": "Bitte einen Kraftstoff aus der Liste wählen.",
+    "tracking_required": "Ein Fahrzeug braucht einen Kilometerzähler, einen Betriebsstundenzähler oder beides."
+  },
+  "odometer": {
+    "decrease_requires_confirmation": "Das Verringern des Kilometerstands muss bestätigt werden.",
+    "large_jump_requires_confirmation": "Dieser große Sprung muss bestätigt werden.",
+    "reading_linked": "Diese Ablesung gehört zu einem Serviceeintrag oder Projekt. Ändere sie dort.",
+    "last_reading": "Ein Fahrzeug behält mindestens eine Kilometer-Ablesung."
+  },
+  "spec_entries": {
+    "order_mismatch": "Die Liste hat sich inzwischen geändert. Neu laden und erneut versuchen."
+  },
+  "service_log": {
+    "items_required": "Füge mindestens eine Position hinzu.",
+    "duplicate_category": "Jede Kategorie darf pro Eintrag nur einmal vorkommen.",
+    "category_archived": "Diese Kategorie ist archiviert."
+  },
+  "category": {
+    "in_use": "Diese Kategorie wird von Wartungseinträgen oder Erinnerungen verwendet. Archiviere sie stattdessen.",
+    "builtin_readonly": "Integrierte Kategorien können so nicht geändert werden."
+  },
+  "reminder": {
+    "interval_required": "Lege ein Kilometer- oder Zeitintervall fest.",
+    "months_and_days_exclusive": "Monate oder Tage, nicht beides.",
+    "title_required": "Eine eigenständige Prüfung braucht einen Titel.",
+    "lead_exceeds_interval": "Muss kleiner als das Intervall sein.",
+    "linked_use_service_log": "Trage eine Wartung ein, um diese Erinnerung zurückzusetzen."
+  },
+  "attachment": {
+    "too_large": "Die Datei ist größer als {{max_mb}} MB.",
+    "type_not_allowed": "Erlaubt sind nur JPEG-, PNG-, WebP-, HEIC-Bilder und PDF-Dateien.",
+    "empty": "Die Datei ist leer.",
+    "missing_file": "Es wurde keine Datei gesendet."
+  },
+  "repair": {
+    "completed_before_started": "Der Abschluss darf nicht vor dem Beginn liegen.",
+    "torque_spec_invalid": "Jedes Anzugsmoment braucht eine Bezeichnung und einen Wert über 0 Nm.",
+    "status_use_status_endpoint": "Ändere den Status über das Statusmenü.",
+    "vehicle_immutable": "Ein Projekt kann nicht zu einem anderen Fahrzeug wechseln.",
+    "tag_invalid": "Tags dürfen keine Kommas oder Anführungszeichen enthalten.",
+    "too_many_tags": "Ein Projekt kann höchstens 50 Tags haben.",
+    "work_log_wrong_project": "Dieser Arbeitsprotokoll-Eintrag gehört nicht zu diesem Projekt."
+  },
+  "parts": {
+    "order_mismatch": "Die Teileliste hat sich inzwischen geändert. Neu laden und erneut versuchen."
+  },
+  "report": {
+    "invalid_range": "Das Startdatum muss vor dem Enddatum liegen."
+  },
+  "catalog": {
+    "hsn_invalid": "Die HSN muss genau 4 Ziffern haben.",
+    "tsn_invalid": "Die TSN muss genau 3 Buchstaben oder Ziffern haben.",
+    "updates_disabled": "Online-Aktualisierungen des Katalogs sind auf diesem Server abgeschaltet (TORQ_CATALOG_ONLINE_UPDATES).",
+    "update_running": "Es läuft bereits eine Katalog-Aktualisierung."
+  },
+  "specs": {
+    "autofill_disabled": "Die automatische Datenermittlung ist auf diesem Server nicht eingerichtet (GEMINI_API_KEY und TAVILY_API_KEY).",
+    "autofill_failed": "Die automatische Ermittlung ist fehlgeschlagen: Die Websuche oder Gemini hat nicht geantwortet. Versuche es später erneut.",
+    "autofill_model_unavailable": "Das eingestellte Gemini-Modell ist nicht mehr verfügbar. Ein Administrator muss GEMINI_MODEL auf ein aktuelles Modell setzen (Standard: gemini-3.5-flash).",
+    "autofill_quota": "Das Gemini-Kontingent dieses API-Keys ist aufgebraucht. Prüfe die Limits unter ai.dev/rate-limit und versuche es später erneut.",
+    "autofill_key_invalid": "Google hat den API-Key abgelehnt. Ein Administrator muss GEMINI_API_KEY prüfen.",
+    "autofill_search_quota": "Die Tavily-Suchguthaben sind aufgebraucht (der kostenlose Tarif enthält 1.000 pro Monat). Versuche es im nächsten Monat erneut oder prüfe deinen Tarif unter app.tavily.com.",
+    "autofill_search_key_invalid": "Tavily hat den API-Key abgelehnt. Ein Administrator muss TAVILY_API_KEY prüfen.",
+    "autofill_timeout": "Die Ermittlung hat länger als 3 Minuten gedauert und wurde abgebrochen. Vermutlich antwortet das Gemini-Modell gerade langsam; ein Administrator kann mit GEMINI_MODEL ein schnelleres einstellen (Standard: gemini-3.5-flash).",
+    "autofill_busy": "Gemini ist gerade überlastet (Google meldet hohe Nachfrage). Versuche es in einer Minute erneut."
+  },
+  "priority": {
+    "order_mismatch": "Die Prioritätenliste wurde inzwischen geändert. Neu laden und erneut versuchen."
+  },
+  "hour_meter": {
+    "limit_reached": "Dieses Fahrzeug hat bereits einen Betriebsstundenzähler.",
+    "in_use": "Serviceeinträge, Reparaturen oder Erinnerungen nutzen diesen Zähler. Benenne ihn stattdessen um.",
+    "required": "Ein Fahrzeug ohne Kilometerzähler braucht seinen Betriebsstundenzähler.",
+    "decrease_requires_confirmation": "Das Verringern der Betriebsstunden muss bestätigt werden.",
+    "large_jump_requires_confirmation": "Dieser große Sprung muss bestätigt werden.",
+    "reading_linked": "Diese Ablesung gehört zu einem Serviceeintrag oder Projekt. Ändere sie dort.",
+    "last_reading": "Ein Betriebsstundenzähler behält mindestens eine Ablesung."
+  },
+  "instance": {
+    "logo_type_not_allowed": "Das Logo muss ein PNG-, JPEG- oder SVG-Bild sein.",
+    "logo_too_large": "Das Logo ist größer als {{max_mb}} MB."
+  },
+  "share": {
+    "disabled": "Öffentliche Links sind auf diesem Server ausgeschaltet."
+  },
+  "role": {
+    "builtin_locked": "Eingebaute Rollen können nicht gelöscht und die Rolle Administrator nicht geändert werden.",
+    "move_to_invalid": "Wähle eine andere Rolle für die Benutzer dieser Rolle."
+  },
+  "mfa": {
+    "code_invalid": "Dieser Code hat nicht funktioniert. Prüfe die Uhrzeit auf deinem Handy und nimm den aktuellen Code.",
+    "required": "Für dein Konto ist die Zwei-Faktor-Anmeldung Pflicht, deshalb kannst du die letzte Methode nicht entfernen.",
+    "no_factor": "Richte zuerst die Zwei-Faktor-Anmeldung ein.",
+    "no_setup": "Starte die Einrichtung erneut.",
+    "totp_enabled": "Es ist bereits eine Authenticator-App eingerichtet."
+  },
+  "passkey": {
+    "unavailable": "Passkeys brauchen die Serveradresse (TORQ_BASE_URL).",
+    "invalid": "Der Passkey konnte nicht geprüft werden.",
+    "verification_required": "Mit diesem Passkey geht die Anmeldung ohne Passwort nicht, weil er dich nicht prüft (PIN oder Biometrie)."
+  },
+  "sharing": {
+    "refused": "Dieses Fahrzeug kann nicht mit diesem Benutzer geteilt werden. Prüfe den Benutzernamen."
+  },
+  "email": {
+    "auth_failed": "Der Mailserver hat Benutzername oder Passwort abgelehnt.",
+    "unreachable": "Der Mailserver ist nicht erreichbar. Prüfe Servername und Port.",
+    "tls_failed": "Keine sichere Verbindung zum Mailserver (Zertifikat oder Verschlüsselungseinstellung).",
+    "rejected": "Der Mailserver hat die E-Mail oder die Adresse abgelehnt.",
+    "temporary": "Der Mailserver ist ausgelastet oder hat die E-Mail zurückgestellt; sie wird später erneut versucht.",
+    "failed": "Senden fehlgeschlagen.",
+    "not_configured": "E-Mail ist nicht eingerichtet oder ausgeschaltet.",
+    "managed_by_environment": "Der Mailserver ist über Umgebungsvariablen festgelegt.",
+    "reset_unavailable": "Passwort zurücksetzen per E-Mail ist auf diesem Server nicht verfügbar.",
+    "link_expired": "Der Link ist abgelaufen, bevor die E-Mail gesendet werden konnte.",
+    "recipient_changed": "Nicht gesendet: Der Empfänger wurde deaktiviert oder gelöscht, hat seine Adresse geändert oder vor dem Versand den Zugriff verloren.",
+    "invitations_unavailable": "Einladungen brauchen eingeschaltete E-Mail und TORQ_BASE_URL.",
+    "address_unconfirmed": "Bestätige zuerst deine E-Mail-Adresse: Öffne den Link, den torq dir geschickt hat, oder bitte einen Administrator, deine Adresse einzutragen."
+  }
+}
