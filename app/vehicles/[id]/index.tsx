@@ -3,7 +3,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { canSeeArea, useAuth } from '@/auth';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
+import { useOffline } from '@/api/OfflineContext';
 import { useVehicle } from '@/features/read/hooks';
 import { fuelTypeLabel } from '@/features/read/labels';
 import { powerW } from '@/lib/format';
@@ -11,6 +12,7 @@ import { useFormatter, vehicleDistanceUnit, vehicleTitle } from '@/lib/useFormat
 import {
   AuthenticatedImage,
   Badge,
+  Button,
   Card,
   colors,
   ErrorState,
@@ -26,6 +28,7 @@ export default function VehicleOverviewScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user } = useAuth();
+  const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const vehicleId = Number(params.id);
@@ -109,6 +112,41 @@ export default function VehicleOverviewScreen() {
                     {hm.name}: {fmt.hours(hm.current_hours)}
                   </Text>
                 ))}
+              </View>
+            ) : null}
+
+            {(v.has_odometer && hasUserPermission(user, 'vehicles.edit', v)) ||
+            hasUserPermission(user, 'service_logs.write', v) ? (
+              <View style={styles.quickActions}>
+                {v.has_odometer && hasUserPermission(user, 'vehicles.edit', v) ? (
+                  <Button
+                    label={t('write.odometer.button')}
+                    variant="secondary"
+                    disabled={isOffline}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/vehicles/[id]/odometer',
+                        params: { id: String(v.id) },
+                      })
+                    }
+                    style={styles.quickActionBtn}
+                    testID="vehicle-update-odometer-button"
+                  />
+                ) : null}
+                {hasUserPermission(user, 'service_logs.write', v) ? (
+                  <Button
+                    label={t('write.serviceLog.addButton')}
+                    disabled={isOffline}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/service-logs/new',
+                        params: { vehicleId: String(v.id) },
+                      })
+                    }
+                    style={styles.quickActionBtn}
+                    testID="vehicle-log-service-button"
+                  />
+                ) : null}
               </View>
             ) : null}
           </Card>
@@ -255,6 +293,14 @@ const styles = StyleSheet.create({
   metricValue: {
     ...typography.metric,
     color: colors.text,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+  },
+  quickActionBtn: {
+    flex: 1,
   },
   section: {
     gap: spacing.sm,

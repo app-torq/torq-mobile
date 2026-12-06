@@ -3,9 +3,10 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { canSeeArea, useAuth } from '@/auth';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useServiceCategories, useServiceLog, useVehicle } from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
+import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
 import { safeQuantityUnit, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
   AuthenticatedImage,
@@ -150,6 +151,13 @@ export default function ServiceLogDetailScreen() {
                   ))}
               </View>
             </View>
+          ) : null}
+
+          {hasUserPermission(user, 'service_logs.write', vehicleQuery.data) ? (
+            <PhotoPickerSection
+              endpoint={`/service-logs/${log.id}/attachments`}
+              onUploaded={() => void logQuery.refetch()}
+            />
           ) : null}
         </>
       ) : null}

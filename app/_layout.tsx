@@ -135,9 +135,36 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="vehicles/[id]/odometer"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="service-logs/new"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="service-logs/[id]"
                   options={{
                     headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="repairs/new"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
                     headerStyle: { backgroundColor: colors.bg },
                     headerTintColor: colors.text,
                   }}

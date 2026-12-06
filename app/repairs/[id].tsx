@@ -1,9 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { canSeeArea, useAuth } from '@/auth';
+import { useOffline } from '@/api/OfflineContext';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useRepair, useVehicle } from '@/features/read/hooks';
 import {
   partStatusLabel,
@@ -11,24 +12,51 @@ import {
   repairStatusLabel,
   repairStatusTone,
 } from '@/features/read/labels';
-import { useFormatter, vehicleTitle } from '@/lib/useFormatter';
+import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
+import {
+  todayIsoDate,
+  useCreateRepairPart,
+  useSetRepairStatus,
+  useUpdateRepairPart,
+} from '@/features/write/mutations';
+import { translateError } from '@/i18n/translateError';
+import { distanceField, parseMoneyToCents, readDistance } from '@/lib/format';
+import {
+  prefsFromUser,
+  useFormatter,
+  vehicleDistanceUnit,
+  vehicleTitle,
+} from '@/lib/useFormatter';
 import {
   AuthenticatedImage,
   Badge,
+  Button,
   Card,
   colors,
   ErrorState,
+  Field,
   ListRow,
   LoadingState,
   OfflineBanner,
   radius,
   spacing,
+  touchTarget,
   typography,
 } from '@/theme';
+
+const REPAIR_STATUSES = ['planned', 'in_progress', 'waiting_on_parts', 'completed'] as const;
+const PART_STATUS_ORDER = ['needed', 'ordered', 'in_stock', 'installed'] as const;
+
+function nextPartStatus(current: string): string {
+  const idx = PART_STATUS_ORDER.indexOf(current as (typeof PART_STATUS_ORDER)[number]);
+  if (idx < 0 || idx >= PART_STATUS_ORDER.length - 1) return PART_STATUS_ORDER[0];
+  return PART_STATUS_ORDER[idx + 1] ?? PART_STATUS_ORDER[0];
+}
 
 export default function RepairDetailScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
+  const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const repairId = Number(params.id);
@@ -37,6 +65,22 @@ export default function RepairDetailScreen() {
   const rep = repairQuery.data;
   const vehicleQuery = useVehicle(rep?.vehicle_id ?? Number.NaN);
   const showAttachments = canSeeArea(user, 'attachments.view');
+  const canWrite = hasUserPermission(user, 'repairs.write', vehicleQuery.data);
+
+  const setStatusMutation = useSetRepairStatus(repairId);
+  const updatePartMutation = useUpdateRepairPart(repairId);
+  const createPartMutation = useCreateRepairPart(repairId);
+
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [completing, setCompleting] = useState(false);
+  const [completedOn, setCompletedOn] = useState(todayIsoDate());
+  const [completionOdoText, setCompletionOdoText] = useState<string | null>(null);
+
+  const [showAddPart, setShowAddPart] = useState(false);
+  const [partName, setPartName] = useState('');
+  const [partQty, setPartQty] = useState('1');
+  const [partOem, setPartOem] = useState('');
+  const [partCost, setPartCost] = useState('');
 
   if (repairQuery.isPending && !rep) {
     return (
@@ -46,6 +90,83 @@ export default function RepairDetailScreen() {
       </View>
     );
   }
+
+  const v = vehicleQuery.data;
+  const prefs = prefsFromUser(user);
+  const unit = vehicleDistanceUnit(v);
+  const initialOdo = distanceField(v?.current_odometer_km ?? 0, unit, prefs.numberFormat);
+  const effectiveOdoText = completionOdoText ?? initialOdo.text;
+
+  const handleStatusSelect = async (nextStatus: string) => {
+    if (!rep || nextStatus === rep.status || isOffline) return;
+    setActionError(null);
+    if (nextStatus === 'completed') {
+      setCompleting(true);
+      return;
+    }
+    setCompleting(false);
+    try {
+      await setStatusMutation.mutateAsync({ status: nextStatus });
+    } catch (err) {
+      setActionError(translateError(err));
+    }
+  };
+
+  const handleConfirmComplete = async () => {
+    setActionError(null);
+    const completionKm = v?.has_odometer
+      ? readDistance(effectiveOdoText, initialOdo, unit, prefs.numberFormat)
+      : undefined;
+    try {
+      await setStatusMutation.mutateAsync({
+        status: 'completed',
+        completed_on: completedOn.trim() || todayIsoDate(),
+        completion_odometer_km: completionKm,
+      });
+      setCompleting(false);
+    } catch (err) {
+      setActionError(translateError(err));
+    }
+  };
+
+  const handleCyclePart = async (partId: number, currentStatus: string) => {
+    if (!canWrite || isOffline) return;
+    setActionError(null);
+    try {
+      await updatePartMutation.mutateAsync({
+        partId,
+        body: { status: nextPartStatus(currentStatus) },
+      });
+    } catch (err) {
+      setActionError(translateError(err));
+    }
+  };
+
+  const handleAddPart = async () => {
+    if (!partName.trim()) return;
+    setActionError(null);
+    const qty = Math.max(1, Number.parseInt(partQty, 10) || 1);
+    const unitCostCents = partCost.trim()
+      ? parseMoneyToCents(partCost, prefs.numberFormat)
+      : null;
+    try {
+      await createPartMutation.mutateAsync({
+        name: partName.trim(),
+        quantity: qty,
+        oem_part_number: partOem.trim(),
+        unit_cost_cents: unitCostCents,
+        cost_type: 'parts',
+        status: 'needed',
+      });
+      setPartName('');
+      setPartQty('1');
+      setPartOem('');
+      setPartCost('');
+      setShowAddPart(false);
+    } catch (err) {
+      setActionError(translateError(err));
+    }
+  };
 
   return (
     <ScrollView
@@ -62,6 +183,12 @@ export default function RepairDetailScreen() {
       <Stack.Screen options={{ title: rep?.title ?? t('repairs.title') }} />
       <OfflineBanner onRetry={() => void repairQuery.refetch()} />
 
+      {actionError ? (
+        <Card style={styles.errorCard} accessibilityRole="alert">
+          <Text style={styles.errorText}>{actionError}</Text>
+        </Card>
+      ) : null}
+
       {repairQuery.isError && !rep ? (
         <ErrorState error={repairQuery.error} onRetry={() => void repairQuery.refetch()} />
       ) : null}
@@ -76,9 +203,7 @@ export default function RepairDetailScreen() {
                 tone={repairStatusTone(rep.status)}
               />
             </View>
-            {vehicleQuery.data ? (
-              <Text style={styles.subtitle}>{vehicleTitle(vehicleQuery.data)}</Text>
-            ) : null}
+            {v ? <Text style={styles.subtitle}>{vehicleTitle(v)}</Text> : null}
             <View style={styles.metaRow}>
               {rep.parts_total_cents > 0 ? (
                 <Text style={styles.metaText}>
@@ -106,6 +231,68 @@ export default function RepairDetailScreen() {
               </View>
             ) : null}
           </Card>
+
+          {canWrite ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('write.repair.statusSection')}</Text>
+              <View style={styles.chipRow}>
+                {REPAIR_STATUSES.map((st) => {
+                  const selected = rep.status === st;
+                  return (
+                    <Pressable
+                      key={st}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected, disabled: isOffline }}
+                      disabled={isOffline || setStatusMutation.isPending}
+                      onPress={() => void handleStatusSelect(st)}
+                      style={[styles.chip, selected && styles.chipActive]}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                        {repairStatusLabel(st, t)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {completing ? (
+                <Card style={styles.formCard}>
+                  <Text style={styles.formTitle}>{t('write.repair.completeTitle')}</Text>
+                  <Field
+                    label={t('write.repair.completedOnLabel')}
+                    value={completedOn}
+                    onChangeText={setCompletedOn}
+                    autoCapitalize="none"
+                  />
+                  {v?.has_odometer ? (
+                    <Field
+                      label={t('write.repair.completionOdometerLabel', {
+                        unit: t(`units.${unit}`),
+                      })}
+                      value={effectiveOdoText}
+                      onChangeText={setCompletionOdoText}
+                      keyboardType="number-pad"
+                    />
+                  ) : null}
+                  <View style={styles.formActions}>
+                    <Button
+                      label={t('common.cancel')}
+                      variant="secondary"
+                      onPress={() => setCompleting(false)}
+                      style={styles.flexBtn}
+                    />
+                    <Button
+                      label={t('write.repair.confirmComplete')}
+                      loading={setStatusMutation.isPending}
+                      disabled={isOffline}
+                      onPress={() => void handleConfirmComplete()}
+                      style={styles.flexBtn}
+                    />
+                  </View>
+                </Card>
+              ) : null}
+            </View>
+          ) : null}
 
           {rep.symptom || rep.root_cause || rep.special_tools || rep.procedure_notes ? (
             <View style={styles.section}>
@@ -157,6 +344,9 @@ export default function RepairDetailScreen() {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>{t('repairs.partsSection')}</Text>
+            {canWrite && rep.parts.length > 0 ? (
+              <Text style={styles.metaText}>{t('write.repair.tapPartHint')}</Text>
+            ) : null}
             {rep.parts.length === 0 ? (
               <Card>
                 <Text style={styles.subtitle}>{t('repairs.noParts')}</Text>
@@ -183,11 +373,72 @@ export default function RepairDetailScreen() {
                           tone={partStatusTone(part.status)}
                         />
                       }
+                      onPress={
+                        canWrite && !isOffline
+                          ? () => void handleCyclePart(part.id, part.status)
+                          : undefined
+                      }
                     />
                   );
                 })}
               </Card>
             )}
+
+            {canWrite ? (
+              showAddPart ? (
+                <Card style={styles.formCard}>
+                  <Text style={styles.formTitle}>{t('write.repair.addPartTitle')}</Text>
+                  <Field
+                    label={t('write.repair.partNameLabel')}
+                    value={partName}
+                    onChangeText={setPartName}
+                    placeholder={t('write.repair.partNamePlaceholder')}
+                  />
+                  <Field
+                    label={t('write.repair.partQtyLabel')}
+                    value={partQty}
+                    onChangeText={setPartQty}
+                    keyboardType="number-pad"
+                  />
+                  <Field
+                    label={t('write.repair.partOemLabel')}
+                    value={partOem}
+                    onChangeText={setPartOem}
+                    autoCapitalize="characters"
+                  />
+                  <Field
+                    label={t('write.repair.partCostLabel', {
+                      currency: prefs.currencySymbol ?? prefs.currencyCode,
+                    })}
+                    value={partCost}
+                    onChangeText={setPartCost}
+                    keyboardType="decimal-pad"
+                  />
+                  <View style={styles.formActions}>
+                    <Button
+                      label={t('common.cancel')}
+                      variant="secondary"
+                      onPress={() => setShowAddPart(false)}
+                      style={styles.flexBtn}
+                    />
+                    <Button
+                      label={t('write.repair.addPartButton')}
+                      loading={createPartMutation.isPending}
+                      disabled={isOffline}
+                      onPress={() => void handleAddPart()}
+                      style={styles.flexBtn}
+                    />
+                  </View>
+                </Card>
+              ) : (
+                <Button
+                  label={t('write.repair.addPartButton')}
+                  variant="secondary"
+                  disabled={isOffline}
+                  onPress={() => setShowAddPart(true)}
+                />
+              )
+            ) : null}
           </View>
 
           {rep.work_log.length > 0 ? (
@@ -226,6 +477,13 @@ export default function RepairDetailScreen() {
                   ))}
               </View>
             </View>
+          ) : null}
+
+          {canWrite ? (
+            <PhotoPickerSection
+              endpoint={`/repairs/${rep.id}/attachments`}
+              onUploaded={() => void repairQuery.refetch()}
+            />
           ) : null}
         </>
       ) : null}
@@ -283,6 +541,47 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
+  chipRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  chip: {
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipActive: {
+    backgroundColor: colors.accent,
+    borderColor: colors.accent,
+  },
+  chipText: {
+    ...typography.body,
+    color: colors.textSecondary,
+  },
+  chipTextActive: {
+    color: colors.accentText,
+    fontWeight: '600',
+  },
+  formCard: {
+    gap: spacing.md,
+  },
+  formTitle: {
+    ...typography.heading,
+    color: colors.text,
+  },
+  formActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  flexBtn: {
+    flex: 1,
+  },
   detailsCard: {
     gap: spacing.md,
   },
@@ -311,5 +610,13 @@ const styles = StyleSheet.create({
     height: 108,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceElevated,
+  },
+  errorCard: {
+    backgroundColor: colors.dangerSurface,
+    borderColor: colors.danger,
+  },
+  errorText: {
+    ...typography.body,
+    color: colors.danger,
   },
 });

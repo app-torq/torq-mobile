@@ -3,12 +3,14 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { canSeeArea, useAuth } from '@/auth';
+import { useOffline } from '@/api/OfflineContext';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { type RepairStatusFilter, useRepairs, useVehicles } from '@/features/read/hooks';
 import { repairStatusLabel, repairStatusTone } from '@/features/read/labels';
 import { useFormatter, vehicleTitle } from '@/lib/useFormatter';
 import {
   Badge,
+  Button,
   Card,
   colors,
   EmptyState,
@@ -34,6 +36,7 @@ export default function RepairsTabScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user } = useAuth();
+  const { isOffline } = useOffline();
   const fmt = useFormatter();
   const [filter, setFilter] = useState<RepairStatusFilter>('all');
 
@@ -64,6 +67,15 @@ export default function RepairsTabScreen() {
       }
     >
       <OfflineBanner onRetry={() => void repairsQuery.refetch()} />
+
+      {hasUserPermission(user, 'repairs.write') ? (
+        <Button
+          label={t('write.repair.addButton')}
+          disabled={isOffline}
+          onPress={() => router.push('/repairs/new')}
+          testID="repairs-new-button"
+        />
+      ) : null}
 
       <ScrollView
         horizontal
