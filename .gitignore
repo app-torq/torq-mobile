@@ -42,6 +42,9 @@ test-results/
 CLAUDE*
 claude*
 .claude/
+GEMINI*
+gemini*
+.agents/
 .specify/
 specs/
 PLAN.md

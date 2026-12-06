@@ -5,42 +5,50 @@
   <img alt="torq" src="https://raw.githubusercontent.com/app-torq/torq/main/docs/assets/torq-logo-w-title-light.svg" width="280">
 </picture>
 
-**torq for iOS: a native app for the self-hosted maintenance logbook.**
+**torq mobile: a native app for the self-hosted maintenance logbook.**
 
-[![Status](https://img.shields.io/badge/status-on%20ice-9cf?logo=snowflake&logoColor=white)](#why-on-ice)
-[![Use instead](https://img.shields.io/badge/use%20instead-torq%20web%20app-2496ED?logo=safari&logoColor=white)](https://github.com/app-torq/torq)
-[![Platform](https://img.shields.io/badge/platform-iOS-black?logo=apple&logoColor=white)](#)
-[![License: MIT](https://img.shields.io/github/license/app-torq/torq-ios)](LICENSE)
+[![Status](https://img.shields.io/badge/status-in%20development-f59e0b)](#status)
+[![Platform](https://img.shields.io/badge/Android-first-3DDC84?logo=android&logoColor=white)](#status)
+[![iOS](https://img.shields.io/badge/iOS-planned-555?logo=apple&logoColor=white)](#ios-status)
+[![License: MIT](https://img.shields.io/github/license/app-torq/torq-mobile)](LICENSE)
 
-[torq server](https://github.com/app-torq/torq) · [Demo](https://demo.torq-app.tech) · [Use torq on your phone](#use-torq-on-your-phone-today)
+[torq server](https://github.com/app-torq/torq) · [Demo](https://demo.torq-app.tech) · [Use torq on your phone today](#use-torq-on-your-phone-today)
 
 </div>
 
-> [!IMPORTANT]
-> **This project is on ice.** There is no app to install, and none is in development right now. Use the [torq web app](https://github.com/app-torq/torq) on your phone instead, see below.
+> [!NOTE]
+> **In early development.** There is no installable release yet. Use the [torq web app](https://github.com/app-torq/torq) on your phone in the meantime — see below.
 
-## Why on ice
+## Status
 
-torq would never be in the App Store, but even installing an iOS app outside of it, through [AltStore PAL](https://altstore.io) in the EU or as an ad-hoc build, requires a paid **Apple Developer Program membership of 99 USD per year**. The only free way, self-signing with your own Apple ID, expires every 7 days, and that's not something to ask of users.
+**Android comes first.** The app is built with React Native and Expo from a single cross-platform codebase and will be distributed for free on Android via **GitHub Releases** (auto-updatable with [Obtainium](https://obtainium.imranr.dev/)), **IzzyOnDroid**, and optionally **F-Droid** — no Google Play Store required.
 
-For a free, self-hosted hobby project, that fee isn't feasible right now. torq's web app is getting better on phones instead, as a progressive web app (PWA) you can put on your home screen. It covers the same ground without an install.
+### iOS status
 
-If enough people want a native app and would chip in to cover the developer fee, it can be picked up again. The groundwork is in place: the torq server already supports token sign-in for apps and publishes its API contract with every release. Let us know with a feature request in the [torq repository](https://github.com/app-torq/torq/issues).
+Because the codebase is shared, iOS support is kept ready in parallel. However, distributing an iOS app outside the App Store (through [AltStore PAL](https://altstore.io) in the EU or as ad-hoc builds) requires a paid **Apple Developer Program membership of 99 USD per year** (free self-signing expires every 7 days). Once donations cover that fee, an iOS release can follow quickly from the same repository.
+
+## What's planned
+
+A native app for the things you do **at the car**, with greasy hands and patchy garage Wi-Fi:
+
+- Logging a service with photos from the camera
+- Updating the odometer
+- Working through a repair project's parts checklist
+- Reading the spec sheet offline (persisted cache)
+- Local reminder notifications (no central push relay)
+
+The app talks directly to your own self-hosted [torq server](https://github.com/app-torq/torq) over its REST API (`/api/v1`), with its API client generated from the server's [OpenAPI contract](https://github.com/app-torq/torq/blob/main/openapi.yaml). No analytics, no crash reporting services, no third-party tracking.
 
 ## Use torq on your phone today
 
-torq's web interface is built for phones, too. Put it on your home screen and it opens like an app:
+Until v1.0.0 is ready, torq's web interface works as a progressive web app (PWA) on phones:
 
-- **iPhone / iPad (Safari):** open your torq address, tap **Share** → **Add to Home Screen**.
 - **Android (Chrome):** open your torq address, tap **⋮** → **Add to Home screen** (or **Install app**).
+- **iPhone / iPad (Safari):** open your torq address, tap **Share** → **Add to Home Screen**.
 
-It then opens in its own window and starts instantly; your data stays on your server. The [install guide](https://github.com/app-torq/torq/blob/main/docs/install-on-phone.md) has the details, including the iPhone note that the home-screen app needs its own sign-in.
+It opens in its own window and starts fast; your data stays on your server. The [install guide](https://docs.torq-app.tech) has the details.
 
 You need a running [torq server](https://github.com/app-torq/torq#quick-start), or try the [demo](https://demo.torq-app.tech) first (user `demo`, password `password123`).
-
-## What was planned
-
-A native app for the things you do at the car: logging a service with photos from the camera, updating the odometer, working through a repair's parts list, reading the spec sheet offline, and local reminder notifications. It was to be built with React Native and Expo, with its API client generated from the server's [OpenAPI contract](https://github.com/app-torq/torq/blob/main/openapi.yaml), and distributed through AltStore PAL in the EU.
 
 ## License
 

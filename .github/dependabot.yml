@@ -1,0 +1,23 @@
+# Weekly version updates. Workflow actions are pinned to commit SHAs, so this
+# keeps them current. Security updates are enabled separately in repo settings.
+# Major npm upgrades (including Expo SDK upgrades) are done by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
+    groups:
+      npm:
+        update-types: [minor, patch]

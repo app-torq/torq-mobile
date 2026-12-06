@@ -1,0 +1,95 @@
+import { buildUserAgent, createTorqClient, unwrapApiCall } from './client';
+import { ApiError } from './errors';
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('buildUserAgent', () => {
+  it('formats torq user agent with platform, OS version, and device model', () => {
+    expect(
+      buildUserAgent({
+        appVersion: '0.1.0',
+        platform: 'Android',
+        osVersion: '15',
+        deviceModel: 'Pixel 8',
+      }),
+    ).toBe('torq/0.1.0 (Android 15; Pixel 8)');
+  });
+
+  it('omits missing OS version or model cleanly', () => {
+    expect(buildUserAgent({ appVersion: '1.0.0', platform: 'Android' })).toBe(
+      'torq/1.0.0 (Android)',
+    );
+  });
+});
+
+describe('createTorqClient', () => {
+  it('attaches User-Agent and Bearer token on authenticated calls', async () => {
+    let seenRequest: Request | undefined;
+    const mockFetch: typeof fetch = async (input) => {
+      seenRequest = input instanceof Request ? input : new Request(input);
+      return jsonResponse({
+        version: '1.25.0',
+        api_version: 24,
+        setup_required: false,
+        demo_mode: false,
+        token_auth: true,
+      });
+    };
+
+    const client = createTorqClient({
+      baseUrl: 'https://demo.torq-app.tech',
+      getToken: () => 'secret-token',
+      userAgent: 'torq/0.1.0 (Android 15; Pixel 8)',
+      fetch: mockFetch,
+    });
+
+    const data = await unwrapApiCall(client.GET('/instance'));
+    expect(data.api_version).toBe(24);
+    expect(seenRequest?.url).toBe('https://demo.torq-app.tech/api/v1/instance');
+    expect(seenRequest?.headers.get('User-Agent')).toBe('torq/0.1.0 (Android 15; Pixel 8)');
+    expect(seenRequest?.headers.get('Authorization')).toBe('Bearer secret-token');
+  });
+
+  it('sends X-Torq-Request: 1 on unauthenticated login and fires callbacks on 401/403', async () => {
+    const onUnauthorized = jest.fn();
+    const onMfaSetupRequired = jest.fn();
+    let seenHeaders: Headers | undefined;
+
+    const mockFetch: typeof fetch = async (input) => {
+      const req = input instanceof Request ? input : new Request(input);
+      seenHeaders = req.headers;
+      if (req.url.endsWith('/auth/login')) {
+        return jsonResponse({ error: { code: 'auth.unauthenticated' } }, 401);
+      }
+      return jsonResponse({ error: { code: 'auth.mfa_setup_required' } }, 403);
+    };
+
+    const client = createTorqClient({
+      baseUrl: 'https://demo.torq-app.tech',
+      getToken: () => null,
+      userAgent: 'torq/0.1.0 (Android 15; Pixel 8)',
+      onUnauthorized,
+      onMfaSetupRequired,
+      fetch: mockFetch,
+    });
+
+    await expect(
+      unwrapApiCall(
+        client.POST('/auth/login', {
+          body: { username: 'demo', password: 'wrong', token: true },
+        }),
+      ),
+    ).rejects.toMatchObject({ status: 401, code: 'auth.unauthenticated' });
+
+    expect(seenHeaders?.get('X-Torq-Request')).toBe('1');
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+
+    await expect(unwrapApiCall(client.GET('/vehicles'))).rejects.toBeInstanceOf(ApiError);
+    expect(onMfaSetupRequired).toHaveBeenCalledTimes(1);
+  });
+});

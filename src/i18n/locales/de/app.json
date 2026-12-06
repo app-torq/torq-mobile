@@ -1,0 +1,50 @@
+{
+  "appName": "torq",
+  "common": {
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "confirm": "Bestätigen",
+    "done": "Fertig",
+    "loading": "Wird geladen…",
+    "ok": "OK",
+    "retry": "Erneut versuchen",
+    "save": "Speichern"
+  },
+  "tabs": {
+    "today": "Heute",
+    "vehicles": "Fahrzeuge",
+    "repairs": "Reparaturen",
+    "settings": "Einstellungen"
+  },
+  "offline": {
+    "banner": "Offline — Daten von {{time}}",
+    "writeDisabled": "Du bist offline. Zum Speichern erneut verbinden."
+  },
+  "foundation": {
+    "title": "torq mobile",
+    "subtitle": "Selbstgehosteter Fahrzeugwartungs- und DIY-Reparatur-Tracker."
+  },
+  "units": {
+    "h": "h",
+    "min": "min",
+    "km": "km",
+    "mi": "mi",
+    "l": "L",
+    "ml": "mL",
+    "qt": "qt",
+    "gal": "gal",
+    "fl_oz": "fl oz",
+    "nm": "Nm",
+    "lbft": "lb-ft",
+    "bar": "bar",
+    "psi": "psi",
+    "kpa": "kPa",
+    "cc": "cm³",
+    "ci": "ci",
+    "kw": "kW",
+    "ps": "PS",
+    "hp": "hp",
+    "mm": "mm",
+    "in": "in"
+  }
+}
