@@ -55,8 +55,8 @@ export function createTorqClient(options: TorqClientOptions) {
       } else if (needsCsrfHeader(request.url, request.method)) {
         request.headers.set('X-Torq-Request', '1');
       }
-
-      return request;
+      // Return undefined so openapi-fetch keeps the mutated request without
+      // running an instanceof check across polyfilled Request classes.
     },
     async onResponse({ response }) {
       if (response.status === 401 || response.status === 403) {
@@ -73,7 +73,9 @@ export function createTorqClient(options: TorqClientOptions) {
           // Non-JSON error body; leave for caller to handle via unwrapResponse.
         }
       }
-      return response;
+      // Return undefined: Expo's `expo/fetch` returns a FetchResponse that is
+      // not `instanceof globalThis.Response`, which causes openapi-fetch to
+      // throw if `onResponse` returns it.
     },
   };
 

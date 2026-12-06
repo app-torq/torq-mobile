@@ -1,0 +1,39 @@
+name: Accessibility barrier
+description: Something in torq mobile is hard or impossible to use with TalkBack, VoiceOver, large text, or other assistive technology.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this; accessibility problems are treated as bugs. English or German are both fine.
+        See [ACCESSIBILITY.md](https://github.com/app-torq/torq-mobile/blob/main/ACCESSIBILITY.md) for what torq mobile aims for.
+        If you'd rather not report in public, see that file for a private way.
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What is the barrier?
+      description: Which screen or task, and what goes wrong. For example "The category picker cannot be dismissed with TalkBack."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to get there
+      description: The steps to reach the problem.
+    validations:
+      required: true
+  - type: input
+    id: technology
+    attributes:
+      label: Assistive technology, OS version, and device
+      placeholder: TalkBack on Pixel 8 (Android 15), VoiceOver on iPhone 15, 200 % system font scale, …
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: torq mobile version
+      description: Shown under **Settings → About & licenses**.
+      placeholder: v1.0.0
+    validations:
+      required: true

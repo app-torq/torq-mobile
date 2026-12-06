@@ -31,6 +31,9 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-notifications',
     'expo-background-task',
+    'expo-sharing',
+    'expo-camera',
+    'expo-asset',
     [
       'expo-splash-screen',
       {

@@ -17,6 +17,7 @@ import {
   todayIsoDate,
   useCreateRepairPart,
   useSetRepairStatus,
+  useUpdateRepair,
   useUpdateRepairPart,
 } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
@@ -68,10 +69,13 @@ export default function RepairDetailScreen() {
   const canWrite = hasUserPermission(user, 'repairs.write', vehicleQuery.data);
 
   const setStatusMutation = useSetRepairStatus(repairId);
+  const updateRepairMutation = useUpdateRepair(repairId);
   const updatePartMutation = useUpdateRepairPart(repairId);
   const createPartMutation = useCreateRepairPart(repairId);
 
   const [actionError, setActionError] = useState<string | null>(null);
+  const [editingProcedure, setEditingProcedure] = useState(false);
+  const [procedureDraft, setProcedureDraft] = useState('');
   const [completing, setCompleting] = useState(false);
   const [completedOn, setCompletedOn] = useState(todayIsoDate());
   const [completionOdoText, setCompletionOdoText] = useState<string | null>(null);
@@ -163,6 +167,19 @@ export default function RepairDetailScreen() {
       setPartOem('');
       setPartCost('');
       setShowAddPart(false);
+    } catch (err) {
+      setActionError(translateError(err));
+    }
+  };
+
+  const handleSaveProcedure = async () => {
+    if (!rep || isOffline) return;
+    setActionError(null);
+    try {
+      await updateRepairMutation.mutateAsync({
+        procedure_notes: procedureDraft,
+      });
+      setEditingProcedure(false);
     } catch (err) {
       setActionError(translateError(err));
     }
@@ -294,7 +311,7 @@ export default function RepairDetailScreen() {
             </View>
           ) : null}
 
-          {rep.symptom || rep.root_cause || rep.special_tools || rep.procedure_notes ? (
+          {rep.symptom || rep.root_cause || rep.special_tools ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('repairs.detailsSection')}</Text>
               <Card style={styles.detailsCard}>
@@ -316,15 +333,65 @@ export default function RepairDetailScreen() {
                     <Text style={styles.body}>{rep.special_tools}</Text>
                   </View>
                 ) : null}
-                {rep.procedure_notes ? (
-                  <View style={styles.detailBlock}>
-                    <Text style={styles.detailLabel}>{t('repairs.procedureNotes')}</Text>
-                    <Text style={styles.body}>{rep.procedure_notes}</Text>
-                  </View>
-                ) : null}
               </Card>
             </View>
           ) : null}
+
+          <View style={styles.section}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>{t('repairs.procedureNotes')}</Text>
+              {canWrite && !editingProcedure ? (
+                <Button
+                  label={t('common.edit')}
+                  variant="ghost"
+                  disabled={isOffline}
+                  onPress={() => {
+                    setProcedureDraft(rep.procedure_notes ?? '');
+                    setEditingProcedure(true);
+                  }}
+                  testID="repair-edit-procedure-button"
+                />
+              ) : null}
+            </View>
+            {editingProcedure ? (
+              <Card style={styles.formCard}>
+                <Field
+                  label={t('repairs.procedureNotes')}
+                  value={procedureDraft}
+                  onChangeText={setProcedureDraft}
+                  multiline
+                  numberOfLines={6}
+                  style={styles.multilineInput}
+                  editable={!isOffline && !updateRepairMutation.isPending}
+                  testID="repair-procedure-input"
+                />
+                <View style={styles.formActions}>
+                  <Button
+                    label={t('common.cancel')}
+                    variant="secondary"
+                    onPress={() => setEditingProcedure(false)}
+                    style={styles.flexBtn}
+                  />
+                  <Button
+                    label={t('common.save')}
+                    loading={updateRepairMutation.isPending}
+                    disabled={isOffline}
+                    onPress={() => void handleSaveProcedure()}
+                    style={styles.flexBtn}
+                    testID="repair-save-procedure-button"
+                  />
+                </View>
+              </Card>
+            ) : (
+              <Card>
+                {rep.procedure_notes ? (
+                  <Text style={styles.body}>{rep.procedure_notes}</Text>
+                ) : (
+                  <Text style={styles.subtitle}>{t('common.none')}</Text>
+                )}
+              </Card>
+            )}
+          </View>
 
           {rep.torque_specs.length > 0 ? (
             <View style={styles.section}>
@@ -534,6 +601,15 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: spacing.sm,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  multilineInput: {
+    minHeight: 120,
+    textAlignVertical: 'top',
   },
   sectionTitle: {
     ...typography.caption,

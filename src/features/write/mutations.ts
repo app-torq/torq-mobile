@@ -245,3 +245,62 @@ export function useResumeReminder(vehicleId: number) {
     },
   });
 }
+
+export function useUpdateHours(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (params: {
+      meterId: number;
+      hours: number;
+      reading_date?: string;
+      note?: string;
+      confirm_decrease?: boolean;
+      confirm_large_jump?: boolean;
+    }) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.POST('/hour-meters/{id}/readings', {
+          params: { path: { id: params.meterId } },
+          body: {
+            hours: params.hours,
+            reading_date: params.reading_date,
+            note: params.note,
+            confirm_decrease: params.confirm_decrease,
+            confirm_large_jump: params.confirm_large_jump,
+          },
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders(String(vehicleId)) });
+    },
+  });
+}
+
+export function useUpdateRepair(repairId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['RepairInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PATCH('/repairs/{id}', {
+          params: { path: { id: repairId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repair(String(repairId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repairs() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}

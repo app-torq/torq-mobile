@@ -1,12 +1,18 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useOffline } from '@/api/OfflineContext';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
+import {
+  type ExportFormat,
+  exportVehicleHistory,
+  slugifyVehicleName,
+} from '@/features/export/exportHistory';
 import { useVehicle } from '@/features/read/hooks';
 import { fuelTypeLabel } from '@/features/read/labels';
+import { translateError } from '@/i18n/translateError';
 import { powerW } from '@/lib/format';
 import { useFormatter, vehicleDistanceUnit, vehicleTitle } from '@/lib/useFormatter';
 import {
@@ -27,11 +33,14 @@ import {
 export default function VehicleOverviewScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, serverUrl, token, userAgent, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const vehicleId = Number(params.id);
+
+  const [exporting, setExporting] = useState<ExportFormat | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const vehicleQuery = useVehicle(vehicleId);
   const v = vehicleQuery.data;
@@ -52,6 +61,33 @@ export default function VehicleOverviewScreen() {
   const title = v ? vehicleTitle(v) : t('tabs.vehicles');
   const unit = vehicleDistanceUnit(v);
   const watts = v ? powerW(v) : null;
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+  const canEditVehicle = hasUserPermission(user, 'vehicles.edit', v);
+  const canExport = hasUserPermission(user, 'history.export', v);
+
+  const handleExport = async (format: ExportFormat) => {
+    if (!v || !serverUrl || !token || isOffline) return;
+    setExportError(null);
+    setExporting(format);
+    try {
+      await exportVehicleHistory({
+        serverUrl,
+        token,
+        userAgent,
+        vehicleId: v.id,
+        vehicleSlug: slugifyVehicleName(vehicleTitle(v)),
+        format,
+      });
+    } catch (err) {
+      if (err instanceof Error && err.message === 'SHARING_UNAVAILABLE') {
+        setExportError(t('write.export.sharingUnavailable'));
+      } else {
+        setExportError(translateError(err));
+      }
+    } finally {
+      setExporting(null);
+    }
+  };
 
   return (
     <ScrollView
@@ -104,7 +140,9 @@ export default function VehicleOverviewScreen() {
                   {fmt.distance(v.current_odometer_km, unit)}
                 </Text>
               </View>
-            ) : v.hour_meters.length > 0 ? (
+            ) : null}
+
+            {v.hour_meters.length > 0 ? (
               <View style={styles.metricBlock}>
                 <Text style={styles.metricLabel}>{t('vehicles.hourMeters')}</Text>
                 {v.hour_meters.map((hm) => (
@@ -115,10 +153,11 @@ export default function VehicleOverviewScreen() {
               </View>
             ) : null}
 
-            {(v.has_odometer && hasUserPermission(user, 'vehicles.edit', v)) ||
+            {(v.has_odometer && canEditVehicle) ||
+            (v.hour_meters.length > 0 && canEditVehicle) ||
             hasUserPermission(user, 'service_logs.write', v) ? (
               <View style={styles.quickActions}>
-                {v.has_odometer && hasUserPermission(user, 'vehicles.edit', v) ? (
+                {v.has_odometer && canEditVehicle ? (
                   <Button
                     label={t('write.odometer.button')}
                     variant="secondary"
@@ -131,6 +170,21 @@ export default function VehicleOverviewScreen() {
                     }
                     style={styles.quickActionBtn}
                     testID="vehicle-update-odometer-button"
+                  />
+                ) : null}
+                {v.hour_meters.length > 0 && canEditVehicle ? (
+                  <Button
+                    label={t('write.hours.button')}
+                    variant="secondary"
+                    disabled={isOffline}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/vehicles/[id]/hours',
+                        params: { id: String(v.id) },
+                      })
+                    }
+                    style={styles.quickActionBtn}
+                    testID="vehicle-update-hours-button"
                   />
                 ) : null}
                 {hasUserPermission(user, 'service_logs.write', v) ? (
@@ -238,6 +292,56 @@ export default function VehicleOverviewScreen() {
               <ListRow title={t('vehicles.power')} subtitle={fmt.power(watts)} />
             ) : null}
           </Card>
+
+          {canExport ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('write.export.sectionTitle')}</Text>
+              <Card style={styles.exportCard}>
+                {exportError ? (
+                  <Text style={styles.errorText} accessibilityRole="alert">
+                    {exportError}
+                  </Text>
+                ) : null}
+                <View style={styles.exportRow}>
+                  {apiVersion >= 19 ? (
+                    <Button
+                      label={
+                        exporting === 'pdf' ? t('write.export.exporting') : t('write.export.pdf')
+                      }
+                      variant="secondary"
+                      loading={exporting === 'pdf'}
+                      disabled={isOffline || exporting !== null}
+                      onPress={() => void handleExport('pdf')}
+                      style={styles.quickActionBtn}
+                      testID="vehicle-export-pdf-button"
+                    />
+                  ) : null}
+                  <Button
+                    label={
+                      exporting === 'csv' ? t('write.export.exporting') : t('write.export.csv')
+                    }
+                    variant="secondary"
+                    loading={exporting === 'csv'}
+                    disabled={isOffline || exporting !== null}
+                    onPress={() => void handleExport('csv')}
+                    style={styles.quickActionBtn}
+                    testID="vehicle-export-csv-button"
+                  />
+                  <Button
+                    label={
+                      exporting === 'json' ? t('write.export.exporting') : t('write.export.json')
+                    }
+                    variant="secondary"
+                    loading={exporting === 'json'}
+                    disabled={isOffline || exporting !== null}
+                    onPress={() => void handleExport('json')}
+                    style={styles.quickActionBtn}
+                    testID="vehicle-export-json-button"
+                  />
+                </View>
+              </Card>
+            </View>
+          ) : null}
         </>
       ) : null}
     </ScrollView>
@@ -296,11 +400,25 @@ const styles = StyleSheet.create({
   },
   quickActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
     paddingTop: spacing.xs,
   },
   quickActionBtn: {
     flex: 1,
+    minWidth: 120,
+  },
+  exportCard: {
+    gap: spacing.sm,
+  },
+  exportRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  errorText: {
+    ...typography.caption,
+    color: colors.danger,
   },
   section: {
     gap: spacing.sm,

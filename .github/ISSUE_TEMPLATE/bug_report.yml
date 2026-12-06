@@ -1,0 +1,82 @@
+name: Bug report
+description: Something in torq mobile doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. English or German are both fine.
+        Please don't include passwords, tokens, or other personal data, and report security issues
+        [privately](https://github.com/app-torq/torq-mobile/security/advisories/new) instead.
+
+        If the problem also happens in the **torq web app** or is a server/API bug, please open the issue in
+        [app-torq/torq](https://github.com/app-torq/torq/issues/new?template=bug_report.yml) instead.
+  - type: input
+    id: app-version
+    attributes:
+      label: torq mobile version
+      description: Shown under **Settings → About & licenses**. Please check that the problem still happens in the latest release.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: torq server version & API level
+      description: Shown under **Settings → Server**.
+      placeholder: v1.25.0 (API level 24)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android (GitHub Release / Obtainium)
+        - Android (IzzyOnDroid / F-Droid)
+        - Android (built from source / emulator)
+        - iOS (built from source / simulator)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS version
+      placeholder: Pixel 8 (Android 15), Samsung Galaxy S24 (Android 14), …
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, including any error message. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest way to make it happen again.
+      placeholder: |
+        1. Open a vehicle
+        2. Tap "Update odometer"
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: server-connection
+    attributes:
+      label: How are you connecting to your torq server?
+      options:
+        - Public HTTPS (domain / reverse proxy)
+        - Local network HTTP (LAN IP or .local)
+        - VPN / Tailscale / WireGuard
+        - The public demo (demo.torq-app.tech)
+        - Offline (cached data)

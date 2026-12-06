@@ -92,4 +92,34 @@ describe('createTorqClient', () => {
     await expect(unwrapApiCall(client.GET('/vehicles'))).rejects.toBeInstanceOf(ApiError);
     expect(onMfaSetupRequired).toHaveBeenCalledTimes(1);
   });
+
+  it('works with Expo FetchResponse objects that are not instanceof global Response', async () => {
+    const payload = { token: 'tok_demo', user: { id: 1 }, instance: { api_version: 24 } };
+    // Simulate expo/fetch FetchResponse (not instanceof globalThis.Response).
+    const expoLikeResponse = {
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'Content-Type': 'application/json' }),
+      json: async () => payload,
+      text: async () => JSON.stringify(payload),
+      clone: () => expoLikeResponse,
+    } as unknown as Response;
+
+    expect(expoLikeResponse instanceof Response).toBe(false);
+
+    const mockFetch: typeof fetch = async () => expoLikeResponse;
+    const client = createTorqClient({
+      baseUrl: 'https://demo.torq-app.tech',
+      getToken: () => null,
+      userAgent: 'torq/0.1.0 (Android 15; Pixel 8)',
+      fetch: mockFetch,
+    });
+
+    const data = await unwrapApiCall(
+      client.POST('/auth/login', {
+        body: { username: 'demo', password: 'password123', token: true },
+      }),
+    );
+    expect(data.token).toBe('tok_demo');
+  });
 });
