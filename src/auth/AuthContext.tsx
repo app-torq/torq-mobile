@@ -34,6 +34,7 @@ export type SignInResult =
 export interface AuthContextValue {
   status: AuthStatus;
   serverUrl: string | null;
+  token: string | null;
   serverInfo: ServerInfo | null;
   instance: InstanceInfo | null;
   user: User | null;
@@ -332,6 +333,7 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
     () => ({
       status,
       serverUrl,
+      token,
       serverInfo,
       instance,
       user,
@@ -350,6 +352,7 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
     [
       status,
       serverUrl,
+      token,
       serverInfo,
       instance,
       user,

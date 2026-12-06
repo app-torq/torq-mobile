@@ -1,13 +1,24 @@
 import '@/i18n';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { OfflineProvider } from '@/api/OfflineContext';
 import { AuthProvider, useAuth } from '@/auth';
 import { colors } from '@/theme';
+
+const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+const asyncStoragePersister = createAsyncStoragePersister({
+  storage: AsyncStorage,
+  key: 'torq.queryCache.v1',
+});
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { status, serverInfo } = useAuth();
@@ -63,6 +74,7 @@ export default function RootLayout() {
           queries: {
             retry: 1,
             staleTime: 30_000,
+            gcTime: CACHE_MAX_AGE_MS,
           },
         },
       }),
@@ -70,19 +82,79 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <StatusBar style="light" />
-          <AuthGate>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.bg },
-              }}
-            />
-          </AuthGate>
-        </AuthProvider>
-      </QueryClientProvider>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister: asyncStoragePersister,
+          maxAge: CACHE_MAX_AGE_MS,
+        }}
+      >
+        <OfflineProvider>
+          <AuthProvider>
+            <StatusBar style="light" />
+            <AuthGate>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                }}
+              >
+                <Stack.Screen name="index" />
+                <Stack.Screen name="(onboarding)" />
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen
+                  name="vehicles/[id]/index"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="vehicles/[id]/specs"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="vehicles/[id]/logbook"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="vehicles/[id]/reminders"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="service-logs/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="repairs/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+              </Stack>
+            </AuthGate>
+          </AuthProvider>
+        </OfflineProvider>
+      </PersistQueryClientProvider>
     </SafeAreaProvider>
   );
 }
