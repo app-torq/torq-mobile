@@ -27,6 +27,8 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-localization',
     'expo-secure-store',
+    'expo-notifications',
+    'expo-background-task',
     './plugins/withAndroidNetworkSecurityConfig',
   ],
   experiments: {
