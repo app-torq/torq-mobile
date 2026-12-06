@@ -1,0 +1,22 @@
+appId: tech.torqapp.mobile
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: "server-url-input"
+- tapOn:
+    id: "server-url-input"
+- inputText: "${SERVER_URL}"
+- tapOn:
+    id: "server-connect-button"
+- assertVisible:
+    id: "signin-username-input"
+- tapOn:
+    id: "signin-username-input"
+- inputText: "${TORQ_USER}"
+- tapOn:
+    id: "signin-password-input"
+- inputText: "${TORQ_PASSWORD}"
+- tapOn:
+    id: "signin-submit-button"
+- assertVisible: "Today"
