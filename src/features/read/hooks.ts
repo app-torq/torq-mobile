@@ -1,0 +1,217 @@
+import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+
+import { unwrapApiCall } from '@/api/client';
+import { isApiError } from '@/api/errors';
+import { useOffline } from '@/api/OfflineContext';
+import { queryKeys } from '@/api/queryKeys';
+import { canSeeArea, useAuth } from '@/auth';
+
+function useTrackedFetch() {
+  const { markOnline, markOffline } = useOffline();
+
+  return useCallback(
+    async <T,>(promise: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> => {
+      try {
+        const data = await unwrapApiCall(promise);
+        markOnline();
+        return data;
+      } catch (err) {
+        if (isApiError(err) && err.status === 0) {
+          markOffline();
+        }
+        throw err;
+      }
+    },
+    [markOnline, markOffline],
+  );
+}
+
+export function useDashboard() {
+  const { client, status } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.dashboard,
+    enabled: status === 'authenticated' && Boolean(client),
+    queryFn: () => track(client!.GET('/dashboard')),
+  });
+}
+
+export function useVehicles() {
+  const { client, status } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.vehicles,
+    enabled: status === 'authenticated' && Boolean(client),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles', { params: { query: { archived: 'all' } } }),
+      );
+      return res.items;
+    },
+  });
+}
+
+export function useVehicle(vehicleId: number) {
+  const { client, status } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.vehicle(String(vehicleId)),
+    enabled: status === 'authenticated' && Boolean(client) && Number.isFinite(vehicleId),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}', { params: { path: { id: vehicleId } } }),
+      );
+      return res.vehicle;
+    },
+  });
+}
+
+export function useVehicleSpecs(vehicleId: number) {
+  const { client, status } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.vehicleSpecs(String(vehicleId)),
+    enabled: status === 'authenticated' && Boolean(client) && Number.isFinite(vehicleId),
+    queryFn: () =>
+      track(client!.GET('/vehicles/{id}/specs', { params: { path: { id: vehicleId } } })),
+  });
+}
+
+export function useServiceCategories() {
+  const { client, status } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.serviceCategories,
+    enabled: status === 'authenticated' && Boolean(client),
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/service-categories', {
+          params: { query: { include_archived: 'true' } },
+        }),
+      );
+      return res.items;
+    },
+  });
+}
+
+export function useServiceLogs(vehicleId?: number) {
+  const { client, status, user } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.serviceLogs(vehicleId ? String(vehicleId) : undefined),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      canSeeArea(user, 'service_logs.view'),
+    queryFn: () =>
+      track(
+        client!.GET('/service-logs', {
+          params: { query: { vehicle_id: vehicleId, limit: 100 } },
+        }),
+      ),
+  });
+}
+
+export function useServiceLog(id: number) {
+  const { client, status, user } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.serviceLog(String(id)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(id) &&
+      canSeeArea(user, 'service_logs.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/service-logs/{id}', { params: { path: { id } } }),
+      );
+      return res.service_log;
+    },
+  });
+}
+
+export type RepairStatusFilter =
+  | 'all'
+  | 'planned'
+  | 'in_progress'
+  | 'waiting_on_parts'
+  | 'completed';
+
+export function useRepairs(options?: { vehicleId?: number; status?: RepairStatusFilter }) {
+  const { client, status: authStatus, user } = useAuth();
+  const track = useTrackedFetch();
+  const statusFilter =
+    options?.status && options.status !== 'all' ? [options.status] : undefined;
+
+  return useQuery({
+    queryKey: [
+      ...queryKeys.repairs(options?.vehicleId ? String(options.vehicleId) : undefined),
+      options?.status ?? 'all',
+    ] as const,
+    enabled:
+      authStatus === 'authenticated' &&
+      Boolean(client) &&
+      canSeeArea(user, 'repairs.view'),
+    queryFn: () =>
+      track(
+        client!.GET('/repairs', {
+          params: {
+            query: {
+              vehicle_id: options?.vehicleId,
+              status: statusFilter,
+              limit: 100,
+            },
+          },
+        }),
+      ),
+  });
+}
+
+export function useRepair(id: number) {
+  const { client, status, user } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.repair(String(id)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(id) &&
+      canSeeArea(user, 'repairs.view'),
+    queryFn: async () => {
+      const res = await track(client!.GET('/repairs/{id}', { params: { path: { id } } }));
+      return res.repair;
+    },
+  });
+}
+
+export function useReminders(vehicleId?: number) {
+  const { client, status, user } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.reminders(vehicleId ? String(vehicleId) : undefined),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      canSeeArea(user, 'reminders.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/reminders', {
+          params: { query: { vehicle_id: vehicleId, include_paused: 'true' } },
+        }),
+      );
+      return res.items;
+    },
+  });
+}

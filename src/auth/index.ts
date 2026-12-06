@@ -18,6 +18,12 @@ export {
   type ServerInfo,
 } from './instanceProbe';
 export {
+  canSeeArea,
+  hasUserPermission,
+  type SeeArea,
+  type WritePermission,
+} from './permissions';
+export {
   clearServerUrl,
   clearToken,
   loadStoredSession,
