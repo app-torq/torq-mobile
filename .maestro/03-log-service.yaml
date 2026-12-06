@@ -1,0 +1,10 @@
+appId: tech.torqapp.mobile
+---
+- tapOn: "Vehicles"
+- tapOn: "${VEHICLE_NAME}"
+- tapOn:
+    id: "vehicle-log-service-button"
+- tapOn: "Oil change"
+- tapOn:
+    id: "service-log-save-button"
+- assertVisible: "Oil change"

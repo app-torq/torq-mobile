@@ -1,0 +1,10 @@
+appId: tech.torqapp.mobile
+---
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element:
+      id: "settings-signout-button"
+- tapOn:
+    id: "settings-signout-button"
+- assertVisible:
+    id: "signin-username-input"

@@ -1,0 +1,13 @@
+appId: tech.torqapp.mobile
+---
+- tapOn: "Repairs"
+- tapOn:
+    id: "repairs-new-button"
+- tapOn:
+    id: "repair-title-input"
+- inputText: "Brake pads check"
+- tapOn:
+    id: "repair-save-button"
+- assertVisible: "Brake pads check"
+- tapOn: "In progress"
+- assertVisible: "In progress"

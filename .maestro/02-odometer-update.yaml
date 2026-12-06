@@ -1,0 +1,15 @@
+appId: tech.torqapp.mobile
+---
+- tapOn: "Vehicles"
+- tapOn: "${VEHICLE_NAME}"
+- tapOn:
+    id: "vehicle-update-odometer-button"
+- assertVisible:
+    id: "odometer-reading-input"
+- tapOn:
+    id: "odometer-reading-input"
+- eraseText
+- inputText: "${NEW_ODOMETER}"
+- tapOn:
+    id: "odometer-save-button"
+- assertVisible: "${VEHICLE_NAME}"

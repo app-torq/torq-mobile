@@ -41,3 +41,22 @@ jobs:
 
       - name: i18n parity & error code check
         run: npm run i18n:check
+
+  android-prebuild:
+    name: Android prebuild (CNG & config plugins)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Expo prebuild (Android)
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Verify Android network_security_config generated
+        run: test -f android/app/src/main/res/xml/network_security_config.xml

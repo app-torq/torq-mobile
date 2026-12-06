@@ -6,11 +6,13 @@ const config: ExpoConfig = {
   scheme: 'torq',
   version: '0.1.0',
   orientation: 'portrait',
+  icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#09090b',
   android: {
     package: 'tech.torqapp.mobile',
     adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#09090b',
     },
   },
@@ -29,6 +31,14 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-notifications',
     'expo-background-task',
+    [
+      'expo-splash-screen',
+      {
+        image: './assets/splash-icon.png',
+        imageWidth: 200,
+        backgroundColor: '#09090b',
+      },
+    ],
     './plugins/withAndroidNetworkSecurityConfig',
   ],
   experiments: {
