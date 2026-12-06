@@ -5,10 +5,13 @@
     "close": "Close",
     "confirm": "Confirm",
     "done": "Done",
+    "edit": "Edit",
     "loading": "Loading…",
+    "none": "None",
     "ok": "OK",
     "retry": "Retry",
-    "save": "Save"
+    "save": "Save",
+    "search": "Search…"
   },
   "tabs": {
     "today": "Today",
@@ -394,7 +397,43 @@
       "uploading": "Uploading…",
       "uploadsDisabled": "Photo uploads are disabled on this server.",
       "permissionDenied": "Camera or photo library permission was denied."
-    }
+    },
+    "hours": {
+      "title": "Update hour meter",
+      "button": "Update hours",
+      "meterLabel": "Hour meter",
+      "readingLabel": "New reading (h)",
+      "readingPlaceholder": "Enter hours",
+      "dateLabel": "Date",
+      "noteLabel": "Note (optional)",
+      "notePlaceholder": "Reason for correction or note",
+      "invalidReading": "Please enter a valid non-negative hour reading.",
+      "confirmDecreaseTitle": "Reading is lower than current",
+      "confirmDecreaseButton": "Confirm lower reading",
+      "confirmLargeJumpTitle": "Unusually large increase",
+      "confirmLargeJumpButton": "Confirm large jump",
+      "saving": "Saving…"
+    },
+    "export": {
+      "sectionTitle": "Export history",
+      "pdf": "Export PDF",
+      "csv": "Export CSV",
+      "json": "Export JSON",
+      "exporting": "Exporting…",
+      "sharingUnavailable": "Sharing files is not available on this device."
+    },
+    "selectCategory": "Select category…"
+  },
+  "qr": {
+    "title": "Scan torq QR code",
+    "scanButton": "Scan QR",
+    "permissionTitle": "Camera access needed",
+    "permissionBody": "Allow camera access to scan torq vehicle QR codes.",
+    "grantPermission": "Allow camera",
+    "hint": "Point the camera at a torq vehicle QR code.",
+    "scanAgain": "Scan again",
+    "invalidCode": "This QR code is not a recognized torq link.",
+    "wrongServer": "This QR code belongs to a different torq server ({{origin}})."
   },
   "units": {
     "h": "h",

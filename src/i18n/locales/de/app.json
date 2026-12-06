@@ -5,10 +5,13 @@
     "close": "Schließen",
     "confirm": "Bestätigen",
     "done": "Fertig",
+    "edit": "Bearbeiten",
     "loading": "Wird geladen…",
+    "none": "Keine",
     "ok": "OK",
     "retry": "Erneut versuchen",
-    "save": "Speichern"
+    "save": "Speichern",
+    "search": "Suchen…"
   },
   "tabs": {
     "today": "Heute",
@@ -394,7 +397,43 @@
       "uploading": "Wird hochgeladen…",
       "uploadsDisabled": "Foto-Uploads sind auf diesem Server deaktiviert.",
       "permissionDenied": "Zugriff auf Kamera oder Mediathek wurde verweigert."
-    }
+    },
+    "hours": {
+      "title": "Betriebsstunden aktualisieren",
+      "button": "Stunden aktualisieren",
+      "meterLabel": "Betriebsstundenzähler",
+      "readingLabel": "Neuer Stand (h)",
+      "readingPlaceholder": "Stunden eingeben",
+      "dateLabel": "Datum",
+      "noteLabel": "Notiz (optional)",
+      "notePlaceholder": "Grund für Korrektur oder Notiz",
+      "invalidReading": "Bitte gib einen gültigen Stundenwert ein.",
+      "confirmDecreaseTitle": "Stand ist niedriger als aktuell",
+      "confirmDecreaseButton": "Niedrigeren Stand bestätigen",
+      "confirmLargeJumpTitle": "Ungewöhnlich großer Sprung",
+      "confirmLargeJumpButton": "Großen Sprung bestätigen",
+      "saving": "Wird gespeichert…"
+    },
+    "export": {
+      "sectionTitle": "Historie exportieren",
+      "pdf": "PDF exportieren",
+      "csv": "CSV exportieren",
+      "json": "JSON exportieren",
+      "exporting": "Wird exportiert…",
+      "sharingUnavailable": "Dateien teilen wird auf diesem Gerät nicht unterstützt."
+    },
+    "selectCategory": "Kategorie auswählen…"
+  },
+  "qr": {
+    "title": "torq QR-Code scannen",
+    "scanButton": "QR scannen",
+    "permissionTitle": "Kamerazugriff erforderlich",
+    "permissionBody": "Erlaube den Kamerazugriff, um torq-Fahrzeug-QR-Codes zu scannen.",
+    "grantPermission": "Kamera erlauben",
+    "hint": "Richte die Kamera auf einen torq-Fahrzeug-QR-Code.",
+    "scanAgain": "Erneut scannen",
+    "invalidCode": "Dieser QR-Code ist kein erkannter torq-Link.",
+    "wrongServer": "Dieser QR-Code gehört zu einem anderen torq-Server ({{origin}})."
   },
   "units": {
     "h": "h",

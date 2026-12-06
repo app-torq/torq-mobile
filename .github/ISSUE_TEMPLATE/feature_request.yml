@@ -1,0 +1,51 @@
+name: Feature request (mobile app)
+description: Suggest an idea or improvement specific to the torq mobile app.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! English or German are both fine.
+
+        > **Important — torq mobile follows [torq](https://github.com/app-torq/torq).**
+        >
+        > If your request is about **torq itself** — such as new vehicle fields, new tracking areas, server settings,
+        > reports, or API changes — please open it in the
+        > **[main torq repository](https://github.com/app-torq/torq/issues/new?template=feature_request.yml)** instead.
+        > Once a feature exists in torq's API, torq mobile can adopt it.
+        >
+        > Use this form for **mobile-specific** improvements (mobile UI/UX, offline behavior, local notifications,
+        > camera/QR workflows, widgets, Android/iOS platform integration).
+
+        Please check the [documentation](https://docs.torq-app.tech) and
+        [existing issues](https://github.com/app-torq/torq-mobile/issues?q=is%3Aissue) first.
+  - type: checkboxes
+    id: scope-check
+    attributes:
+      label: Scope check
+      options:
+        - label: This is a mobile app feature (not a new torq server / core feature that belongs in app-torq/torq).
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do in the mobile app?
+      description: Describe the situation in the garage or on the go, in your own words.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How could torq mobile help?
+      description: What you have in mind, if anything. Sketches or screenshots are welcome.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How do you handle it today?
+      description: Any workaround (e.g. using the torq web app) you use now.
+  - type: input
+    id: app-version
+    attributes:
+      label: torq mobile version
+      description: Shown under **Settings → About & licenses**.
+      placeholder: v1.0.0

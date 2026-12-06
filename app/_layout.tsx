@@ -148,6 +148,24 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="vehicles/[id]/hours"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="scan-qr"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="service-logs/new"
                   options={{
                     headerShown: true,

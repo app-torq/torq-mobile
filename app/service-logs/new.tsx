@@ -32,6 +32,7 @@ import {
   Field,
   LoadingState,
   radius,
+  SelectModal,
   spacing,
   touchTarget,
   typography,
@@ -100,6 +101,14 @@ export default function NewServiceLogScreen() {
   const [warnings, setWarnings] = useState<string[]>([]);
 
   const activeCategories = (categoriesQuery.data ?? []).filter((c) => !c.archived);
+  const categoryOptions = useMemo(
+    () =>
+      activeCategories.map((cat) => ({
+        value: cat.id,
+        label: categoryName(cat.id, activeCategories, t),
+      })),
+    [activeCategories, t],
+  );
 
   if (vehicleQuery.isPending && !vehicleQuery.data) {
     return (
@@ -251,28 +260,15 @@ export default function NewServiceLogScreen() {
               ) : null}
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipRow}
-            >
-              {activeCategories.map((cat) => {
-                const selected = item.categoryId === cat.id;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => updateItem(item.key, { categoryId: cat.id })}
-                    style={[styles.chip, selected && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextActive]}>
-                      {categoryName(cat.id, activeCategories, t)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+            <SelectModal
+              label={t('write.serviceLog.categoryLabel')}
+              placeholder={t('write.selectCategory')}
+              value={item.categoryId}
+              options={categoryOptions}
+              disabled={isOffline || createLog.isPending}
+              onSelect={(categoryId) => updateItem(item.key, { categoryId })}
+              testID={`service-category-select-${idx}`}
+            />
 
             <Field
               label={t('write.serviceLog.brandLabel')}

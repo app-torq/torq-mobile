@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: torq server / core feature or bug
+    url: https://github.com/app-torq/torq/issues/new/choose
+    about: Features for torq itself (data model, API, server, web app) belong in the main torq repository — torq mobile follows torq.
+  - name: Security vulnerability
+    url: https://github.com/app-torq/torq-mobile/security/advisories/new
+    about: Please report security issues privately here, not as a public issue. See SECURITY.md.
+  - name: Documentation
+    url: https://docs.torq-app.tech
+    about: Installation, configuration, features and the API, for users and operators.
