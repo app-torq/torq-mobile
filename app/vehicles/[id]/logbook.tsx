@@ -3,12 +3,14 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { canSeeArea, useAuth } from '@/auth';
+import { useOffline } from '@/api/OfflineContext';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useServiceCategories, useServiceLogs, useVehicle } from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
 import { useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
   Badge,
+  Button,
   Card,
   colors,
   EmptyState,
@@ -23,6 +25,7 @@ export default function VehicleLogbookScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user } = useAuth();
+  const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const vehicleId = Number(params.id);
@@ -67,6 +70,20 @@ export default function VehicleLogbookScreen() {
     >
       <Stack.Screen options={{ title: t('logbook.title') }} />
       <OfflineBanner onRetry={() => void logsQuery.refetch()} />
+
+      {hasUserPermission(user, 'service_logs.write', vehicleQuery.data) ? (
+        <Button
+          label={t('write.serviceLog.addButton')}
+          disabled={isOffline}
+          onPress={() =>
+            router.push({
+              pathname: '/service-logs/new',
+              params: { vehicleId: String(vehicleId) },
+            })
+          }
+          testID="logbook-add-service-button"
+        />
+      ) : null}
 
       {logsQuery.isError && !logsQuery.data ? (
         <ErrorState error={logsQuery.error} onRetry={() => void logsQuery.refetch()} />
