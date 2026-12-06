@@ -11,7 +11,10 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OfflineProvider } from '@/api/OfflineContext';
 import { AuthProvider, useAuth } from '@/auth';
+import { defineReminderRefreshTask, NotificationsSync } from '@/notifications';
 import { colors } from '@/theme';
+
+defineReminderRefreshTask();
 
 const CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
@@ -91,6 +94,7 @@ export default function RootLayout() {
       >
         <OfflineProvider>
           <AuthProvider>
+            <NotificationsSync />
             <StatusBar style="light" />
             <AuthGate>
               <Stack

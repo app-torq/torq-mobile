@@ -108,7 +108,26 @@
     "apiLevel": "API level",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
-    "changeServer": "Change server"
+    "changeServer": "Change server",
+    "notificationsSection": "Notifications",
+    "notificationsEnabled": "Reminder notifications",
+    "notificationsEnabledHint": "Local notifications on this device. No push server.",
+    "notificationsLeadTime": "Default lead time",
+    "notificationsLeadDays": "{{days}} days before",
+    "notificationsPermissionDenied": "Notifications are disabled in system settings."
+  },
+  "notifications": {
+    "channelName": "Maintenance reminders",
+    "dueSoonTitle": "Reminder due soon: {{title}}",
+    "dueSoonBody": "{{vehicle}} — due on {{date}}",
+    "overdueTitle": "Reminder overdue: {{title}}",
+    "overdueBody": "{{vehicle}} — was due on {{date}}",
+    "kmDueSoonBody": "{{vehicle}} — due soon",
+    "kmOverdueBody": "{{vehicle}} — overdue",
+    "promptTitle": "Get reminded before service is due?",
+    "promptBody": "torq can schedule local notifications on this device for upcoming and overdue reminders. No push server is used.",
+    "promptEnable": "Enable notifications",
+    "promptLater": "Not now"
   },
   "today": {
     "attentionSection": "Needs attention",

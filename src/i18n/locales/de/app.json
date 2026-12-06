@@ -108,7 +108,26 @@
     "apiLevel": "API-Level",
     "signOut": "Abmelden",
     "signingOut": "Abmeldung läuft…",
-    "changeServer": "Server wechseln"
+    "changeServer": "Server wechseln",
+    "notificationsSection": "Benachrichtigungen",
+    "notificationsEnabled": "Wartungserinnerungen",
+    "notificationsEnabledHint": "Lokale Benachrichtigungen auf diesem Gerät. Kein Push-Server.",
+    "notificationsLeadTime": "Standard-Vorlaufzeit",
+    "notificationsLeadDays": "{{days}} Tage vorher",
+    "notificationsPermissionDenied": "Benachrichtigungen sind in den Systemeinstellungen deaktiviert."
+  },
+  "notifications": {
+    "channelName": "Wartungserinnerungen",
+    "dueSoonTitle": "Erinnerung bald fällig: {{title}}",
+    "dueSoonBody": "{{vehicle}} — fällig am {{date}}",
+    "overdueTitle": "Erinnerung überfällig: {{title}}",
+    "overdueBody": "{{vehicle}} — fällig seit {{date}}",
+    "kmDueSoonBody": "{{vehicle}} — bald fällig",
+    "kmOverdueBody": "{{vehicle}} — überfällig",
+    "promptTitle": "Vor fälligen Wartungen erinnern?",
+    "promptBody": "torq kann lokale Benachrichtigungen auf diesem Gerät für anstehende und überfällige Erinnerungen planen. Es wird kein Push-Server verwendet.",
+    "promptEnable": "Benachrichtigungen aktivieren",
+    "promptLater": "Später"
   },
   "today": {
     "attentionSection": "Handlungsbedarf",

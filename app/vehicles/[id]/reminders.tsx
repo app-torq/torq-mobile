@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +15,12 @@ import {
 } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
+import {
+  getNotificationPermissionState,
+  loadNotificationPrefs,
+  requestNotificationPermission,
+  saveNotificationPrefs,
+} from '@/notifications';
 import {
   Badge,
   Button,
@@ -44,6 +50,42 @@ export default function VehicleRemindersScreen() {
   const pauseRem = usePauseReminder(vehicleId);
   const resumeRem = useResumeReminder(vehicleId);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [showNotifPrompt, setShowNotifPrompt] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function checkPrompt() {
+      const [prefs, perm] = await Promise.all([
+        loadNotificationPrefs(),
+        getNotificationPermissionState(),
+      ]);
+      if (cancelled) return;
+      if (!prefs.prompted && perm === 'undetermined') {
+        setShowNotifPrompt(true);
+      }
+    }
+    void checkPrompt();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleEnableNotifications = async () => {
+    const prefs = await loadNotificationPrefs();
+    const result = await requestNotificationPermission();
+    await saveNotificationPrefs({
+      ...prefs,
+      prompted: true,
+      enabled: result === 'granted',
+    });
+    setShowNotifPrompt(false);
+  };
+
+  const handleDismissNotifications = async () => {
+    const prefs = await loadNotificationPrefs();
+    await saveNotificationPrefs({ ...prefs, prompted: true });
+    setShowNotifPrompt(false);
+  };
 
   if (!allowed) {
     return (
@@ -92,6 +134,26 @@ export default function VehicleRemindersScreen() {
     >
       <Stack.Screen options={{ title: t('reminders.title') }} />
       <OfflineBanner onRetry={() => void remindersQuery.refetch()} />
+
+      {showNotifPrompt ? (
+        <Card style={styles.promptCard}>
+          <Text style={styles.promptTitle}>{t('notifications.promptTitle')}</Text>
+          <Text style={styles.promptBody}>{t('notifications.promptBody')}</Text>
+          <View style={styles.promptActions}>
+            <Button
+              label={t('notifications.promptEnable')}
+              onPress={() => void handleEnableNotifications()}
+              style={styles.actionBtn}
+            />
+            <Button
+              label={t('notifications.promptLater')}
+              variant="ghost"
+              onPress={() => void handleDismissNotifications()}
+              style={styles.actionBtn}
+            />
+          </View>
+        </Card>
+      ) : null}
 
       {actionError ? (
         <Card style={styles.errorCard} accessibilityRole="alert">
@@ -229,5 +291,23 @@ const styles = StyleSheet.create({
   errorText: {
     ...typography.body,
     color: colors.danger,
+  },
+  promptCard: {
+    gap: spacing.sm,
+    borderColor: colors.info,
+    backgroundColor: colors.infoSurface,
+  },
+  promptTitle: {
+    ...typography.bodyStrong,
+    color: colors.text,
+  },
+  promptBody: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  promptActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
   },
 });
