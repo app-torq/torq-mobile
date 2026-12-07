@@ -4,14 +4,14 @@ const config: ExpoConfig = {
   name: 'torq',
   slug: 'torq-mobile',
   scheme: 'torq',
-  version: '1.0.0',
+  version: '1.0.1',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#09090b',
   android: {
     package: 'tech.torqapp.mobile',
-    versionCode: 1,
+    versionCode: 2,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#09090b',
@@ -44,6 +44,7 @@ const config: ExpoConfig = {
       },
     ],
     './plugins/withAndroidNetworkSecurityConfig',
+    './plugins/withAndroidProguardRules',
   ],
   experiments: {
     typedRoutes: true,
