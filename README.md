@@ -23,7 +23,7 @@
 
 ## Features
 
-- **Connect & sign in:** connects to any torq server (`v1.1.0` or newer; contract pinned to `v1.25.0` / API level 24) over HTTPS (or local-network HTTP on LAN), with bearer token auth in Android Keystore / iOS Keychain, MFA (TOTP & recovery codes), first-boot setup, and a one-tap [demo](https://demo.torq-app.tech) shortcut.
+- **Connect & sign in:** connects to any torq server (`v1.1.0` or newer; contract pinned to `v1.30.0` / API level 29) over HTTPS (or local-network HTTP on LAN), with bearer token auth in Android Keystore / iOS Keychain, MFA (TOTP & recovery codes), first-boot setup, and a one-tap [demo](https://demo.torq-app.tech) shortcut.
 - **Today dashboard:** due soon & overdue reminders, open repair projects, and quick access to your vehicles.
 - **Vehicles, odometer & hour meters:** update odometer readings (`km` / `mi` per vehicle) and hour meters with the server's decrease and large-jump confirmations.
 - **Offline spec sheet:** fluids, capacities, wheel lug torque, tyre pressures, service parts, motorcycle specs, and custom entries with photos and source links — converted to your preferred units and readable offline from a persisted cache.

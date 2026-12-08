@@ -5,11 +5,11 @@
 openapi: "3.1.0"
 info:
   title: torq API
-  version: "24"
+  version: "29"
   description: |-
     The REST API of torq, a self-hosted vehicle maintenance and DIY repair tracker. It is used by the web app and the torq mobile app.
 
-    **Authentication.** Browsers use the `torq_session` cookie and send `X-Torq-Request: 1` on every request that is not GET or HEAD. Apps and other clients sign in with `"token": true` and send the token as `Authorization: Bearer <token>`; such requests need no extra header. Tokens expire after 30 days without use and can be revoked under `/me/sessions`.
+    **Authentication.** Browsers use the `torq_session` cookie and send `X-Torq-Request: 1` on every request that is not GET or HEAD. Apps and other clients sign in with `"token": true` and send the token as `Authorization: Bearer <token>`; such requests need no extra header. Tokens expire after 30 days without use and can be revoked under `/me/sessions`. Automation clients can also use scoped API tokens (`torq_pat_...`) managed under `/me/api-tokens`; operations accepting them declare `x-torq-token-scope`.
 
     **Errors.** Errors are JSON with a dotted code (`{"error": {"code": "validation.failed", "fields": {...}}}`), never prose. Every operation can return `auth.unauthenticated` (401), `request.malformed` (400) and `internal` (500); operations with a path ID can return `not_found` (404); cookie requests can return `csrf.missing_header` and `csrf.origin_mismatch` (403). `x-torq-error-codes` lists the codes specific to an operation. `x-torq-access` states who may call it: `public`, `member` (any signed-in user) or `admin`. `x-torq-permission` names the permission a `member` operation also needs: garage-wide permissions are checked for every call, per-vehicle ones on the vehicle the request is about. A vehicle the caller can't see answers `not_found` like a missing one; a visible vehicle without the permission answers `auth.forbidden` (403). Operations on a vehicle's data without `x-torq-permission` only need the vehicle to be visible. While a user must set up a second factor first, only operations with `x-torq-mfa-setup: true` are allowed; all others answer `auth.mfa_setup_required` (403). `x-torq-see` (API level 12) names the "see" permission an operation also needs: without it the area is hidden and the operation answers `auth.forbidden` (403). Values a role doesn't see (costs, notes, attachments, VIN and license plate) are left out of responses: fields that can be `null` are `null` or empty, totals are 0.
 
@@ -1288,6 +1288,91 @@ paths:
           description: "Done; no body."
         default:
           $ref: "#/components/responses/Error"
+  /me/api-tokens:
+    get:
+      operationId: listAPITokens
+      summary: Your scoped API tokens
+      description: API level 28.
+      x-torq-access: member
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      x-torq-error-codes:
+        - demo.accounts_locked
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/APIToken"
+                  total:
+                    type: integer
+                    description: Number of matching items, independent of limit and offset.
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createAPIToken
+      summary: Create a scoped API token
+      description: "API level 28. Returns the token metadata and the one-time raw secret starting with `torq_pat_`."
+      x-torq-access: member
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAPITokenRequest"
+      x-torq-error-codes:
+        - demo.accounts_locked
+        - validation.failed
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - api_token
+                  - token
+                properties:
+                  api_token:
+                    $ref: "#/components/schemas/APIToken"
+                  token:
+                    type: string
+                    description: The raw API token; shown only once.
+        default:
+          $ref: "#/components/responses/Error"
+  "/me/api-tokens/{id}":
+    delete:
+      operationId: revokeAPIToken
+      summary: Revoke one of your scoped API tokens
+      description: API level 28.
+      x-torq-access: member
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      x-torq-error-codes:
+        - demo.accounts_locked
+        - not_found
+      responses:
+        "204":
+          description: "Done; no body."
+        default:
+          $ref: "#/components/responses/Error"
   /me/email:
     get:
       operationId: getMyEmail
@@ -2177,9 +2262,11 @@ paths:
       operationId: listVehicles
       summary: List vehicles
       x-torq-access: member
+      x-torq-token-scope: vehicles:read
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - name: archived
           in: query
@@ -2243,9 +2330,11 @@ paths:
       operationId: getVehicle
       summary: Get a vehicle
       x-torq-access: member
+      x-torq-token-scope: vehicles:read
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - $ref: "#/components/parameters/id"
       x-torq-error-codes:
@@ -2626,9 +2715,11 @@ paths:
       summary: Record an odometer reading
       x-torq-access: member
       x-torq-permission: vehicles.edit
+      x-torq-token-scope: readings:write
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - $ref: "#/components/parameters/id"
       requestBody:
@@ -2679,9 +2770,11 @@ paths:
       operationId: listOdometerReadings
       summary: Odometer history
       x-torq-access: member
+      x-torq-token-scope: vehicles:read
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - $ref: "#/components/parameters/id"
         - name: from
@@ -2824,9 +2917,11 @@ paths:
       operationId: listHourMeterReadings
       summary: Hour meter history
       x-torq-access: member
+      x-torq-token-scope: vehicles:read
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - $ref: "#/components/parameters/id"
         - name: from
@@ -2865,9 +2960,11 @@ paths:
       description: Same rules as the odometer quick update. A lower value or a jump of more than double the current value or more than 5,000 h needs the matching confirm flag.
       x-torq-access: member
       x-torq-permission: vehicles.edit
+      x-torq-token-scope: readings:write
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - $ref: "#/components/parameters/id"
       requestBody:
@@ -3612,9 +3709,11 @@ paths:
       summary: Service reminders
       x-torq-access: member
       x-torq-see: reminders.view
+      x-torq-token-scope: reminders:read
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - name: vehicle_id
           in: query
@@ -3696,9 +3795,11 @@ paths:
       summary: Get a reminder
       x-torq-access: member
       x-torq-see: reminders.view
+      x-torq-token-scope: reminders:read
       security:
         - cookieAuth: []
         - bearerAuth: []
+        - apiToken: []
       parameters:
         - $ref: "#/components/parameters/id"
       responses:
@@ -3839,6 +3940,35 @@ paths:
                     $ref: "#/components/schemas/Reminder"
         default:
           $ref: "#/components/responses/Error"
+  "/vehicles/{id}/service-item-defaults":
+    get:
+      operationId: getServiceItemDefaults
+      summary: "Values to fill a new service entry item with (API level 25)"
+      description: "Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included."
+      x-torq-access: member
+      x-torq-see: service_logs.view
+      x-torq-permission: service_logs.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - name: exclude_service_log_id
+          in: query
+          description: "Ignore this service entry when finding the latest, typically the one being edited. A positive integer; anything else answers validation.failed on exclude_service_log_id."
+          schema:
+            type: integer
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceItemDefaults"
+        default:
+          $ref: "#/components/responses/Error"
   "/vehicles/{id}/service-plan":
     get:
       operationId: getServicePlan
@@ -3867,8 +3997,8 @@ paths:
           $ref: "#/components/responses/Error"
     put:
       operationId: putServicePlan
-      summary: "Replace the vehicle's service plan (API level 22)"
-      description: "Replaces every item; the order of items is the plan order. Reminders don't change: to apply a plan interval to a reminder, send PATCH /reminders/{id}. New items need a category that applies to the vehicle's type and isn't archived; items already in the plan keep theirs. km intervals need an odometer and hours intervals an hour meter, unless the item already had the same value. Field errors are named items.N.field."
+      summary: "Replace the vehicle's service plan (API level 22; parts API level 25)"
+      description: "Replaces every item; the order of items is the plan order. Reminders don't change: to apply a plan interval to a reminder, send PATCH /reminders/{id}. New items need a category that applies to the vehicle's type and isn't archived; items already in the plan keep theirs. km intervals need an odometer and hours intervals an hour meter, unless the item already had the same value. An item without parts keeps the parts stored for its category (none when the category wasn't in the plan); parts null clears them, and an object replaces them (all fields empty = no parts). Field errors are named items.N.field, and items.N.parts.field for parts (brand, specification, quantity_ml, quantity_unit, oem_part_number, aftermarket_part_number)."
       x-torq-access: member
       x-torq-see: reminders.view
       x-torq-permission: reminders.write
@@ -4881,7 +5011,8 @@ paths:
   "/spec-entries/{id}/attachments":
     post:
       operationId: uploadSpecEntryAttachment
-      summary: Attach a photo or PDF to a spec entry
+      summary: Attach a photo, PDF or ZIP archive to a spec entry
+      description: "ZIP archives (API level 25) are stored as uploaded, never opened or extracted, and always served as a download. Other upload operations don't take them (415 attachment.type_not_allowed)."
       x-torq-access: member
       x-torq-see: attachments.view
       x-torq-permission: specs.edit
@@ -4903,7 +5034,7 @@ paths:
                   type: string
                 file:
                   type: string
-                  description: "JPEG, PNG, WebP, HEIC or PDF; at most max_upload_mb."
+                  description: "JPEG, PNG, WebP, HEIC, PDF or ZIP (ZIP since API level 25, stored as is, never extracted); at most max_upload_mb."
                   contentMediaType: application/octet-stream
       x-torq-error-codes:
         - demo.uploads_locked
@@ -4975,6 +5106,9 @@ paths:
                 include_accessories:
                   type: boolean
                   description: "Show the vehicle's accessories (without costs, supplier, notes or files). Needs accessories.view. API level 15."
+                include_tyres:
+                  type: boolean
+                  description: "Show the vehicle's tyre sets and swap history (without purchase cost or notes). Needs tyres.view. API level 27."
               additionalProperties: false
       x-torq-error-codes:
         - demo.shares_locked
@@ -5114,7 +5248,7 @@ paths:
     get:
       operationId: getAttachment
       summary: Download an attachment
-      description: "Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view or accessories.view. Otherwise 403 auth.forbidden."
+      description: "Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view or accessories.view. Otherwise 403 auth.forbidden. JPEG, PNG, WebP and PDF are served inline; HEIC/HEIF and ZIP archives always as a download (Content-Disposition: attachment)."
       x-torq-access: member
       security:
         - cookieAuth: []
@@ -5252,6 +5386,42 @@ paths:
                     $ref: "#/components/schemas/Accessory"
         default:
           $ref: "#/components/responses/Error"
+  "/accessories":
+    get:
+      operationId: listAllAccessories
+      summary: List accessories across the garage
+      description: "Fitted and removed accessories of every vehicle the caller can see, newest installation first (API level 29). A vehicle_id the caller can't see gives an empty list. Attachments are only in the single-accessory responses."
+      x-torq-access: member
+      x-torq-see: accessories.view
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: vehicle_id
+          in: query
+          description: Only this vehicle.
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - total_cents
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Accessory"
+                  total_cents:
+                    type: integer
+                    description: Part and installation costs of every listed accessory, removed ones included; 0 without costs.view.
+        default:
+          $ref: "#/components/responses/Error"
   "/accessories/{id}":
     get:
       operationId: getAccessory
@@ -5368,6 +5538,347 @@ paths:
                 properties:
                   attachment:
                     $ref: "#/components/schemas/Attachment"
+        default:
+          $ref: "#/components/responses/Error"
+  "/vehicles/{id}/tyre-sets":
+    get:
+      operationId: listTyreSets
+      summary: List a vehicle's tyre and wheel sets
+      description: "Returns tyre sets for the vehicle enriched with mounted state, driven distance in km, and latest tread measurement (API level 27)."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TyreSetList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createTyreSet
+      summary: Add a tyre and wheel set to a vehicle
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TyreSetInput"
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "201":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - tyre_set
+                properties:
+                  tyre_set:
+                    $ref: "#/components/schemas/TyreSet"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tyre-sets/{id}":
+    get:
+      operationId: getTyreSet
+      summary: Get a tyre and wheel set
+      x-torq-access: member
+      x-torq-see: tyres.view
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - tyre_set
+                properties:
+                  tyre_set:
+                    $ref: "#/components/schemas/TyreSet"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: replaceTyreSet
+      summary: Replace a tyre and wheel set
+      description: "Purchase cost and notes that the caller's role doesn't see keep their stored values."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TyreSetInput"
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - tyre_set
+                properties:
+                  tyre_set:
+                    $ref: "#/components/schemas/TyreSet"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTyreSet
+      summary: Delete a tyre and wheel set
+      description: "Cascades its tread depth measurements, clears references in swaps, and removes swaps left without either set."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.delete
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Error"
+  "/vehicles/{id}/tyre-swaps":
+    get:
+      operationId: listTyreSwaps
+      summary: List a vehicle's tyre swap history
+      description: "Newest swap first (API level 27)."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TyreSwapList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createTyreSwap
+      summary: Record a tyre mount, swap, or unmount event
+      description: "When mounted_set_id is given without unmounted_set_id on or after the latest swap date, the currently mounted set is automatically recorded as unmounted_set_id."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TyreSwapInput"
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "201":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - tyre_swap
+                properties:
+                  tyre_swap:
+                    $ref: "#/components/schemas/TyreSwap"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tyre-swaps/{id}":
+    put:
+      operationId: replaceTyreSwap
+      summary: Replace a tyre swap entry
+      description: "Notes that the caller's role doesn't see keep their stored values."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TyreSwapInput"
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - tyre_swap
+                properties:
+                  tyre_swap:
+                    $ref: "#/components/schemas/TyreSwap"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTyreSwap
+      summary: Delete a tyre swap entry
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.delete
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Deleted.
+        default:
+          $ref: "#/components/responses/Error"
+  "/tyre-sets/{id}/tread":
+    get:
+      operationId: listTyreTread
+      summary: List tread depth measurements for a tyre set
+      description: "Newest measurement first (API level 27)."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TyreTreadList"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createTyreTread
+      summary: Log a tread depth measurement for a tyre set
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TyreTreadInput"
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "201":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - measurement
+                properties:
+                  measurement:
+                    $ref: "#/components/schemas/TyreTreadMeasurement"
+        default:
+          $ref: "#/components/responses/Error"
+  "/tyre-tread/{id}":
+    put:
+      operationId: replaceTyreTread
+      summary: Replace a tread depth measurement
+      description: "Notes that the caller's role doesn't see keep their stored values."
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.write
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TyreTreadInput"
+      x-torq-error-codes:
+        - validation.failed
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - measurement
+                properties:
+                  measurement:
+                    $ref: "#/components/schemas/TyreTreadMeasurement"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteTyreTread
+      summary: Delete a tread depth measurement
+      x-torq-access: member
+      x-torq-see: tyres.view
+      x-torq-permission: tyres.delete
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "204":
+          description: Deleted.
         default:
           $ref: "#/components/responses/Error"
   /webhooks:
@@ -6051,6 +6562,133 @@ paths:
                     $ref: "#/components/schemas/EmailResult"
         default:
           $ref: "#/components/responses/Error"
+  /import/torq/preview:
+    post:
+      operationId: previewTorqImport
+      summary: Preview importing a torq JSON vehicle history
+      description: "Validates a torq.vehicle-history/v1 export and reports counts, category resolutions, and warnings without writing to the database. Unknown fields are ignored for forward compatibility. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26."
+      x-torq-access: member
+      x-torq-permission: vehicles.create
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/History"
+      x-torq-error-codes:
+        - auth.forbidden
+        - demo.imports_locked
+        - import.unsupported_schema
+        - request.too_large
+        - validation.failed
+      responses:
+        "200":
+          description: Validation summary and category resolutions.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TorqImportPreview"
+        default:
+          $ref: "#/components/responses/Error"
+  /import/torq:
+    post:
+      operationId: commitTorqImport
+      summary: Import a torq JSON vehicle history as a new vehicle
+      description: "Atomically creates a new vehicle and its specs, service plan, service logs, completed repairs, and accessories from a torq.vehicle-history/v1 export. Grants edit access to the creator if on a scoped role. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26."
+      x-torq-access: member
+      x-torq-permission: vehicles.create
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/History"
+      x-torq-error-codes:
+        - auth.forbidden
+        - demo.imports_locked
+        - import.unsupported_schema
+        - request.too_large
+        - validation.failed
+      responses:
+        "201":
+          description: Created vehicle and imported entity counts.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        default:
+          $ref: "#/components/responses/Error"
+  "/vehicles/{id}/import/preview":
+    post:
+      operationId: previewVehicleImport
+      summary: Preview importing a batch of maintenance records into a vehicle
+      description: "Validates a strictly-metric batch of service logs, completed repairs, and accessories against the vehicle and detects likely duplicates without writing to the database. Requires write+view permissions on the vehicle for each non-empty section included. API level 26."
+      x-torq-access: member
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchImportRequest"
+      x-torq-error-codes:
+        - auth.forbidden
+        - demo.imports_locked
+        - import.empty_batch
+        - import.too_many_records
+        - request.too_large
+      responses:
+        "200":
+          description: Batch validation results, duplicate hints, and potential odometer update.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchImportPreview"
+        default:
+          $ref: "#/components/responses/Error"
+  "/vehicles/{id}/import":
+    post:
+      operationId: commitVehicleImport
+      summary: Import a batch of maintenance records into an existing vehicle
+      description: "Atomically validates and inserts service logs, completed repairs, and accessories onto the vehicle, updating current_odometer_km if a higher odometer reading is imported on a vehicle with an odometer. Requires write+view permissions on the vehicle for each non-empty section included. API level 26."
+      x-torq-access: member
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchImportRequest"
+      x-torq-error-codes:
+        - auth.forbidden
+        - demo.imports_locked
+        - import.empty_batch
+        - import.too_many_records
+        - request.too_large
+        - validation.failed
+      responses:
+        "201":
+          description: Created entity counts and optional odometer update.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportResult"
+        default:
+          $ref: "#/components/responses/Error"
 components:
   securitySchemes:
     cookieAuth:
@@ -6062,6 +6700,11 @@ components:
       type: http
       description: "Session token from POST /auth/login or POST /setup with \"token\": true. Exempt from the X-Torq-Request header."
       scheme: bearer
+    apiToken:
+      type: http
+      scheme: bearer
+      bearerFormat: "torq_pat_..."
+      description: "Scoped API token created in Settings -> API tokens (prefix torq_pat_). Exempt from the X-Torq-Request header. Operations that accept an API token declare x-torq-token-scope (readings:write, reminders:read, or vehicles:read) and list apiToken in their security alternatives."
   parameters:
     id:
       name: id
@@ -6093,6 +6736,55 @@ components:
               vehicle:
                 $ref: "#/components/schemas/Vehicle"
   schemas:
+    APIToken:
+      type: object
+      description: Scoped API token metadata (API level 28). Never includes the raw secret.
+      required:
+        - id
+        - name
+        - prefix
+        - scopes
+        - all_vehicles
+        - vehicle_ids
+        - expires_at
+        - created_at
+        - last_used_at
+        - last_used_ip
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        prefix:
+          type: string
+          description: Leading prefix of the token (including torq_pat_) for identification.
+        scopes:
+          type: array
+          items:
+            type: string
+          description: "Granted scopes: readings:write, reminders:read, vehicles:read."
+        all_vehicles:
+          type: boolean
+        vehicle_ids:
+          type: array
+          items:
+            type: integer
+          description: Vehicle IDs this token is restricted to when all_vehicles is false; empty otherwise.
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        last_used_ip:
+          type: string
     Accessory:
       type: object
       description: A part or extension fitted to a vehicle after purchase (API level 15).
@@ -6282,6 +6974,402 @@ components:
           type: string
           description: Up to 10000 characters.
       additionalProperties: false
+    TyreSet:
+      type: object
+      description: A tyre and wheel set belonging to a vehicle (API level 27).
+      required:
+        - id
+        - vehicle_id
+        - name
+        - season
+        - brand
+        - model
+        - size_front
+        - size_rear
+        - dot_front
+        - dot_rear
+        - wheel_details
+        - storage_location
+        - purchase_date
+        - purchase_cost_cents
+        - retired
+        - notes
+        - mounted
+        - distance_km
+        - latest_tread
+        - tread_count
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+        vehicle_id:
+          type: integer
+        name:
+          type: string
+        season:
+          type: string
+          description: "Tyre season: summer, winter, all_season, or other."
+        brand:
+          type: string
+        model:
+          type: string
+        size_front:
+          type: string
+        size_rear:
+          type: string
+        dot_front:
+          type: string
+          description: "4-digit WWYY DOT production code or empty."
+        dot_rear:
+          type: string
+          description: "Optional rear 4-digit WWYY DOT production code or empty."
+        wheel_details:
+          type: string
+        storage_location:
+          type: string
+        purchase_date:
+          type:
+            - string
+            - "null"
+          format: date
+        purchase_cost_cents:
+          type:
+            - integer
+            - "null"
+          description: "Minor currency units; null without costs.view."
+        retired:
+          type: boolean
+        notes:
+          type: string
+        mounted:
+          type: boolean
+        distance_km:
+          type:
+            - integer
+            - "null"
+          description: "Total distance driven while mounted in km; null for vehicles without an odometer."
+        latest_tread:
+          description: Most recent tread depth measurement for this set, or null.
+          oneOf:
+            - $ref: "#/components/schemas/TyreTreadMeasurement"
+            - type: "null"
+        tread_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TyreSetInput:
+      type: object
+      required:
+        - name
+        - season
+      properties:
+        name:
+          type: string
+          description: 1–120 characters.
+        season:
+          type: string
+          description: "Tyre season: summer, winter, all_season, or other."
+        brand:
+          type: string
+          description: Up to 120 characters.
+        model:
+          type: string
+          description: Up to 120 characters.
+        size_front:
+          type: string
+          description: Up to 64 characters.
+        size_rear:
+          type: string
+          description: Up to 64 characters.
+        dot_front:
+          type: string
+          description: "Empty or 4-digit WWYY code with week 01–53."
+        dot_rear:
+          type: string
+          description: "Empty or 4-digit WWYY code with week 01–53."
+        wheel_details:
+          type: string
+          description: Up to 120 characters.
+        storage_location:
+          type: string
+          description: Up to 120 characters.
+        purchase_date:
+          type:
+            - string
+            - "null"
+          format: date
+          description: Not in the future.
+        purchase_cost_cents:
+          type:
+            - integer
+            - "null"
+          description: "0 or more; kept as stored on PUT without costs.view."
+        retired:
+          type: boolean
+          description: Cannot be true while the set is currently mounted.
+        notes:
+          type: string
+          description: "Up to 10000 characters; kept as stored on PUT without notes.view."
+      additionalProperties: false
+    TyreSetList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TyreSet"
+    TyreSwap:
+      type: object
+      description: A tyre mount, swap, or unmount event for a vehicle (API level 27).
+      required:
+        - id
+        - vehicle_id
+        - mounted_set_id
+        - mounted_set_name
+        - unmounted_set_id
+        - unmounted_set_name
+        - swapped_on
+        - odometer_km
+        - hour_meter_id
+        - hours
+        - notes
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+        vehicle_id:
+          type: integer
+        mounted_set_id:
+          type:
+            - integer
+            - "null"
+        mounted_set_name:
+          type: string
+        unmounted_set_id:
+          type:
+            - integer
+            - "null"
+        unmounted_set_name:
+          type: string
+        swapped_on:
+          type: string
+          format: date
+        odometer_km:
+          type:
+            - integer
+            - "null"
+          description: Odometer reading at swap in km; null for vehicles without an odometer.
+        hour_meter_id:
+          type:
+            - integer
+            - "null"
+        hours:
+          type:
+            - number
+            - "null"
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TyreSwapInput:
+      type: object
+      required:
+        - swapped_on
+      properties:
+        mounted_set_id:
+          type:
+            - integer
+            - "null"
+        unmounted_set_id:
+          type:
+            - integer
+            - "null"
+        swapped_on:
+          type: string
+          format: date
+          description: Not in the future.
+        odometer_km:
+          type:
+            - integer
+            - "null"
+          description: Ignored for vehicles without an odometer.
+        hour_meter_id:
+          type:
+            - integer
+            - "null"
+        hours:
+          type:
+            - number
+            - "null"
+          description: "0–999999.9; rounded to a tenth of an hour."
+        notes:
+          type: string
+          description: "Up to 10000 characters; kept as stored on PUT without notes.view."
+      additionalProperties: false
+    TyreSwapList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TyreSwap"
+    TyreTreadMeasurement:
+      type: object
+      description: A per-wheel tread depth measurement for a tyre set (API level 27).
+      required:
+        - id
+        - tyre_set_id
+        - measured_on
+        - odometer_km
+        - hour_meter_id
+        - hours
+        - front_left_mm
+        - front_right_mm
+        - rear_left_mm
+        - rear_right_mm
+        - front_mm
+        - rear_mm
+        - min_depth_mm
+        - notes
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: integer
+        tyre_set_id:
+          type: integer
+        measured_on:
+          type: string
+          format: date
+        odometer_km:
+          type:
+            - integer
+            - "null"
+        hour_meter_id:
+          type:
+            - integer
+            - "null"
+        hours:
+          type:
+            - number
+            - "null"
+        front_left_mm:
+          type:
+            - number
+            - "null"
+        front_right_mm:
+          type:
+            - number
+            - "null"
+        rear_left_mm:
+          type:
+            - number
+            - "null"
+        rear_right_mm:
+          type:
+            - number
+            - "null"
+        front_mm:
+          type:
+            - number
+            - "null"
+        rear_mm:
+          type:
+            - number
+            - "null"
+        min_depth_mm:
+          type:
+            - number
+            - "null"
+          description: Minimum recorded tread depth across all measured positions in mm.
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    TyreTreadInput:
+      type: object
+      required:
+        - measured_on
+      properties:
+        measured_on:
+          type: string
+          format: date
+          description: Not in the future.
+        odometer_km:
+          type:
+            - integer
+            - "null"
+          description: Ignored for vehicles without an odometer.
+        hour_meter_id:
+          type:
+            - integer
+            - "null"
+        hours:
+          type:
+            - number
+            - "null"
+          description: "0–999999.9; rounded to a tenth of an hour."
+        front_left_mm:
+          type:
+            - number
+            - "null"
+          description: "0–50 mm."
+        front_right_mm:
+          type:
+            - number
+            - "null"
+          description: "0–50 mm."
+        rear_left_mm:
+          type:
+            - number
+            - "null"
+          description: "0–50 mm."
+        rear_right_mm:
+          type:
+            - number
+            - "null"
+          description: "0–50 mm."
+        front_mm:
+          type:
+            - number
+            - "null"
+          description: "0–50 mm."
+        rear_mm:
+          type:
+            - number
+            - "null"
+          description: "0–50 mm."
+        notes:
+          type: string
+          description: "Up to 10000 characters; kept as stored on PUT without notes.view."
+      additionalProperties: false
+    TyreTreadList:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TyreTreadMeasurement"
     Attachment:
       type: object
       required:
@@ -6301,7 +7389,7 @@ components:
           type: integer
         mime_type:
           type: string
-          description: image/jpeg, image/png, image/webp, image/heic, image/heif or application/pdf.
+          description: "image/jpeg, image/png, image/webp, image/heic, image/heif, application/pdf or application/zip (spec entries only, API level 25)."
         original_name:
           type: string
         size_bytes:
@@ -6334,6 +7422,158 @@ components:
             - number
             - "null"
           description: "Upper end of a range, e.g. tyre pressure at full load; absent for single values."
+    BatchAccessoryInput:
+      type: object
+      properties:
+        installed_odometer_km:
+          type:
+            - integer
+            - "null"
+        installed_on:
+          type: string
+          description: Installation date (YYYY-MM-DD, not in the future).
+        manufacturer:
+          type: string
+        model:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        part_cost_cents:
+          type:
+            - integer
+            - "null"
+        part_number:
+          type: string
+        row_index:
+          type: integer
+      additionalProperties: false
+    BatchCounts:
+      type: object
+      required:
+        - accessories
+        - repairs
+        - service_logs
+      properties:
+        accessories:
+          type: integer
+        repairs:
+          type: integer
+        service_logs:
+          type: integer
+    BatchImportPreview:
+      type: object
+      required:
+        - duplicates
+        - errors
+        - odometer_update_km
+        - valid_counts
+      properties:
+        duplicates:
+          type: array
+          items:
+            $ref: "#/components/schemas/DuplicateHit"
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RowError"
+        odometer_update_km:
+          type:
+            - integer
+            - "null"
+        valid_counts:
+          $ref: "#/components/schemas/BatchCounts"
+    BatchImportRequest:
+      type: object
+      properties:
+        accessories:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchAccessoryInput"
+        repairs:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchRepairInput"
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/BatchServiceInput"
+      additionalProperties: false
+    BatchRepairInput:
+      type: object
+      properties:
+        completed_on:
+          type: string
+          description: Completion date (YYYY-MM-DD, not in the future).
+        cost_cents:
+          type:
+            - integer
+            - "null"
+        cost_type:
+          type: string
+          description: parts or fluids.
+        odometer_km:
+          type:
+            - integer
+            - "null"
+        procedure_notes:
+          type: string
+        root_cause:
+          type: string
+        row_index:
+          type: integer
+        symptom:
+          type: string
+        title:
+          type: string
+      additionalProperties: false
+    BatchServiceInput:
+      type: object
+      properties:
+        aftermarket_part_number:
+          type: string
+        brand:
+          type: string
+        category_id:
+          type:
+            - integer
+            - "null"
+        category_key:
+          type:
+            - string
+            - "null"
+        category_name:
+          type:
+            - string
+            - "null"
+        cost_cents:
+          type:
+            - integer
+            - "null"
+        cost_type:
+          type: string
+          description: parts or fluids.
+        notes:
+          type: string
+        odometer_km:
+          type:
+            - integer
+            - "null"
+        oem_part_number:
+          type: string
+        quantity_ml:
+          type:
+            - integer
+            - "null"
+        row_index:
+          type: integer
+        service_date:
+          type: string
+          description: Service date (YYYY-MM-DD, not in the future).
+        specification:
+          type: string
+      additionalProperties: false
     Branding:
       type: object
       description: "The instance name and logo, shown in the apps and on the printed history. Contact details are only included for signed-in users."
@@ -6600,7 +7840,7 @@ components:
             type: integer
         by_source:
           type: object
-          description: "routine_service_cents, self_repair_cents and, since API level 15, accessories_cents (since API level 21 less accessory_refunds_cents)."
+          description: "routine_service_cents, self_repair_cents, since API level 15 accessories_cents (since API level 21 less accessory_refunds_cents), and since API level 27 tyres_cents."
           additionalProperties:
             type: integer
         by_vehicle:
@@ -6678,6 +7918,87 @@ components:
           type: string
         total_cents:
           type: integer
+    CategoryResolution:
+      type: object
+      required:
+        - action
+        - resolved_name
+        - source_name
+      properties:
+        action:
+          type: string
+          description: matched, will_create, or fallback_other.
+        resolved_name:
+          type: string
+        source_name:
+          type: string
+    CreatedCounts:
+      type: object
+      required:
+        - accessories
+        - repairs
+        - service_logs
+        - service_plan
+        - spec_entries
+        - vehicle
+      properties:
+        accessories:
+          type: integer
+        repairs:
+          type: integer
+        service_logs:
+          type: integer
+        service_plan:
+          type: integer
+        spec_entries:
+          type: integer
+        vehicle:
+          type: integer
+    CreateAPITokenRequest:
+      type: object
+      description: Payload to create a scoped API token (API level 28).
+      required:
+        - name
+        - scopes
+      properties:
+        name:
+          type: string
+          description: Human-readable label for the token (up to 100 characters).
+        scopes:
+          type: array
+          items:
+            type: string
+          description: "Non-empty list of scopes: readings:write, reminders:read, vehicles:read."
+        all_vehicles:
+          type: boolean
+          description: Whether the token may access every vehicle the user can access (default true).
+        vehicle_ids:
+          type: array
+          items:
+            type: integer
+          description: Required non-empty list of visible vehicle IDs when all_vehicles is false.
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Optional RFC3339 expiration timestamp in the future.
+      additionalProperties: false
+    DuplicateHit:
+      type: object
+      required:
+        - kind
+        - reason
+        - row_index
+      properties:
+        kind:
+          type: string
+          description: service, repair, or accessory.
+        reason:
+          type: string
+          description: Dotted reason code, e.g. import.duplicate_entry.
+        row_index:
+          type: integer
     Error:
       type: object
       required:
@@ -6743,6 +8064,16 @@ components:
           type: object
           description: "The spec sheet, flat: the motorcycle, parts and suspension fields (API level 22 for the latter two) sit next to the others."
           additionalProperties: {}
+        tyre_sets:
+          type: array
+          description: "Tyre and wheel sets belonging to the vehicle (API level 27); omitted when empty or without tyres.view."
+          items:
+            $ref: "#/components/schemas/HistoryTyreSet"
+        tyre_swaps:
+          type: array
+          description: "Seasonal tyre swap history for the vehicle (API level 27); omitted when empty or without tyres.view."
+          items:
+            $ref: "#/components/schemas/HistoryTyreSwap"
         vehicle:
           $ref: "#/components/schemas/HistoryVehicle"
     HistoryPlanItem:
@@ -6861,6 +8192,154 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/HistoryAttachment"
+    HistoryTyreTread:
+      type: object
+      required:
+        - measured_on
+        - min_depth_mm
+        - front_left_mm
+        - front_right_mm
+        - rear_left_mm
+        - rear_right_mm
+        - front_mm
+        - rear_mm
+      properties:
+        measured_on:
+          type: string
+        min_depth_mm:
+          type:
+            - number
+            - "null"
+        front_left_mm:
+          type:
+            - number
+            - "null"
+        front_right_mm:
+          type:
+            - number
+            - "null"
+        rear_left_mm:
+          type:
+            - number
+            - "null"
+        rear_right_mm:
+          type:
+            - number
+            - "null"
+        front_mm:
+          type:
+            - number
+            - "null"
+        rear_mm:
+          type:
+            - number
+            - "null"
+    HistoryTyreSet:
+      type: object
+      required:
+        - id
+        - name
+        - season
+        - brand
+        - model
+        - size_front
+        - size_rear
+        - dot_front
+        - dot_rear
+        - wheel_details
+        - storage_location
+        - purchase_date
+        - retired
+        - mounted
+        - distance_km
+        - latest_tread
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        season:
+          type: string
+          description: "Tyre season: summer, winter, all_season, or other."
+        brand:
+          type: string
+        model:
+          type: string
+        size_front:
+          type: string
+        size_rear:
+          type: string
+        dot_front:
+          type: string
+        dot_rear:
+          type: string
+        wheel_details:
+          type: string
+        storage_location:
+          type: string
+        purchase_date:
+          type:
+            - string
+            - "null"
+        purchase_cost_cents:
+          type:
+            - integer
+            - "null"
+          description: Only when costs are included.
+        retired:
+          type: boolean
+        mounted:
+          type: boolean
+        distance_km:
+          type:
+            - integer
+            - "null"
+        latest_tread:
+          oneOf:
+            - $ref: "#/components/schemas/HistoryTyreTread"
+            - type: "null"
+        notes:
+          type: string
+          description: Only when notes are included.
+    HistoryTyreSwap:
+      type: object
+      required:
+        - id
+        - mounted_set_id
+        - mounted_set_name
+        - unmounted_set_id
+        - unmounted_set_name
+        - swapped_on
+        - odometer_km
+        - meter_readings
+      properties:
+        id:
+          type: integer
+        mounted_set_id:
+          type:
+            - integer
+            - "null"
+        mounted_set_name:
+          type: string
+        unmounted_set_id:
+          type:
+            - integer
+            - "null"
+        unmounted_set_name:
+          type: string
+        swapped_on:
+          type: string
+        odometer_km:
+          type:
+            - integer
+            - "null"
+        meter_readings:
+          type: array
+          items:
+            $ref: "#/components/schemas/MeterReading"
+        notes:
+          type: string
+          description: Only when notes are included.
     HistoryAttachment:
       type: object
       required:
@@ -6873,7 +8352,7 @@ components:
           type: string
         mime_type:
           type: string
-          description: image/jpeg, image/png, image/webp, image/heic, image/heif or application/pdf.
+          description: "image/jpeg, image/png, image/webp, image/heic, image/heif, application/pdf or application/zip (spec entries only, API level 25)."
         original_name:
           type: string
         size_bytes:
@@ -7058,10 +8537,18 @@ components:
       properties:
         aftermarket_part_number:
           type: string
+        axle:
+          type:
+            - string
+            - "null"
+          description: "both, front or rear (API level 27): which axle the item applies to, or null."
         brand:
           type: string
         category:
           type: string
+        category_key:
+          type: string
+          description: "The built-in key; omitted for custom categories (API level 26)."
         cost_cents:
           type:
             - integer
@@ -7552,6 +9039,21 @@ components:
           readOnly: true
           description: "The address was confirmed by link (or set by an administrator for you) and can be used to reset your password; ignored in requests. API level 17."
       additionalProperties: false
+    ImportResult:
+      type: object
+      required:
+        - created
+        - odometer_updated_to_km
+        - vehicle_id
+      properties:
+        created:
+          $ref: "#/components/schemas/CreatedCounts"
+        odometer_updated_to_km:
+          type:
+            - integer
+            - "null"
+        vehicle_id:
+          type: integer
     InstanceInfo:
       type: object
       required:
@@ -8215,10 +9717,18 @@ components:
       properties:
         aftermarket_part_number:
           type: string
+        axle:
+          type:
+            - string
+            - "null"
+          description: "both, front or rear (API level 27): which axle the item applies to, or null."
         brand:
           type: string
         category:
           type: string
+        category_key:
+          type: string
+          description: "The built-in key; omitted for custom categories (API level 26)."
         cost_cents:
           type:
             - integer
@@ -8379,6 +9889,143 @@ components:
           oneOf:
             - $ref: "#/components/schemas/MeterReading"
             - type: "null"
+    PublicTyreTread:
+      type: object
+      required:
+        - measured_on
+        - min_depth_mm
+        - front_left_mm
+        - front_right_mm
+        - rear_left_mm
+        - rear_right_mm
+        - front_mm
+        - rear_mm
+      properties:
+        measured_on:
+          type: string
+          format: date
+        min_depth_mm:
+          type:
+            - number
+            - "null"
+        front_left_mm:
+          type:
+            - number
+            - "null"
+        front_right_mm:
+          type:
+            - number
+            - "null"
+        rear_left_mm:
+          type:
+            - number
+            - "null"
+        rear_right_mm:
+          type:
+            - number
+            - "null"
+        front_mm:
+          type:
+            - number
+            - "null"
+        rear_mm:
+          type:
+            - number
+            - "null"
+    PublicTyreSet:
+      type: object
+      required:
+        - id
+        - name
+        - season
+        - brand
+        - model
+        - size_front
+        - size_rear
+        - dot_front
+        - dot_rear
+        - wheel_details
+        - storage_location
+        - purchase_date
+        - retired
+        - mounted
+        - distance_km
+        - latest_tread
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        season:
+          type: string
+          description: "Tyre season: summer, winter, all_season, or other."
+        brand:
+          type: string
+        model:
+          type: string
+        size_front:
+          type: string
+        size_rear:
+          type: string
+        dot_front:
+          type: string
+        dot_rear:
+          type: string
+        wheel_details:
+          type: string
+        storage_location:
+          type: string
+        purchase_date:
+          type:
+            - string
+            - "null"
+          format: date
+        retired:
+          type: boolean
+        mounted:
+          type: boolean
+        distance_km:
+          type:
+            - integer
+            - "null"
+        latest_tread:
+          oneOf:
+            - $ref: "#/components/schemas/PublicTyreTread"
+            - type: "null"
+    PublicTyreSwap:
+      type: object
+      required:
+        - mounted_set_id
+        - mounted_set_name
+        - unmounted_set_id
+        - unmounted_set_name
+        - swapped_on
+        - odometer_km
+        - hours
+      properties:
+        mounted_set_id:
+          type:
+            - integer
+            - "null"
+        mounted_set_name:
+          type: string
+        unmounted_set_id:
+          type:
+            - integer
+            - "null"
+        unmounted_set_name:
+          type: string
+        swapped_on:
+          type: string
+          format: date
+        odometer_km:
+          type:
+            - integer
+            - "null"
+        hours:
+          oneOf:
+            - $ref: "#/components/schemas/MeterReading"
+            - type: "null"
     PublicVehicleRecord:
       type: object
       description: "The read-only record a share link shows. It never contains notes, attachments, repairs or user data."
@@ -8390,6 +10037,8 @@ components:
         - service_logs
         - spec_entries
         - specs
+        - tyre_sets
+        - tyre_swaps
         - vehicle
       properties:
         branding:
@@ -8409,6 +10058,16 @@ components:
           description: "Empty unless the owner included accessories; never costs, supplier, notes or files. API level 15."
           items:
             $ref: "#/components/schemas/PublicAccessory"
+        tyre_sets:
+          type: array
+          description: "Empty unless the owner included tyres; never purchase costs or notes. API level 27."
+          items:
+            $ref: "#/components/schemas/PublicTyreSet"
+        tyre_swaps:
+          type: array
+          description: "Empty unless the owner included tyres; never notes. API level 27."
+          items:
+            $ref: "#/components/schemas/PublicTyreSwap"
         formats:
           $ref: "#/components/schemas/Formats"
           description: The instance defaults, for showing values to a visitor.
@@ -9301,6 +10960,23 @@ components:
           type: string
           description: Work log note (1–10000 characters). Omitted means unchanged; ignored if caller lacks notes.view.
       additionalProperties: false
+    RowError:
+      type: object
+      required:
+        - code
+        - field
+        - kind
+        - row_index
+      properties:
+        code:
+          type: string
+        field:
+          type: string
+        kind:
+          type: string
+          description: service, repair, or accessory.
+        row_index:
+          type: integer
     SearchHit:
       type: object
       description: A single matching record from whole-garage search (API level 24).
@@ -9400,6 +11076,102 @@ components:
         version:
           type: string
           description: torq version of the server.
+    ServiceItemDefaults:
+      type: object
+      description: "API level 25."
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required:
+              - service_category_id
+              - plan
+              - last
+            properties:
+              service_category_id:
+                type: integer
+              plan:
+                oneOf:
+                  - $ref: "#/components/schemas/ServiceItemParts"
+                  - type: "null"
+                description: "The service plan's parts for this category, or null."
+              last:
+                oneOf:
+                  - $ref: "#/components/schemas/ServiceItemLast"
+                  - type: "null"
+                description: "The most recent other service entry item with this category, or null."
+    ServiceItemParts:
+      type: object
+      description: "What was used for a service item: brand, specification, amount and part numbers. API level 25."
+      required:
+        - aftermarket_part_number
+        - brand
+        - oem_part_number
+        - quantity_ml
+        - quantity_unit
+        - specification
+      properties:
+        aftermarket_part_number:
+          type: string
+        brand:
+          type: string
+        oem_part_number:
+          type: string
+        quantity_ml:
+          type:
+            - integer
+            - "null"
+        quantity_unit:
+          type:
+            - string
+            - "null"
+          description: "L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. The amount is always quantity_ml."
+        specification:
+          type: string
+    ServiceItemLast:
+      type: object
+      description: "The parts of a service entry item with the entry it belongs to. API level 25."
+      required:
+        - aftermarket_part_number
+        - brand
+        - oem_part_number
+        - odometer_km
+        - odometer_recorded
+        - quantity_ml
+        - quantity_unit
+        - service_date
+        - service_log_id
+        - specification
+      properties:
+        aftermarket_part_number:
+          type: string
+        brand:
+          type: string
+        oem_part_number:
+          type: string
+        odometer_km:
+          type: integer
+        odometer_recorded:
+          type: boolean
+          description: False for a vehicle without an odometer; odometer_km is then 0.
+        quantity_ml:
+          type:
+            - integer
+            - "null"
+        quantity_unit:
+          type:
+            - string
+            - "null"
+          description: "L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. The amount is always quantity_ml."
+        service_date:
+          type: string
+        service_log_id:
+          type: integer
+        specification:
+          type: string
     ServicePlan:
       type: object
       description: "API level 22."
@@ -9421,6 +11193,7 @@ components:
         - note
         - category_applies
         - reminder
+        - parts
       properties:
         id:
           type: integer
@@ -9452,6 +11225,11 @@ components:
             - $ref: "#/components/schemas/ServicePlanReminder"
             - type: "null"
           description: "The vehicle's reminder for this category (an active one before a paused one), or null."
+        parts:
+          oneOf:
+            - $ref: "#/components/schemas/ServiceItemParts"
+            - type: "null"
+          description: "The parts the item uses, filled into new service entry items; null when the item has no parts. API level 25."
     ServicePlanReminder:
       type: object
       required:
@@ -9510,6 +11288,35 @@ components:
                   - "null"
               note:
                 type: string
+              parts:
+                type:
+                  - object
+                  - "null"
+                description: "API level 25. Absent keeps the stored parts of the category's item, null clears them, an object replaces them (all fields empty = no parts). Every field is optional: a missing text is empty, a missing quantity none."
+                properties:
+                  brand:
+                    type: string
+                    description: "At most 120 characters."
+                  specification:
+                    type: string
+                    description: "At most 120 characters."
+                  quantity_ml:
+                    type:
+                      - integer
+                      - "null"
+                    description: "The amount in mL, greater than 0."
+                  quantity_unit:
+                    type:
+                      - string
+                      - "null"
+                    description: "L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. Required with quantity_ml, ignored without it."
+                  oem_part_number:
+                    type: string
+                    description: "At most 64 characters."
+                  aftermarket_part_number:
+                    type: string
+                    description: "At most 64 characters."
+                additionalProperties: false
             additionalProperties: false
       additionalProperties: false
     ServicePlanAutofill:
@@ -9652,6 +11459,11 @@ components:
       properties:
         aftermarket_part_number:
           type: string
+        axle:
+          type:
+            - string
+            - "null"
+          description: "both, front or rear (API level 27): which axle the item applies to, or null."
         brand:
           type: string
         category_id:
@@ -9755,6 +11567,11 @@ components:
             properties:
               aftermarket_part_number:
                 type: string
+              axle:
+                type:
+                  - string
+                  - "null"
+                description: "both, front or rear (API level 27): which axle the item applies to (e.g. for tires or brakes)."
               brand:
                 type: string
               category_id:
@@ -9841,6 +11658,7 @@ components:
         - include_license_plate
         - include_vin
         - include_accessories
+        - include_tyres
         - last_opened_at
         - path
         - token
@@ -9856,6 +11674,9 @@ components:
         include_accessories:
           type: boolean
           description: Accessories are shown on the link (API level 15).
+        include_tyres:
+          type: boolean
+          description: Tyre sets and swap history are shown on the link (API level 27).
         last_opened_at:
           type:
             - string
@@ -9944,7 +11765,7 @@ components:
           type: integer
         kind:
           type: string
-          description: "service, repair, or since API level 21 accessory_installed or accessory_removed (only with accessories.view). For accessories, id is the accessory, title its name, total_cents the part plus installation cost (installed) or minus what was received back (removed)."
+          description: "service, repair, since API level 21 accessory_installed or accessory_removed (only with accessories.view), or since API level 27 tyre_swap (only with tyres.view). For accessories, id is the accessory, title its name, total_cents the part plus installation cost (installed) or minus what was received back (removed). For tyre_swap, id is the swap, title the mounted set name (or unmounted set name), subtitle the unmounted set name when both sets are recorded, and entity_id the mounted (or unmounted) tyre set."
         meter_readings:
           type: array
           items:
@@ -9953,6 +11774,10 @@ components:
           type: integer
         title:
           type: string
+        subtitle:
+          type: string
+        entity_id:
+          type: integer
         odometer_recorded:
           type: boolean
           description: False for entries of a vehicle without an odometer, and for accessory entries without a reading; odometer_km is then 0.
@@ -9971,6 +11796,91 @@ components:
           type: string
         value_nm:
           type: number
+    TorqImportPreview:
+      type: object
+      required:
+        - categories
+        - counts
+        - schema
+        - vehicle
+        - warnings
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryResolution"
+        counts:
+          $ref: "#/components/schemas/TorqPreviewCounts"
+        schema:
+          type: string
+        vehicle:
+          $ref: "#/components/schemas/TorqPreviewVehicle"
+        warnings:
+          type: array
+          items:
+            type: string
+          description: "Warning codes such as import.attachments_not_restored, import.category_fallback_other, or import.vehicle_ids_omitted."
+    TorqPreviewCounts:
+      type: object
+      required:
+        - accessories
+        - attachments_skipped
+        - repairs
+        - service_logs
+        - service_plan
+        - spec_entries
+        - specs_populated
+      properties:
+        accessories:
+          type: integer
+        attachments_skipped:
+          type: integer
+        repairs:
+          type: integer
+        service_logs:
+          type: integer
+        service_plan:
+          type: integer
+        spec_entries:
+          type: integer
+        specs_populated:
+          type: integer
+    TorqPreviewVehicle:
+      type: object
+      required:
+        - chassis_code
+        - current_odometer_km
+        - engine_code
+        - has_odometer
+        - hour_meters_count
+        - make
+        - model
+        - model_year
+        - odometer_unit
+        - vehicle_type
+      properties:
+        chassis_code:
+          type: string
+        current_odometer_km:
+          type: integer
+        engine_code:
+          type: string
+        has_odometer:
+          type: boolean
+        hour_meters_count:
+          type: integer
+        make:
+          type: string
+        model:
+          type: string
+        model_year:
+          type:
+            - integer
+            - "null"
+        odometer_unit:
+          type: string
+        vehicle_type:
+          type: string
     User:
       type: object
       required:

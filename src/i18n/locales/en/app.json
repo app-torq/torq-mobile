@@ -233,6 +233,8 @@
     "valveExhaust": "Exhaust valve clearance",
     "customSection": "Custom entries",
     "source": "Source: {{name}}",
+    "downloadAttachment": "Download {{name}}",
+    "downloadFailed": "Could not download attachment. Check your connection and try again.",
     "emptyTitle": "No specifications recorded",
     "emptySubtitle": "Add fluid specs, torque values, or tyre pressures in the web app."
   },

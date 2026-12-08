@@ -233,6 +233,8 @@
     "valveExhaust": "Ventilspiel Auslass",
     "customSection": "Eigene Einträge",
     "source": "Quelle: {{name}}",
+    "downloadAttachment": "{{name}} herunterladen",
+    "downloadFailed": "Anhang konnte nicht heruntergeladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "emptyTitle": "Keine technischen Daten hinterlegt",
     "emptySubtitle": "Hinterlege Füllmengen, Drehmomente oder Reifendrücke in der Web-App."
   },

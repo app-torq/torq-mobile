@@ -653,6 +653,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/api-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your scoped API tokens
+         * @description API level 28.
+         */
+        get: operations["listAPITokens"];
+        put?: never;
+        /**
+         * Create a scoped API token
+         * @description API level 28. Returns the token metadata and the one-time raw secret starting with `torq_pat_`.
+         */
+        post: operations["createAPIToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/api-tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke one of your scoped API tokens
+         * @description API level 28.
+         */
+        delete: operations["revokeAPIToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/email": {
         parameters: {
             query?: never;
@@ -1540,6 +1584,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{id}/service-item-defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Values to fill a new service entry item with (API level 25)
+         * @description Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included.
+         */
+        get: operations["getServiceItemDefaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{id}/service-plan": {
         parameters: {
             query?: never;
@@ -1553,8 +1617,8 @@ export interface paths {
          */
         get: operations["getServicePlan"];
         /**
-         * Replace the vehicle's service plan (API level 22)
-         * @description Replaces every item; the order of items is the plan order. Reminders don't change: to apply a plan interval to a reminder, send PATCH /reminders/{id}. New items need a category that applies to the vehicle's type and isn't archived; items already in the plan keep theirs. km intervals need an odometer and hours intervals an hour meter, unless the item already had the same value. Field errors are named items.N.field.
+         * Replace the vehicle's service plan (API level 22; parts API level 25)
+         * @description Replaces every item; the order of items is the plan order. Reminders don't change: to apply a plan interval to a reminder, send PATCH /reminders/{id}. New items need a category that applies to the vehicle's type and isn't archived; items already in the plan keep theirs. km intervals need an odometer and hours intervals an hour meter, unless the item already had the same value. An item without parts keeps the parts stored for its category (none when the category wasn't in the plan); parts null clears them, and an object replaces them (all fields empty = no parts). Field errors are named items.N.field, and items.N.parts.field for parts (brand, specification, quantity_ml, quantity_unit, oem_part_number, aftermarket_part_number).
          */
         put: operations["putServicePlan"];
         post?: never;
@@ -1933,7 +1997,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Attach a photo or PDF to a spec entry */
+        /**
+         * Attach a photo, PDF or ZIP archive to a spec entry
+         * @description ZIP archives (API level 25) are stored as uploaded, never opened or extracted, and always served as a download. Other upload operations don't take them (415 attachment.type_not_allowed).
+         */
         post: operations["uploadSpecEntryAttachment"];
         delete?: never;
         options?: never;
@@ -2016,7 +2083,7 @@ export interface paths {
         };
         /**
          * Download an attachment
-         * @description Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view or accessories.view. Otherwise 403 auth.forbidden.
+         * @description Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view or accessories.view. Otherwise 403 auth.forbidden. JPEG, PNG, WebP and PDF are served inline; HEIC/HEIF and ZIP archives always as a download (Content-Disposition: attachment).
          */
         get: operations["getAttachment"];
         put?: never;
@@ -2044,6 +2111,26 @@ export interface paths {
         put?: never;
         /** Add an accessory to a vehicle */
         post: operations["createAccessory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accessories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List accessories across the garage
+         * @description Fitted and removed accessories of every vehicle the caller can see, newest installation first (API level 29). A vehicle_id the caller can't see gives an empty list. Attachments are only in the single-accessory responses.
+         */
+        get: operations["listAllAccessories"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2084,6 +2171,139 @@ export interface paths {
         /** Attach a photo or PDF to an accessory */
         post: operations["uploadAccessoryAttachment"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/tyre-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's tyre and wheel sets
+         * @description Returns tyre sets for the vehicle enriched with mounted state, driven distance in km, and latest tread measurement (API level 27).
+         */
+        get: operations["listTyreSets"];
+        put?: never;
+        /** Add a tyre and wheel set to a vehicle */
+        post: operations["createTyreSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tyre-sets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a tyre and wheel set */
+        get: operations["getTyreSet"];
+        /**
+         * Replace a tyre and wheel set
+         * @description Purchase cost and notes that the caller's role doesn't see keep their stored values.
+         */
+        put: operations["replaceTyreSet"];
+        post?: never;
+        /**
+         * Delete a tyre and wheel set
+         * @description Cascades its tread depth measurements, clears references in swaps, and removes swaps left without either set.
+         */
+        delete: operations["deleteTyreSet"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/tyre-swaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's tyre swap history
+         * @description Newest swap first (API level 27).
+         */
+        get: operations["listTyreSwaps"];
+        put?: never;
+        /**
+         * Record a tyre mount, swap, or unmount event
+         * @description When mounted_set_id is given without unmounted_set_id on or after the latest swap date, the currently mounted set is automatically recorded as unmounted_set_id.
+         */
+        post: operations["createTyreSwap"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tyre-swaps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a tyre swap entry
+         * @description Notes that the caller's role doesn't see keep their stored values.
+         */
+        put: operations["replaceTyreSwap"];
+        post?: never;
+        /** Delete a tyre swap entry */
+        delete: operations["deleteTyreSwap"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tyre-sets/{id}/tread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tread depth measurements for a tyre set
+         * @description Newest measurement first (API level 27).
+         */
+        get: operations["listTyreTread"];
+        put?: never;
+        /** Log a tread depth measurement for a tyre set */
+        post: operations["createTyreTread"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tyre-tread/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a tread depth measurement
+         * @description Notes that the caller's role doesn't see keep their stored values.
+         */
+        put: operations["replaceTyreTread"];
+        post?: never;
+        /** Delete a tread depth measurement */
+        delete: operations["deleteTyreTread"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2351,10 +2571,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/import/torq/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview importing a torq JSON vehicle history
+         * @description Validates a torq.vehicle-history/v1 export and reports counts, category resolutions, and warnings without writing to the database. Unknown fields are ignored for forward compatibility. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26.
+         */
+        post: operations["previewTorqImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import/torq": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a torq JSON vehicle history as a new vehicle
+         * @description Atomically creates a new vehicle and its specs, service plan, service logs, completed repairs, and accessories from a torq.vehicle-history/v1 export. Grants edit access to the creator if on a scoped role. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26.
+         */
+        post: operations["commitTorqImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/import/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview importing a batch of maintenance records into a vehicle
+         * @description Validates a strictly-metric batch of service logs, completed repairs, and accessories against the vehicle and detects likely duplicates without writing to the database. Requires write+view permissions on the vehicle for each non-empty section included. API level 26.
+         */
+        post: operations["previewVehicleImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a batch of maintenance records into an existing vehicle
+         * @description Atomically validates and inserts service logs, completed repairs, and accessories onto the vehicle, updating current_odometer_km if a higher odometer reading is imported on a vehicle with an odometer. Requires write+view permissions on the vehicle for each non-empty section included. API level 26.
+         */
+        post: operations["commitVehicleImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Scoped API token metadata (API level 28). Never includes the raw secret. */
+        APIToken: {
+            id: number;
+            name: string;
+            /** @description Leading prefix of the token (including torq_pat_) for identification. */
+            prefix: string;
+            /** @description Granted scopes: readings:write, reminders:read, vehicles:read. */
+            scopes: string[];
+            all_vehicles: boolean;
+            /** @description Vehicle IDs this token is restricted to when all_vehicles is false; empty otherwise. */
+            vehicle_ids: number[];
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            last_used_ip: string;
+        };
         /** @description A part or extension fitted to a vehicle after purchase (API level 15). */
         Accessory: {
             id: number;
@@ -2442,11 +2761,172 @@ export interface components {
             /** @description Up to 10000 characters. */
             notes?: string;
         };
+        /** @description A tyre and wheel set belonging to a vehicle (API level 27). */
+        TyreSet: {
+            id: number;
+            vehicle_id: number;
+            name: string;
+            /** @description Tyre season: summer, winter, all_season, or other. */
+            season: string;
+            brand: string;
+            model: string;
+            size_front: string;
+            size_rear: string;
+            /** @description 4-digit WWYY DOT production code or empty. */
+            dot_front: string;
+            /** @description Optional rear 4-digit WWYY DOT production code or empty. */
+            dot_rear: string;
+            wheel_details: string;
+            storage_location: string;
+            /** Format: date */
+            purchase_date: string | null;
+            /** @description Minor currency units; null without costs.view. */
+            purchase_cost_cents: number | null;
+            retired: boolean;
+            notes: string;
+            mounted: boolean;
+            /** @description Total distance driven while mounted in km; null for vehicles without an odometer. */
+            distance_km: number | null;
+            /** @description Most recent tread depth measurement for this set, or null. */
+            latest_tread: components["schemas"]["TyreTreadMeasurement"] | null;
+            tread_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TyreSetInput: {
+            /** @description 1–120 characters. */
+            name: string;
+            /** @description Tyre season: summer, winter, all_season, or other. */
+            season: string;
+            /** @description Up to 120 characters. */
+            brand?: string;
+            /** @description Up to 120 characters. */
+            model?: string;
+            /** @description Up to 64 characters. */
+            size_front?: string;
+            /** @description Up to 64 characters. */
+            size_rear?: string;
+            /** @description Empty or 4-digit WWYY code with week 01–53. */
+            dot_front?: string;
+            /** @description Empty or 4-digit WWYY code with week 01–53. */
+            dot_rear?: string;
+            /** @description Up to 120 characters. */
+            wheel_details?: string;
+            /** @description Up to 120 characters. */
+            storage_location?: string;
+            /**
+             * Format: date
+             * @description Not in the future.
+             */
+            purchase_date?: string | null;
+            /** @description 0 or more; kept as stored on PUT without costs.view. */
+            purchase_cost_cents?: number | null;
+            /** @description Cannot be true while the set is currently mounted. */
+            retired?: boolean;
+            /** @description Up to 10000 characters; kept as stored on PUT without notes.view. */
+            notes?: string;
+        };
+        TyreSetList: {
+            items: components["schemas"]["TyreSet"][];
+        };
+        /** @description A tyre mount, swap, or unmount event for a vehicle (API level 27). */
+        TyreSwap: {
+            id: number;
+            vehicle_id: number;
+            mounted_set_id: number | null;
+            mounted_set_name: string;
+            unmounted_set_id: number | null;
+            unmounted_set_name: string;
+            /** Format: date */
+            swapped_on: string;
+            /** @description Odometer reading at swap in km; null for vehicles without an odometer. */
+            odometer_km: number | null;
+            hour_meter_id: number | null;
+            hours: number | null;
+            notes: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TyreSwapInput: {
+            mounted_set_id?: number | null;
+            unmounted_set_id?: number | null;
+            /**
+             * Format: date
+             * @description Not in the future.
+             */
+            swapped_on: string;
+            /** @description Ignored for vehicles without an odometer. */
+            odometer_km?: number | null;
+            hour_meter_id?: number | null;
+            /** @description 0–999999.9; rounded to a tenth of an hour. */
+            hours?: number | null;
+            /** @description Up to 10000 characters; kept as stored on PUT without notes.view. */
+            notes?: string;
+        };
+        TyreSwapList: {
+            items: components["schemas"]["TyreSwap"][];
+        };
+        /** @description A per-wheel tread depth measurement for a tyre set (API level 27). */
+        TyreTreadMeasurement: {
+            id: number;
+            tyre_set_id: number;
+            /** Format: date */
+            measured_on: string;
+            odometer_km: number | null;
+            hour_meter_id: number | null;
+            hours: number | null;
+            front_left_mm: number | null;
+            front_right_mm: number | null;
+            rear_left_mm: number | null;
+            rear_right_mm: number | null;
+            front_mm: number | null;
+            rear_mm: number | null;
+            /** @description Minimum recorded tread depth across all measured positions in mm. */
+            min_depth_mm: number | null;
+            notes: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TyreTreadInput: {
+            /**
+             * Format: date
+             * @description Not in the future.
+             */
+            measured_on: string;
+            /** @description Ignored for vehicles without an odometer. */
+            odometer_km?: number | null;
+            hour_meter_id?: number | null;
+            /** @description 0–999999.9; rounded to a tenth of an hour. */
+            hours?: number | null;
+            /** @description 0–50 mm. */
+            front_left_mm?: number | null;
+            /** @description 0–50 mm. */
+            front_right_mm?: number | null;
+            /** @description 0–50 mm. */
+            rear_left_mm?: number | null;
+            /** @description 0–50 mm. */
+            rear_right_mm?: number | null;
+            /** @description 0–50 mm. */
+            front_mm?: number | null;
+            /** @description 0–50 mm. */
+            rear_mm?: number | null;
+            /** @description Up to 10000 characters; kept as stored on PUT without notes.view. */
+            notes?: string;
+        };
+        TyreTreadList: {
+            items: components["schemas"]["TyreTreadMeasurement"][];
+        };
         Attachment: {
             caption: string;
             created_at: string;
             id: number;
-            /** @description image/jpeg, image/png, image/webp, image/heic, image/heif or application/pdf. */
+            /** @description image/jpeg, image/png, image/webp, image/heic, image/heif, application/pdf or application/zip (spec entries only, API level 25). */
             mime_type: string;
             original_name: string;
             size_bytes: number;
@@ -2460,6 +2940,65 @@ export interface components {
             value: unknown;
             /** @description Upper end of a range, e.g. tyre pressure at full load; absent for single values. */
             value_max?: number | null;
+        };
+        BatchAccessoryInput: {
+            installed_odometer_km?: number | null;
+            /** @description Installation date (YYYY-MM-DD, not in the future). */
+            installed_on?: string;
+            manufacturer?: string;
+            model?: string;
+            name?: string;
+            notes?: string;
+            part_cost_cents?: number | null;
+            part_number?: string;
+            row_index?: number;
+        };
+        BatchCounts: {
+            accessories: number;
+            repairs: number;
+            service_logs: number;
+        };
+        BatchImportPreview: {
+            duplicates: components["schemas"]["DuplicateHit"][];
+            errors: components["schemas"]["RowError"][];
+            odometer_update_km: number | null;
+            valid_counts: components["schemas"]["BatchCounts"];
+        };
+        BatchImportRequest: {
+            accessories?: components["schemas"]["BatchAccessoryInput"][];
+            repairs?: components["schemas"]["BatchRepairInput"][];
+            services?: components["schemas"]["BatchServiceInput"][];
+        };
+        BatchRepairInput: {
+            /** @description Completion date (YYYY-MM-DD, not in the future). */
+            completed_on?: string;
+            cost_cents?: number | null;
+            /** @description parts or fluids. */
+            cost_type?: string;
+            odometer_km?: number | null;
+            procedure_notes?: string;
+            root_cause?: string;
+            row_index?: number;
+            symptom?: string;
+            title?: string;
+        };
+        BatchServiceInput: {
+            aftermarket_part_number?: string;
+            brand?: string;
+            category_id?: number | null;
+            category_key?: string | null;
+            category_name?: string | null;
+            cost_cents?: number | null;
+            /** @description parts or fluids. */
+            cost_type?: string;
+            notes?: string;
+            odometer_km?: number | null;
+            oem_part_number?: string;
+            quantity_ml?: number | null;
+            row_index?: number;
+            /** @description Service date (YYYY-MM-DD, not in the future). */
+            service_date?: string;
+            specification?: string;
         };
         /** @description The instance name and logo, shown in the apps and on the printed history. Contact details are only included for signed-in users. */
         Branding: {
@@ -2560,7 +3099,7 @@ export interface components {
             by_cost_type: {
                 [key: string]: number;
             };
-            /** @description routine_service_cents, self_repair_cents and, since API level 15, accessories_cents (since API level 21 less accessory_refunds_cents). */
+            /** @description routine_service_cents, self_repair_cents, since API level 15 accessories_cents (since API level 21 less accessory_refunds_cents), and since API level 27 tyres_cents. */
             by_source: {
                 [key: string]: number;
             };
@@ -2595,6 +3134,43 @@ export interface components {
             to: string;
             total_cents: number;
         };
+        CategoryResolution: {
+            /** @description matched, will_create, or fallback_other. */
+            action: string;
+            resolved_name: string;
+            source_name: string;
+        };
+        CreatedCounts: {
+            accessories: number;
+            repairs: number;
+            service_logs: number;
+            service_plan: number;
+            spec_entries: number;
+            vehicle: number;
+        };
+        /** @description Payload to create a scoped API token (API level 28). */
+        CreateAPITokenRequest: {
+            /** @description Human-readable label for the token (up to 100 characters). */
+            name: string;
+            /** @description Non-empty list of scopes: readings:write, reminders:read, vehicles:read. */
+            scopes: string[];
+            /** @description Whether the token may access every vehicle the user can access (default true). */
+            all_vehicles?: boolean;
+            /** @description Required non-empty list of visible vehicle IDs when all_vehicles is false. */
+            vehicle_ids?: number[];
+            /**
+             * Format: date-time
+             * @description Optional RFC3339 expiration timestamp in the future.
+             */
+            expires_at?: string | null;
+        };
+        DuplicateHit: {
+            /** @description service, repair, or accessory. */
+            kind: string;
+            /** @description Dotted reason code, e.g. import.duplicate_entry. */
+            reason: string;
+            row_index: number;
+        };
         Error: {
             error: {
                 /** @description Dotted error code, e.g. validation.failed. Clients translate it. */
@@ -2623,6 +3199,10 @@ export interface components {
             specs: {
                 [key: string]: unknown;
             };
+            /** @description Tyre and wheel sets belonging to the vehicle (API level 27); omitted when empty or without tyres.view. */
+            tyre_sets?: components["schemas"]["HistoryTyreSet"][];
+            /** @description Seasonal tyre swap history for the vehicle (API level 27); omitted when empty or without tyres.view. */
+            tyre_swaps?: components["schemas"]["HistoryTyreSwap"][];
             vehicle: components["schemas"]["HistoryVehicle"];
         };
         HistoryPlanItem: {
@@ -2664,9 +3244,54 @@ export interface components {
             notes?: string;
             attachments: components["schemas"]["HistoryAttachment"][];
         };
+        HistoryTyreTread: {
+            measured_on: string;
+            min_depth_mm: number | null;
+            front_left_mm: number | null;
+            front_right_mm: number | null;
+            rear_left_mm: number | null;
+            rear_right_mm: number | null;
+            front_mm: number | null;
+            rear_mm: number | null;
+        };
+        HistoryTyreSet: {
+            id: number;
+            name: string;
+            /** @description Tyre season: summer, winter, all_season, or other. */
+            season: string;
+            brand: string;
+            model: string;
+            size_front: string;
+            size_rear: string;
+            dot_front: string;
+            dot_rear: string;
+            wheel_details: string;
+            storage_location: string;
+            purchase_date: string | null;
+            /** @description Only when costs are included. */
+            purchase_cost_cents?: number | null;
+            retired: boolean;
+            mounted: boolean;
+            distance_km: number | null;
+            latest_tread: components["schemas"]["HistoryTyreTread"] | null;
+            /** @description Only when notes are included. */
+            notes?: string;
+        };
+        HistoryTyreSwap: {
+            id: number;
+            mounted_set_id: number | null;
+            mounted_set_name: string;
+            unmounted_set_id: number | null;
+            unmounted_set_name: string;
+            swapped_on: string;
+            odometer_km: number | null;
+            meter_readings: components["schemas"]["MeterReading"][];
+            /** @description Only when notes are included. */
+            notes?: string;
+        };
         HistoryAttachment: {
             caption: string;
-            /** @description image/jpeg, image/png, image/webp, image/heic, image/heif or application/pdf. */
+            /** @description image/jpeg, image/png, image/webp, image/heic, image/heif, application/pdf or application/zip (spec entries only, API level 25). */
             mime_type: string;
             original_name: string;
             size_bytes: number;
@@ -2728,8 +3353,12 @@ export interface components {
         };
         HistoryServiceItem: {
             aftermarket_part_number: string;
+            /** @description both, front or rear (API level 27): which axle the item applies to, or null. */
+            axle?: string | null;
             brand: string;
             category: string;
+            /** @description The built-in key; omitted for custom categories (API level 26). */
+            category_key?: string;
             cost_cents?: number | null;
             /** @description parts or fluids. */
             cost_type: string;
@@ -2945,6 +3574,11 @@ export interface components {
             monthly: boolean;
             /** @description The address was confirmed by link (or set by an administrator for you) and can be used to reset your password; ignored in requests. API level 17. */
             readonly confirmed?: boolean;
+        };
+        ImportResult: {
+            created: components["schemas"]["CreatedCounts"];
+            odometer_updated_to_km: number | null;
+            vehicle_id: number;
         };
         InstanceInfo: {
             branding: components["schemas"]["Branding"];
@@ -3218,8 +3852,12 @@ export interface components {
         };
         PublicServiceItem: {
             aftermarket_part_number: string;
+            /** @description both, front or rear (API level 27): which axle the item applies to, or null. */
+            axle?: string | null;
             brand: string;
             category: string;
+            /** @description The built-in key; omitted for custom categories (API level 26). */
+            category_key?: string;
             /** @description Null unless the owner included costs. */
             cost_cents: number | null;
             oem_part_number: string;
@@ -3270,6 +3908,47 @@ export interface components {
             /** @description API level 21. Hour meter reading at removal. */
             removed_hours?: components["schemas"]["MeterReading"] | null;
         };
+        PublicTyreTread: {
+            /** Format: date */
+            measured_on: string;
+            min_depth_mm: number | null;
+            front_left_mm: number | null;
+            front_right_mm: number | null;
+            rear_left_mm: number | null;
+            rear_right_mm: number | null;
+            front_mm: number | null;
+            rear_mm: number | null;
+        };
+        PublicTyreSet: {
+            id: number;
+            name: string;
+            /** @description Tyre season: summer, winter, all_season, or other. */
+            season: string;
+            brand: string;
+            model: string;
+            size_front: string;
+            size_rear: string;
+            dot_front: string;
+            dot_rear: string;
+            wheel_details: string;
+            storage_location: string;
+            /** Format: date */
+            purchase_date: string | null;
+            retired: boolean;
+            mounted: boolean;
+            distance_km: number | null;
+            latest_tread: components["schemas"]["PublicTyreTread"] | null;
+        };
+        PublicTyreSwap: {
+            mounted_set_id: number | null;
+            mounted_set_name: string;
+            unmounted_set_id: number | null;
+            unmounted_set_name: string;
+            /** Format: date */
+            swapped_on: string;
+            odometer_km: number | null;
+            hours: components["schemas"]["MeterReading"] | null;
+        };
         /** @description The read-only record a share link shows. It never contains notes, attachments, repairs or user data. */
         PublicVehicleRecord: {
             branding: {
@@ -3278,6 +3957,10 @@ export interface components {
             };
             /** @description Empty unless the owner included accessories; never costs, supplier, notes or files. API level 15. */
             accessories: components["schemas"]["PublicAccessory"][];
+            /** @description Empty unless the owner included tyres; never purchase costs or notes. API level 27. */
+            tyre_sets: components["schemas"]["PublicTyreSet"][];
+            /** @description Empty unless the owner included tyres; never notes. API level 27. */
+            tyre_swaps: components["schemas"]["PublicTyreSwap"][];
             /** @description The instance defaults, for showing values to a visitor. */
             formats: components["schemas"]["Formats"];
             reminders: components["schemas"]["PublicReminder"][];
@@ -3615,6 +4298,13 @@ export interface components {
             /** @description Work log note (1–10000 characters). Omitted means unchanged; ignored if caller lacks notes.view. */
             note?: string;
         };
+        RowError: {
+            code: string;
+            field: string;
+            /** @description service, repair, or accessory. */
+            kind: string;
+            row_index: number;
+        };
         /** @description A single matching record from whole-garage search (API level 24). */
         SearchHit: {
             /** @description Record kind: vehicle, service, project, accessory or spec. */
@@ -3658,6 +4348,41 @@ export interface components {
             /** @description torq version of the server. */
             version: string;
         };
+        /** @description API level 25. */
+        ServiceItemDefaults: {
+            items: {
+                service_category_id: number;
+                /** @description The service plan's parts for this category, or null. */
+                plan: components["schemas"]["ServiceItemParts"] | null;
+                /** @description The most recent other service entry item with this category, or null. */
+                last: components["schemas"]["ServiceItemLast"] | null;
+            }[];
+        };
+        /** @description What was used for a service item: brand, specification, amount and part numbers. API level 25. */
+        ServiceItemParts: {
+            aftermarket_part_number: string;
+            brand: string;
+            oem_part_number: string;
+            quantity_ml: number | null;
+            /** @description L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. The amount is always quantity_ml. */
+            quantity_unit: string | null;
+            specification: string;
+        };
+        /** @description The parts of a service entry item with the entry it belongs to. API level 25. */
+        ServiceItemLast: {
+            aftermarket_part_number: string;
+            brand: string;
+            oem_part_number: string;
+            odometer_km: number;
+            /** @description False for a vehicle without an odometer; odometer_km is then 0. */
+            odometer_recorded: boolean;
+            quantity_ml: number | null;
+            /** @description L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. The amount is always quantity_ml. */
+            quantity_unit: string | null;
+            service_date: string;
+            service_log_id: number;
+            specification: string;
+        };
         /** @description API level 22. */
         ServicePlan: {
             items: components["schemas"]["ServicePlanItem"][];
@@ -3677,6 +4402,8 @@ export interface components {
             category_applies: boolean;
             /** @description The vehicle's reminder for this category (an active one before a paused one), or null. */
             reminder: components["schemas"]["ServicePlanReminder"] | null;
+            /** @description The parts the item uses, filled into new service entry items; null when the item has no parts. API level 25. */
+            parts: components["schemas"]["ServiceItemParts"] | null;
         };
         ServicePlanReminder: {
             id: number;
@@ -3693,6 +4420,21 @@ export interface components {
                 interval_months?: number | null;
                 interval_hours?: number | null;
                 note?: string;
+                /** @description API level 25. Absent keeps the stored parts of the category's item, null clears them, an object replaces them (all fields empty = no parts). Every field is optional: a missing text is empty, a missing quantity none. */
+                parts?: {
+                    /** @description At most 120 characters. */
+                    brand?: string;
+                    /** @description At most 120 characters. */
+                    specification?: string;
+                    /** @description The amount in mL, greater than 0. */
+                    quantity_ml?: number | null;
+                    /** @description L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. Required with quantity_ml, ignored without it. */
+                    quantity_unit?: string | null;
+                    /** @description At most 64 characters. */
+                    oem_part_number?: string;
+                    /** @description At most 64 characters. */
+                    aftermarket_part_number?: string;
+                } | null;
             }[];
         };
         /** @description API level 22. Suggested intervals keyed by service_category_id (as a string); categories without a stated interval are left out. Distances are in km and times in months, converted from miles and years. */
@@ -3737,6 +4479,8 @@ export interface components {
         };
         ServiceItem: {
             aftermarket_part_number: string;
+            /** @description both, front or rear (API level 27): which axle the item applies to, or null. */
+            axle?: string | null;
             brand: string;
             category_id: number;
             cost_cents: number | null;
@@ -3772,6 +4516,8 @@ export interface components {
             extra_cost_label?: string;
             items?: {
                 aftermarket_part_number: string;
+                /** @description both, front or rear (API level 27): which axle the item applies to (e.g. for tires or brakes). */
+                axle?: string | null;
                 brand: string;
                 category_id: number;
                 /** @description API level 12: the ID of an existing item this one replaces, so values the user doesn't see (its cost) are kept. Items without an ID are new. */
@@ -3815,6 +4561,8 @@ export interface components {
             include_vin: boolean;
             /** @description Accessories are shown on the link (API level 15). */
             include_accessories: boolean;
+            /** @description Tyre sets and swap history are shown on the link (API level 27). */
+            include_tyres: boolean;
             last_opened_at: string | null;
             /** @description /s/<token>; prefix the server address to get the link. */
             path: string;
@@ -3844,11 +4592,13 @@ export interface components {
             category_ids?: number[];
             date: string;
             id: number;
-            /** @description service, repair, or since API level 21 accessory_installed or accessory_removed (only with accessories.view). For accessories, id is the accessory, title its name, total_cents the part plus installation cost (installed) or minus what was received back (removed). */
+            /** @description service, repair, since API level 21 accessory_installed or accessory_removed (only with accessories.view), or since API level 27 tyre_swap (only with tyres.view). For accessories, id is the accessory, title its name, total_cents the part plus installation cost (installed) or minus what was received back (removed). For tyre_swap, id is the swap, title the mounted set name (or unmounted set name), subtitle the unmounted set name when both sets are recorded, and entity_id the mounted (or unmounted) tyre set. */
             kind: string;
             meter_readings: components["schemas"]["MeterReading"][];
             odometer_km: number;
             title?: string;
+            subtitle?: string;
+            entity_id?: number;
             /** @description False for entries of a vehicle without an odometer, and for accessory entries without a reading; odometer_km is then 0. */
             odometer_recorded: boolean;
             total_cents: number;
@@ -3857,6 +4607,35 @@ export interface components {
             label: string;
             note: string;
             value_nm: number;
+        };
+        TorqImportPreview: {
+            categories: components["schemas"]["CategoryResolution"][];
+            counts: components["schemas"]["TorqPreviewCounts"];
+            schema: string;
+            vehicle: components["schemas"]["TorqPreviewVehicle"];
+            /** @description Warning codes such as import.attachments_not_restored, import.category_fallback_other, or import.vehicle_ids_omitted. */
+            warnings: string[];
+        };
+        TorqPreviewCounts: {
+            accessories: number;
+            attachments_skipped: number;
+            repairs: number;
+            service_logs: number;
+            service_plan: number;
+            spec_entries: number;
+            specs_populated: number;
+        };
+        TorqPreviewVehicle: {
+            chassis_code: string;
+            current_odometer_km: number;
+            engine_code: string;
+            has_odometer: boolean;
+            hour_meters_count: number;
+            make: string;
+            model: string;
+            model_year: number | null;
+            odometer_unit: string;
+            vehicle_type: string;
         };
         User: {
             currency_code: string;
@@ -5186,6 +5965,81 @@ export interface operations {
         };
     };
     revokeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done; no body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listAPITokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["APIToken"][];
+                        /** @description Number of matching items, independent of limit and offset. */
+                        total: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createAPIToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAPITokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        api_token: components["schemas"]["APIToken"];
+                        /** @description The raw API token; shown only once. */
+                        token: string;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    revokeAPIToken: {
         parameters: {
             query?: never;
             header?: never;
@@ -7234,6 +8088,32 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getServiceItemDefaults: {
+        parameters: {
+            query?: {
+                /** @description Ignore this service entry when finding the latest, typically the one being edited. A positive integer; anything else answers validation.failed on exclude_service_log_id. */
+                exclude_service_log_id?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceItemDefaults"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getServicePlan: {
         parameters: {
             query?: never;
@@ -8085,7 +8965,7 @@ export interface operations {
             content: {
                 "multipart/form-data": {
                     caption?: string;
-                    /** @description JPEG, PNG, WebP, HEIC or PDF; at most max_upload_mb. */
+                    /** @description JPEG, PNG, WebP, HEIC, PDF or ZIP (ZIP since API level 25, stored as is, never extracted); at most max_upload_mb. */
                     file: string;
                 };
             };
@@ -8147,6 +9027,8 @@ export interface operations {
                     include_vin?: boolean;
                     /** @description Show the vehicle's accessories (without costs, supplier, notes or files). Needs accessories.view. API level 15. */
                     include_accessories?: boolean;
+                    /** @description Show the vehicle's tyre sets and swap history (without purchase cost or notes). Needs tyres.view. API level 27. */
+                    include_tyres?: boolean;
                 };
             };
         };
@@ -8409,6 +9291,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listAllAccessories: {
+        parameters: {
+            query?: {
+                /** @description Only this vehicle. */
+                vehicle_id?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Accessory"][];
+                        /** @description Part and installation costs of every listed accessory, removed ones included; 0 without costs.view. */
+                        total_cents: number;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getAccessory: {
         parameters: {
             query?: never;
@@ -8513,6 +9423,337 @@ export interface operations {
                         attachment: components["schemas"]["Attachment"];
                     };
                 };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTyreSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TyreSetList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createTyreSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreSetInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tyre_set: components["schemas"]["TyreSet"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTyreSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tyre_set: components["schemas"]["TyreSet"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceTyreSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreSetInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tyre_set: components["schemas"]["TyreSet"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTyreSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTyreSwaps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TyreSwapList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createTyreSwap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreSwapInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tyre_swap: components["schemas"]["TyreSwap"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceTyreSwap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreSwapInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tyre_swap: components["schemas"]["TyreSwap"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTyreSwap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTyreTread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TyreTreadList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createTyreTread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreTreadInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        measurement: components["schemas"]["TyreTreadMeasurement"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceTyreTread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreTreadInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        measurement: components["schemas"]["TyreTreadMeasurement"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTyreTread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Error"];
         };
@@ -9066,6 +10307,110 @@ export interface operations {
                     "application/json": {
                         result: components["schemas"]["EmailResult"];
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    previewTorqImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["History"];
+            };
+        };
+        responses: {
+            /** @description Validation summary and category resolutions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TorqImportPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    commitTorqImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["History"];
+            };
+        };
+        responses: {
+            /** @description Created vehicle and imported entity counts. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    previewVehicleImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Batch validation results, duplicate hints, and potential odometer update. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchImportPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    commitVehicleImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchImportRequest"];
+            };
+        };
+        responses: {
+            /** @description Created entity counts and optional odometer update. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
                 };
             };
             default: components["responses"]["Error"];

@@ -1,10 +1,25 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Linking from 'expo-linking';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { canSeeArea, useAuth } from '@/auth';
+import {
+  downloadAndShareAttachment,
+  formatFileSize,
+  isInlineImageMime,
+  isZipAttachment,
+} from '@/features/export/downloadAttachment';
 import { useVehicle, useVehicleSpecs } from '@/features/read/hooks';
 import { useFormatter } from '@/lib/useFormatter';
 import {
@@ -18,6 +33,7 @@ import {
   OfflineBanner,
   radius,
   spacing,
+  touchTarget,
   typography,
 } from '@/theme';
 
@@ -31,7 +47,7 @@ interface SpecRowItem {
 
 export default function VehicleSpecsScreen() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, serverUrl, token, userAgent } = useAuth();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const vehicleId = Number(params.id);
@@ -39,6 +55,35 @@ export default function VehicleSpecsScreen() {
   const vehicleQuery = useVehicle(vehicleId);
   const specsQuery = useVehicleSpecs(vehicleId);
   const showAttachments = canSeeArea(user, 'attachments.view');
+
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const handleDownloadAttachment = async (att: {
+    id: number;
+    url: string;
+    original_name: string;
+    mime_type: string;
+  }) => {
+    if (!serverUrl || !token || downloadingId !== null) return;
+    setDownloadError(null);
+    setDownloadingId(att.id);
+    try {
+      await downloadAndShareAttachment({
+        serverUrl,
+        token,
+        userAgent,
+        path: att.url,
+        attachmentId: att.id,
+        originalName: att.original_name,
+        mimeType: att.mime_type,
+      });
+    } catch {
+      setDownloadError(t('specs.downloadFailed'));
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   if (specsQuery.isPending && !specsQuery.data) {
     return (
@@ -325,16 +370,27 @@ export default function VehicleSpecsScreen() {
             {entries.length > 0 ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('specs.customSection')}</Text>
+                {downloadError ? (
+                  <Text style={styles.downloadError} accessibilityRole="alert">
+                    {downloadError}
+                  </Text>
+                ) : null}
                 <View style={styles.customList}>
-                  {entries.map((entry) => (
-                    <Card key={entry.id} style={styles.customCard}>
-                      <Text style={styles.customLabel}>{entry.label}</Text>
-                      <Text style={styles.customValue}>{entry.value}</Text>
-                      {showAttachments && entry.attachments.length > 0 ? (
-                        <View style={styles.photoRow}>
-                          {entry.attachments
-                            .filter((a) => a.mime_type.startsWith('image/'))
-                            .map((att) => (
+                  {entries.map((entry) => {
+                    const imageAttachments = showAttachments
+                      ? entry.attachments.filter((a) => isInlineImageMime(a.mime_type))
+                      : [];
+                    const fileAttachments = showAttachments
+                      ? entry.attachments.filter((a) => !isInlineImageMime(a.mime_type))
+                      : [];
+
+                    return (
+                      <Card key={entry.id} style={styles.customCard}>
+                        <Text style={styles.customLabel}>{entry.label}</Text>
+                        <Text style={styles.customValue}>{entry.value}</Text>
+                        {imageAttachments.length > 0 ? (
+                          <View style={styles.photoRow}>
+                            {imageAttachments.map((att) => (
                               <AuthenticatedImage
                                 key={att.id}
                                 path={att.url}
@@ -342,10 +398,67 @@ export default function VehicleSpecsScreen() {
                                 accessibilityLabel={att.caption || entry.label}
                               />
                             ))}
-                        </View>
-                      ) : null}
-                    </Card>
-                  ))}
+                          </View>
+                        ) : null}
+                        {fileAttachments.length > 0 ? (
+                          <View style={styles.fileList}>
+                            {fileAttachments.map((att) => {
+                              const isZip = isZipAttachment(att.mime_type, att.original_name);
+                              const displayName = att.original_name || att.caption || entry.label;
+                              const isBusy = downloadingId === att.id;
+                              const metaLine = [
+                                att.caption && att.caption !== displayName ? att.caption : null,
+                                att.size_bytes > 0 ? formatFileSize(att.size_bytes) : null,
+                              ]
+                                .filter(Boolean)
+                                .join(' · ');
+
+                              return (
+                                <Pressable
+                                  key={att.id}
+                                  onPress={() => void handleDownloadAttachment(att)}
+                                  disabled={downloadingId !== null}
+                                  accessibilityRole="button"
+                                  accessibilityLabel={t('specs.downloadAttachment', {
+                                    name: displayName,
+                                  })}
+                                  style={({ pressed }) => [
+                                    styles.fileRow,
+                                    pressed && styles.fileRowPressed,
+                                  ]}
+                                >
+                                  <Ionicons
+                                    name={isZip ? 'archive-outline' : 'document-outline'}
+                                    size={22}
+                                    color={colors.accent}
+                                  />
+                                  <View style={styles.fileInfo}>
+                                    <Text style={styles.fileName} numberOfLines={1}>
+                                      {displayName}
+                                    </Text>
+                                    {metaLine ? (
+                                      <Text style={styles.fileMeta} numberOfLines={1}>
+                                        {metaLine}
+                                      </Text>
+                                    ) : null}
+                                  </View>
+                                  {isBusy ? (
+                                    <ActivityIndicator size="small" color={colors.accent} />
+                                  ) : (
+                                    <Ionicons
+                                      name="download-outline"
+                                      size={20}
+                                      color={colors.textSecondary}
+                                    />
+                                  )}
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        ) : null}
+                      </Card>
+                    );
+                  })}
                 </View>
               </View>
             ) : null}
@@ -415,5 +528,40 @@ const styles = StyleSheet.create({
     height: 96,
     borderRadius: radius.sm,
     backgroundColor: colors.surfaceElevated,
+  },
+  fileList: {
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+  },
+  fileRow: {
+    minHeight: touchTarget.min,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  fileRowPressed: {
+    opacity: 0.75,
+  },
+  fileInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  fileName: {
+    ...typography.bodyStrong,
+    color: colors.text,
+  },
+  fileMeta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  downloadError: {
+    ...typography.caption,
+    color: colors.danger,
   },
 });
