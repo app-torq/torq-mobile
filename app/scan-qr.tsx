@@ -1,13 +1,22 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text, Vibration, View } from 'react-native';
 
 import { useAuth } from '@/auth';
 import { parseTorqQr } from '@/features/qr/parseTorqQr';
+import { QrScannerOverlay } from '@/features/qr/QrScannerOverlay';
 import { Button, Card, colors, spacing, typography } from '@/theme';
+
+function triggerScanHaptic(): void {
+  try {
+    Vibration.vibrate(40);
+  } catch {
+    // Some devices or test environments do not expose a vibrator.
+  }
+}
 
 export default function ScanQrScreen() {
   const { t } = useTranslation();
@@ -16,7 +25,23 @@ export default function ScanQrScreen() {
   const [permission, requestPermission] = useCameraPermissions();
 
   const [locked, setLocked] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (active) setReduceMotion(Boolean(enabled));
+    });
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      setReduceMotion(Boolean(enabled));
+    });
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, []);
 
   const handleBarcodeScanned = ({ data }: { data: string }) => {
     if (locked) return;
@@ -25,6 +50,8 @@ export default function ScanQrScreen() {
 
     const parsed = parseTorqQr(data, serverUrl);
     if (parsed.kind === 'vehicle') {
+      triggerScanHaptic();
+      setTorchOn(false);
       router.replace({
         pathname: '/vehicles/[id]',
         params: { id: String(parsed.vehicleId) },
@@ -33,6 +60,8 @@ export default function ScanQrScreen() {
     }
 
     if (parsed.kind === 'share') {
+      triggerScanHaptic();
+      setTorchOn(false);
       void Linking.openURL(parsed.url);
       router.back();
       return;
@@ -49,7 +78,7 @@ export default function ScanQrScreen() {
   if (!permission) {
     return (
       <View style={styles.screen}>
-        <Stack.Screen options={{ title: t('qr.title') }} />
+        <Stack.Screen options={{ headerShown: true, title: t('qr.title') }} />
       </View>
     );
   }
@@ -57,7 +86,7 @@ export default function ScanQrScreen() {
   if (!permission.granted) {
     return (
       <View style={[styles.screen, styles.centered]}>
-        <Stack.Screen options={{ title: t('qr.title') }} />
+        <Stack.Screen options={{ headerShown: true, title: t('qr.title') }} />
         <Card style={styles.permCard}>
           <Text style={styles.title}>{t('qr.permissionTitle')}</Text>
           <Text style={styles.subtitle}>{t('qr.permissionBody')}</Text>
@@ -73,33 +102,27 @@ export default function ScanQrScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: t('qr.title') }} />
+      <Stack.Screen options={{ headerShown: false, title: t('qr.title') }} />
       <CameraView
         style={styles.camera}
         facing="back"
+        enableTorch={torchOn}
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
         onBarcodeScanned={locked ? undefined : handleBarcodeScanned}
       />
-
-      <View style={styles.overlay}>
-        {error ? (
-          <Card style={styles.errorCard} accessibilityRole="alert">
-            <Text style={styles.errorText}>{error}</Text>
-            <Button
-              label={t('qr.scanAgain')}
-              variant="secondary"
-              onPress={() => {
-                setError(null);
-                setLocked(false);
-              }}
-            />
-          </Card>
-        ) : (
-          <Card style={styles.hintCard}>
-            <Text style={styles.hintText}>{t('qr.hint')}</Text>
-          </Card>
-        )}
-      </View>
+      <QrScannerOverlay
+        title={t('qr.title')}
+        torchOn={torchOn}
+        onToggleTorch={() => setTorchOn((prev) => !prev)}
+        onClose={() => router.back()}
+        error={error}
+        onScanAgain={() => {
+          setError(null);
+          setLocked(false);
+        }}
+        paused={locked}
+        reduceMotion={reduceMotion}
+      />
     </View>
   );
 }
@@ -126,28 +149,5 @@ const styles = StyleSheet.create({
   },
   camera: {
     flex: 1,
-  },
-  overlay: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.xxl,
-  },
-  hintCard: {
-    backgroundColor: 'rgba(24, 24, 27, 0.9)',
-  },
-  hintText: {
-    ...typography.body,
-    color: colors.text,
-    textAlign: 'center',
-  },
-  errorCard: {
-    backgroundColor: colors.dangerSurface,
-    borderColor: colors.danger,
-    gap: spacing.md,
-  },
-  errorText: {
-    ...typography.body,
-    color: colors.danger,
   },
 });
