@@ -20,6 +20,15 @@
     "accessories": "Accessories",
     "settings": "Settings"
   },
+  "drawer": {
+    "open": "Open menu",
+    "close": "Close menu",
+    "navigationSection": "Navigation",
+    "quickActionsSection": "Quick actions",
+    "scanQr": "QR Scanner",
+    "logService": "Log service",
+    "newRepair": "New repair"
+  },
   "offline": {
     "banner": "Offline — showing data from {{time}}",
     "writeDisabled": "You are offline. Reconnect to save changes."
@@ -501,6 +510,8 @@
       "costLabel": "Cost ({{currency}})",
       "notesLabel": "Notes",
       "notesPlaceholder": "Optional notes about the service",
+      "vehicleLabel": "Vehicle",
+      "vehicleRequired": "Please select a vehicle.",
       "needCategory": "Please select at least one category.",
       "warningsTitle": "Saved with warnings",
       "saving": "Saving…"
