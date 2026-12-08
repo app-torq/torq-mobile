@@ -101,6 +101,29 @@ export function useServiceCategories() {
   });
 }
 
+export function useServiceItemDefaults(vehicleId: number) {
+  const { client, status, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.serviceItemDefaults(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 25,
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}/service-item-defaults', {
+          params: { path: { id: vehicleId } },
+        }),
+      );
+      return res.items;
+    },
+  });
+}
+
 export function useServiceLogs(vehicleId?: number) {
   const { client, status, user } = useAuth();
   const track = useTrackedFetch();

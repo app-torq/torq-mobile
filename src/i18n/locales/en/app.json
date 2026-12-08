@@ -251,7 +251,14 @@
     "totalCost": "Total cost",
     "oemPart": "OEM: {{part}}",
     "aftermarketPart": "Aftermarket: {{part}}",
-    "itemCount": "{{count}} items"
+    "itemCount": "{{count}} items",
+    "axle": {
+      "label": "Axle",
+      "none": "None",
+      "front": "Front",
+      "rear": "Rear",
+      "both": "Front & rear"
+    }
   },
   "reminders": {
     "title": "Reminders",
@@ -343,6 +350,8 @@
       "addItem": "Add item",
       "removeItem": "Remove",
       "categoryLabel": "Category",
+      "fillFromPlan": "Fill from service plan",
+      "fillFromLast": "Same as last ({{date}})",
       "brandLabel": "Brand",
       "brandPlaceholder": "e.g. Mann, Castrol",
       "specLabel": "Specification",

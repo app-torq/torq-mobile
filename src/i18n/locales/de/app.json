@@ -251,7 +251,14 @@
     "totalCost": "Gesamtkosten",
     "oemPart": "OEM: {{part}}",
     "aftermarketPart": "Zubehör: {{part}}",
-    "itemCount": "{{count}} Positionen"
+    "itemCount": "{{count}} Positionen",
+    "axle": {
+      "label": "Achse",
+      "none": "Keine",
+      "front": "Vorne",
+      "rear": "Hinten",
+      "both": "Vorne & hinten"
+    }
   },
   "reminders": {
     "title": "Erinnerungen",
@@ -343,6 +350,8 @@
       "addItem": "Position hinzufügen",
       "removeItem": "Entfernen",
       "categoryLabel": "Kategorie",
+      "fillFromPlan": "Aus Wartungsplan übernehmen",
+      "fillFromLast": "Wie zuletzt ({{date}})",
       "brandLabel": "Marke",
       "brandPlaceholder": "z. B. Mann, Castrol",
       "specLabel": "Spezifikation",

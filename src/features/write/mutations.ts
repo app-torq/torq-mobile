@@ -63,6 +63,9 @@ export function useCreateServiceLog() {
           queryKey: queryKeys.serviceLogs(String(variables.vehicle_id)),
         });
         void queryClient.invalidateQueries({
+          queryKey: queryKeys.serviceItemDefaults(String(variables.vehicle_id)),
+        });
+        void queryClient.invalidateQueries({
           queryKey: queryKeys.reminders(String(variables.vehicle_id)),
         });
       }

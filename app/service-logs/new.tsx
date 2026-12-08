@@ -13,18 +13,28 @@ import {
 
 import { useOffline } from '@/api/OfflineContext';
 import { useAuth } from '@/auth';
-import { useServiceCategories, useVehicle } from '@/features/read/hooks';
+import {
+  useServiceCategories,
+  useServiceItemDefaults,
+  useVehicle,
+} from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
 import { todayIsoDate, useCreateServiceLog } from '@/features/write/mutations';
+import {
+  applyServiceItemDefaults,
+  createDraftServiceItem,
+  readDraftQuantityMl,
+  SERVICE_AXLES,
+  type DraftServiceItem,
+} from '@/features/write/serviceItemDefaults';
 import { translateError, translateErrorCode } from '@/i18n/translateError';
 import {
   distanceField,
-  inputToMetric,
   parseMoneyToCents,
   readDistance,
 } from '@/lib/format';
-import { QUANTITY, QUANTITY_UNITS, type QuantityUnit } from '@/lib/units';
-import { prefsFromUser, vehicleDistanceUnit } from '@/lib/useFormatter';
+import { QUANTITY_UNITS } from '@/lib/units';
+import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
   Button,
   Card,
@@ -38,48 +48,39 @@ import {
   typography,
 } from '@/theme';
 
-interface DraftItem {
-  key: string;
-  categoryId: number | null;
-  brand: string;
-  specification: string;
-  quantityText: string;
-  quantityUnit: QuantityUnit;
-  oemPartNumber: string;
-  aftermarketPartNumber: string;
-  costText: string;
-}
-
-function createDraftItem(defaultUnit: QuantityUnit): DraftItem {
-  return {
-    key: `${Date.now()}-${Math.random()}`,
-    categoryId: null,
-    brand: '',
-    specification: '',
-    quantityText: '',
-    quantityUnit: defaultUnit,
-    oemPartNumber: '',
-    aftermarketPartNumber: '',
-    costText: '',
-  };
-}
-
 export default function NewServiceLogScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
+  const fmt = useFormatter();
   const params = useLocalSearchParams<{ vehicleId: string }>();
   const vehicleId = Number(params.vehicleId);
 
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+  const supportsAxle = apiVersion >= 27;
+
   const vehicleQuery = useVehicle(vehicleId);
   const categoriesQuery = useServiceCategories();
+  const defaultsQuery = useServiceItemDefaults(vehicleId);
   const createLog = useCreateServiceLog();
 
   const prefs = prefsFromUser(user);
   const unit = vehicleDistanceUnit(vehicleQuery.data);
   const volumeUnit = prefs.volumeUnit ?? 'l';
   const availableQuantityUnits = QUANTITY_UNITS[volumeUnit];
+
+  const defaultsData = defaultsQuery.data;
+  const defaultsByCategory = useMemo(() => {
+    const map = new Map<
+      number,
+      NonNullable<typeof defaultsData>[number]
+    >();
+    for (const entry of defaultsData ?? []) {
+      map.set(entry.service_category_id, entry);
+    }
+    return map;
+  }, [defaultsData]);
 
   const initialOdoField = useMemo(
     () =>
@@ -94,8 +95,8 @@ export default function NewServiceLogScreen() {
   const [serviceDate, setServiceDate] = useState(todayIsoDate());
   const [odometerText, setOdometerText] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<DraftItem[]>(() => [
-    createDraftItem(availableQuantityUnits[0] ?? 'L'),
+  const [items, setItems] = useState<DraftServiceItem[]>(() => [
+    createDraftServiceItem(availableQuantityUnits[0] ?? 'L'),
   ]);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -122,7 +123,7 @@ export default function NewServiceLogScreen() {
   const v = vehicleQuery.data;
   const currentOdoValue = odometerText ?? initialOdoField.text;
 
-  const updateItem = (key: string, patch: Partial<DraftItem>) => {
+  const updateItem = (key: string, patch: Partial<DraftServiceItem>) => {
     setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
   };
 
@@ -148,14 +149,7 @@ export default function NewServiceLogScreen() {
         notes: notes.trim(),
         items: validItems.map((it) => {
           const cat = activeCategories.find((c) => c.id === it.categoryId);
-          const qtyMl = it.quantityText.trim()
-            ? inputToMetric(
-                it.quantityText,
-                QUANTITY[it.quantityUnit],
-                prefs.numberFormat,
-                true,
-              )
-            : null;
+          const qtyMl = readDraftQuantityMl(it, prefs.numberFormat);
           const costCents = it.costText.trim()
             ? parseMoneyToCents(it.costText, prefs.numberFormat)
             : null;
@@ -169,6 +163,7 @@ export default function NewServiceLogScreen() {
             aftermarket_part_number: it.aftermarketPartNumber.trim(),
             cost_cents: costCents,
             cost_type: cat?.is_fluid ? 'fluids' : 'parts',
+            ...(supportsAxle && it.axle !== null ? { axle: it.axle } : {}),
           };
         }),
       });
@@ -243,7 +238,12 @@ export default function NewServiceLogScreen() {
 
         <Text style={styles.sectionTitle}>{t('write.serviceLog.itemsTitle')}</Text>
 
-        {items.map((item, idx) => (
+        {items.map((item, idx) => {
+          const itemDefaults =
+            item.categoryId !== null ? defaultsByCategory.get(item.categoryId) : undefined;
+          const hasDefaults = Boolean(itemDefaults?.plan || itemDefaults?.last);
+
+          return (
           <Card key={item.key} style={styles.card}>
             <View style={styles.itemHeader}>
               <Text style={styles.itemHeading}>
@@ -269,6 +269,104 @@ export default function NewServiceLogScreen() {
               onSelect={(categoryId) => updateItem(item.key, { categoryId })}
               testID={`service-category-select-${idx}`}
             />
+
+            {hasDefaults ? (
+              <View style={styles.defaultsRow}>
+                {itemDefaults?.plan ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isOffline || createLog.isPending}
+                    onPress={() =>
+                      setItems((prev) =>
+                        prev.map((other) =>
+                          other.key === item.key
+                            ? applyServiceItemDefaults(
+                                other,
+                                itemDefaults.plan!,
+                                availableQuantityUnits,
+                                prefs.numberFormat,
+                              )
+                            : other,
+                        ),
+                      )
+                    }
+                    style={styles.defaultChip}
+                    testID={`service-fill-plan-${idx}`}
+                  >
+                    <Text style={styles.defaultChipText}>
+                      {t('write.serviceLog.fillFromPlan')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+                {itemDefaults?.last ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isOffline || createLog.isPending}
+                    onPress={() =>
+                      setItems((prev) =>
+                        prev.map((other) =>
+                          other.key === item.key
+                            ? applyServiceItemDefaults(
+                                other,
+                                itemDefaults.last!,
+                                availableQuantityUnits,
+                                prefs.numberFormat,
+                              )
+                            : other,
+                        ),
+                      )
+                    }
+                    style={styles.defaultChip}
+                    testID={`service-fill-last-${idx}`}
+                  >
+                    <Text style={styles.defaultChipText}>
+                      {t('write.serviceLog.fillFromLast', {
+                        date: fmt.date(itemDefaults.last.service_date),
+                      })}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+
+            {supportsAxle ? (
+              <View style={styles.axleGroup}>
+                <Text style={styles.fieldLabel}>{t('logbook.axle.label')}</Text>
+                <View style={styles.chipRow}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: item.axle === null }}
+                    disabled={isOffline || createLog.isPending}
+                    onPress={() => updateItem(item.key, { axle: null })}
+                    style={[styles.chip, item.axle === null && styles.chipActive]}
+                  >
+                    <Text
+                      style={[styles.chipText, item.axle === null && styles.chipTextActive]}
+                    >
+                      {t('logbook.axle.none')}
+                    </Text>
+                  </Pressable>
+                  {SERVICE_AXLES.map((axle) => {
+                    const selected = item.axle === axle;
+                    return (
+                      <Pressable
+                        key={axle}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        disabled={isOffline || createLog.isPending}
+                        onPress={() => updateItem(item.key, { axle })}
+                        style={[styles.chip, selected && styles.chipActive]}
+                        testID={`service-axle-${axle}-${idx}`}
+                      >
+                        <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                          {t(`logbook.axle.${axle}`)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
 
             <Field
               label={t('write.serviceLog.brandLabel')}
@@ -303,7 +401,9 @@ export default function NewServiceLogScreen() {
                     key={qu}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    onPress={() => updateItem(item.key, { quantityUnit: qu })}
+                    onPress={() =>
+                      updateItem(item.key, { quantityUnit: qu, quantityInitial: null })
+                    }
                     style={[styles.chip, selected && styles.chipActive]}
                   >
                     <Text style={[styles.chipText, selected && styles.chipTextActive]}>
@@ -340,14 +440,18 @@ export default function NewServiceLogScreen() {
               editable={!isOffline && !createLog.isPending}
             />
           </Card>
-        ))}
+          );
+        })}
 
         <Button
           label={t('write.serviceLog.addItem')}
           variant="secondary"
           disabled={isOffline || createLog.isPending}
           onPress={() =>
-            setItems((prev) => [...prev, createDraftItem(availableQuantityUnits[0] ?? 'L')])
+            setItems((prev) => [
+              ...prev,
+              createDraftServiceItem(availableQuantityUnits[0] ?? 'L'),
+            ])
           }
         />
 
@@ -400,6 +504,33 @@ const styles = StyleSheet.create({
   itemHeading: {
     ...typography.bodyStrong,
     color: colors.text,
+  },
+  fieldLabel: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  axleGroup: {
+    gap: spacing.xs,
+  },
+  defaultsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  defaultChip: {
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  defaultChipText: {
+    ...typography.caption,
+    color: colors.accent,
+    fontWeight: '600',
   },
   chipRow: {
     flexDirection: 'row',

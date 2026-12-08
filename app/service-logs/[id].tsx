@@ -7,9 +7,11 @@ import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useServiceCategories, useServiceLog, useVehicle } from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
 import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
+import { axleLabel } from '@/features/write/serviceItemDefaults';
 import { safeQuantityUnit, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
   AuthenticatedImage,
+  Badge,
   Card,
   colors,
   ErrorState,
@@ -97,6 +99,7 @@ export default function ServiceLogDetailScreen() {
             <View style={styles.itemList}>
               {log.items.map((item) => {
                 const cat = categoryName(item.category_id, categoriesQuery.data, t);
+                const axleText = axleLabel(item.axle, t);
                 const details = [
                   item.brand,
                   item.specification,
@@ -112,7 +115,10 @@ export default function ServiceLogDetailScreen() {
                 return (
                   <Card key={item.id} style={styles.itemCard}>
                     <View style={styles.itemHeader}>
-                      <Text style={styles.itemTitle}>{cat}</Text>
+                      <View style={styles.itemTitleRow}>
+                        <Text style={styles.itemTitle}>{cat}</Text>
+                        {axleText ? <Badge label={axleText} /> : null}
+                      </View>
                       {item.cost_cents !== null ? (
                         <Text style={styles.itemCost}>{fmt.money(item.cost_cents)}</Text>
                       ) : null}
@@ -199,10 +205,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
+  itemTitleRow: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   itemTitle: {
     ...typography.bodyStrong,
     color: colors.text,
-    flex: 1,
   },
   itemCost: {
     ...typography.bodyStrong,
