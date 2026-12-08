@@ -6,7 +6,11 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 import { useOffline } from '@/api/OfflineContext';
 import { useAuth } from '@/auth';
 import { useReminders, useVehicles } from '@/features/read/hooks';
-import { type PreferencesPatch, useUpdatePreferences } from '@/features/settings/hooks';
+import {
+  canChangePassword,
+  type PreferencesPatch,
+  useUpdatePreferences,
+} from '@/features/settings/hooks';
 import { translateError } from '@/i18n/translateError';
 import { presetOf, UNIT_PRESETS, type UnitPreset } from '@/lib/units';
 import { prefsFromUser } from '@/lib/useFormatter';
@@ -47,6 +51,7 @@ export default function SettingsTabScreen() {
   const apiLevel = instance?.api_version ?? serverInfo?.api_version;
   const isDemo = Boolean(instance?.demo_mode ?? serverInfo?.demo_mode);
   const prefsDisabled = isDemo || isOffline || updatePreferences.isPending;
+  const showChangePassword = canChangePassword(user, isDemo);
 
   const userPrefs = prefsFromUser(user);
   const activeUnitPreset = presetOf({
@@ -143,6 +148,14 @@ export default function SettingsTabScreen() {
         <Card style={styles.listCard}>
           <ListRow title={t('settings.signedInAs')} subtitle={user?.display_name ?? '—'} />
           <ListRow title={t('settings.role')} subtitle={user?.role_name ?? user?.role ?? '—'} />
+          {showChangePassword ? (
+            <ListRow
+              title={t('settings.changePassword')}
+              subtitle={t('settings.changePasswordSubtitle')}
+              onPress={() => router.push('/change-password')}
+              testID="settings-change-password-row"
+            />
+          ) : null}
         </Card>
       </View>
 

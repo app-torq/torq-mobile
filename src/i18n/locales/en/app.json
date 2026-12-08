@@ -107,6 +107,8 @@
     "serverSection": "Server",
     "signedInAs": "Signed in as",
     "role": "Role",
+    "changePassword": "Change password",
+    "changePasswordSubtitle": "Update your local account password",
     "serverAddress": "Address",
     "serverVersion": "Server version",
     "apiLevel": "API level",
@@ -133,6 +135,22 @@
     "aboutSection": "About",
     "aboutAndLicenses": "About & licenses",
     "aboutSubtitle": "App version, open-source licenses & catalog attributions"
+  },
+  "passwordChange": {
+    "title": "Change password",
+    "intro": "Changing your password signs you out on all other devices. This device stays signed in.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Repeat new password",
+    "passwordHint": "At least 10 characters.",
+    "mismatch": "The passwords do not match.",
+    "submit": "Change password",
+    "submitting": "Changing password…",
+    "successTitle": "Password changed",
+    "changed": "Password changed. All other active sessions were signed out; this device stays signed in.",
+    "unavailable": "Password change is not available for this account.",
+    "showPassword": "Show {{field}}",
+    "hidePassword": "Hide {{field}}"
   },
   "about": {
     "title": "About & licenses",

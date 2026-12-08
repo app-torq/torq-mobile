@@ -223,6 +223,14 @@ export default function RootLayout() {
                     headerTintColor: colors.text,
                   }}
                 />
+                <Stack.Screen
+                  name="change-password"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
               </Stack>
             </AuthGate>
           </AuthProvider>
