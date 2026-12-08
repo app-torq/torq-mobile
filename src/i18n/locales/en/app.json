@@ -582,7 +582,11 @@
     "hint": "Point the camera at a torq vehicle QR code.",
     "scanAgain": "Scan again",
     "invalidCode": "This QR code is not a recognized torq link.",
-    "wrongServer": "This QR code belongs to a different torq server ({{origin}})."
+    "wrongServer": "This QR code belongs to a different torq server ({{origin}}).",
+    "torchOn": "Flashlight",
+    "torchOff": "Flashlight on",
+    "torchEnableA11y": "Turn flashlight on",
+    "torchDisableA11y": "Turn flashlight off"
   },
   "units": {
     "h": "h",

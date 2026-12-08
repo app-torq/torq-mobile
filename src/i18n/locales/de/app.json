@@ -582,7 +582,11 @@
     "hint": "Richte die Kamera auf einen torq-Fahrzeug-QR-Code.",
     "scanAgain": "Erneut scannen",
     "invalidCode": "Dieser QR-Code ist kein erkannter torq-Link.",
-    "wrongServer": "Dieser QR-Code gehört zu einem anderen torq-Server ({{origin}})."
+    "wrongServer": "Dieser QR-Code gehört zu einem anderen torq-Server ({{origin}}).",
+    "torchOn": "Taschenlampe",
+    "torchOff": "Taschenlampe an",
+    "torchEnableA11y": "Taschenlampe einschalten",
+    "torchDisableA11y": "Taschenlampe ausschalten"
   },
   "units": {
     "h": "h",
