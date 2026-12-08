@@ -107,6 +107,8 @@
     "serverSection": "Server",
     "signedInAs": "Angemeldet als",
     "role": "Rolle",
+    "changePassword": "Passwort ändern",
+    "changePasswordSubtitle": "Lokales Kontopasswort aktualisieren",
     "serverAddress": "Adresse",
     "serverVersion": "Serverversion",
     "apiLevel": "API-Level",
@@ -133,6 +135,22 @@
     "aboutSection": "Über",
     "aboutAndLicenses": "Über & Lizenzen",
     "aboutSubtitle": "App-Version, Open-Source-Lizenzen & Katalognachweise"
+  },
+  "passwordChange": {
+    "title": "Passwort ändern",
+    "intro": "Nach der Änderung wirst du auf allen anderen Geräten abgemeldet. Dieses Gerät bleibt angemeldet.",
+    "currentPassword": "Aktuelles Passwort",
+    "newPassword": "Neues Passwort",
+    "confirmPassword": "Neues Passwort wiederholen",
+    "passwordHint": "Mindestens 10 Zeichen.",
+    "mismatch": "Die Passwörter stimmen nicht überein.",
+    "submit": "Passwort ändern",
+    "submitting": "Passwort wird geändert…",
+    "successTitle": "Passwort geändert",
+    "changed": "Passwort geändert. Alle anderen aktiven Sitzungen wurden beendet; dieses Gerät bleibt angemeldet.",
+    "unavailable": "Passwortänderung ist für dieses Konto nicht verfügbar.",
+    "showPassword": "{{field}} anzeigen",
+    "hidePassword": "{{field}} ausblenden"
   },
   "about": {
     "title": "Über & Lizenzen",
