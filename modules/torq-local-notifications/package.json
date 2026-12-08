@@ -1,0 +1,10 @@
+{
+  "name": "torq-local-notifications",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FOSS local notification scheduler for torq mobile (no FCM / no remote push)",
+  "license": "MIT",
+  "author": "app.torq",
+  "homepage": "https://github.com/app-torq/torq-mobile",
+  "main": "src/index.ts"
+}

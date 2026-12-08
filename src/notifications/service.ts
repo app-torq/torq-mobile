@@ -1,11 +1,18 @@
-import * as Notifications from 'expo-notifications';
-import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import type { components } from '@/api/schema';
 import i18n from '@/i18n';
 import { vehicleTitle } from '@/lib/useFormatter';
 
+import {
+  cancelAllScheduledNotifications,
+  configureForegroundPresentation,
+  ensureChannel,
+  getPermissionState,
+  requestPermission,
+  scheduleLocalNotification,
+  type LocalNotificationPermissionState,
+} from '../../modules/torq-local-notifications/src';
 import { type NotificationPrefs, saveLastReminderStates } from './prefs';
 import { planReminderNotifications, REMINDER_CHANNEL_ID, type Reminder } from './scheduler';
 
@@ -16,44 +23,27 @@ let handlerConfigured = false;
 export function configureNotificationHandler(): void {
   if (handlerConfigured) return;
   handlerConfigured = true;
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
+  configureForegroundPresentation();
 }
 
 export async function ensureReminderChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-    name: i18n.t('notifications.channelName'),
-    importance: AndroidImportance.DEFAULT,
-    vibrationPattern: [0, 200, 150, 200],
-  });
+  await ensureChannel(REMINDER_CHANNEL_ID, i18n.t('notifications.channelName'), [0, 200, 150, 200]);
 }
 
-export type PermissionState = 'granted' | 'denied' | 'undetermined';
+export type PermissionState = LocalNotificationPermissionState;
 
 export async function getNotificationPermissionState(): Promise<PermissionState> {
-  const settings = await Notifications.getPermissionsAsync();
-  if (settings.granted) return 'granted';
-  if (settings.canAskAgain) return 'undetermined';
-  return 'denied';
+  return getPermissionState();
 }
 
 export async function requestNotificationPermission(): Promise<PermissionState> {
   await ensureReminderChannel();
-  const result = await Notifications.requestPermissionsAsync();
-  if (result.granted) return 'granted';
-  if (result.canAskAgain) return 'undetermined';
-  return 'denied';
+  return requestPermission();
 }
 
 export async function cancelAllReminderNotifications(): Promise<void> {
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelAllScheduledNotifications();
 }
 
 /**
@@ -66,7 +56,7 @@ export async function syncReminderNotifications(
   prefs: NotificationPrefs,
 ): Promise<number> {
   await ensureReminderChannel();
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  await cancelAllScheduledNotifications();
 
   const states: Record<number, string> = {};
   for (const r of reminders) {
@@ -101,22 +91,12 @@ export async function syncReminderNotifications(
             date: item.dueDateIso,
           });
 
-    await Notifications.scheduleNotificationAsync({
+    await scheduleLocalNotification({
       identifier: item.identifier,
-      content: {
-        title,
-        body,
-        data: {
-          reminderId: item.reminderId,
-          vehicleId: item.vehicleId,
-          kind: item.kind,
-        },
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: item.triggerDate,
-        channelId: Platform.OS === 'android' ? REMINDER_CHANNEL_ID : undefined,
-      },
+      title,
+      body,
+      channelId: REMINDER_CHANNEL_ID,
+      triggerTimestampMs: item.triggerDate.getTime(),
     });
   }
 
@@ -140,17 +120,11 @@ export async function notifyImmediateReminder(
     ? i18n.t('notifications.kmOverdueBody', { vehicle: vehicleName })
     : i18n.t('notifications.kmDueSoonBody', { vehicle: vehicleName });
 
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title,
-      body,
-      data: {
-        reminderId: reminder.id,
-        vehicleId: reminder.vehicle_id,
-        kind: reminder.state,
-      },
-    },
-    trigger:
-      Platform.OS === 'android' ? { channelId: REMINDER_CHANNEL_ID } : null,
+  await scheduleLocalNotification({
+    identifier: `torq-immediate-${reminder.id}-${reminder.state}`,
+    title,
+    body,
+    channelId: REMINDER_CHANNEL_ID,
+    triggerTimestampMs: null,
   });
 }

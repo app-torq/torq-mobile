@@ -1,0 +1,16 @@
+torq mobile bringt alles, was Hobbyschrauber direkt am Fahrzeug brauchen — auch mit öligen Fingern und schwachem Werkstatt-WLAN — in eine schnelle, dunkle App, die sich direkt mit deinem eigenen selbst gehosteten torq-Server verbindet.
+
+Funktionen:
+- Heute-Übersicht: bald fällige und überfällige Erinnerungen, offene Reparaturprojekte und schneller Zugriff auf deine Fahrzeuge.
+- Fahrzeuge, Kilometerstand & Betriebsstunden: Kilometerstände (km / mi pro Fahrzeug) und Betriebsstunden mit Rückgangs- und Sprungbestätigung aktualisieren.
+- Offline-Datenblatt: Flüssigkeiten, Füllmengen, Radmuttern-Drehmoment, Reifendrücke, Verschleißteile, Motorrad-Daten und eigene Einträge — in deinen bevorzugten Einheiten und offline im Cache lesbar.
+- Serviceheft: Historie durchsuchen und neue Services mit Kategorie, Marke, Spezifikation, Mengen, Teilenummern, Kosten, Notizen und Fotos erfassen.
+- Selbstreparatur-Log: Projekte nach Status filtern, Anleitungen bearbeiten, Status ändern, Teile-Checkliste abhaken und Fotos anhängen.
+- Export der Fahrzeughistorie: Historie direkt als PDF, CSV oder JSON exportieren und teilen.
+- QR-Code-Scanner: gedruckte torq-Fahrzeug-QR-Etiketten scannen, um direkt zum Fahrzeug oder zu einem öffentlichen Freigabe-Link zu springen.
+- Lokale Erinnerungen: lokal auf dem Gerät anhand der Fälligkeitsdaten deines Servers geplant — ohne FCM und ohne zentralen Push-Server.
+- Datenschutz & FOSS: spricht ausschließlich mit deinem eigenen torq-Server über HTTPS (oder lokales LAN-HTTP). Keine Analyse-Tools, kein Crash-Reporting, keine Google Play Services, keine proprietären SDKs.
+- Komplett auf Englisch und Deutsch, inklusive geteilter Garagen-Rollen und Fahrzeugberechtigungen.
+
+Voraussetzungen:
+Benötigt einen laufenden selbst gehosteten torq-Server (ab v1.1.0) oder den öffentlichen Demo-Server (https://demo.torq-app.tech).

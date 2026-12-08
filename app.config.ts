@@ -4,14 +4,14 @@ const config: ExpoConfig = {
   name: 'torq',
   slug: 'torq-mobile',
   scheme: 'torq',
-  version: '1.3.0',
+  version: '1.4.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#09090b',
   android: {
     package: 'tech.torqapp.mobile',
-    versionCode: 5,
+    versionCode: 6,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#09090b',
@@ -24,16 +24,15 @@ const config: ExpoConfig = {
       NSAppTransportSecurity: {
         NSAllowsLocalNetworking: true,
       },
+      NSCameraUsageDescription: 'Scan printed torq vehicle QR codes to open vehicles directly.',
     },
   },
   plugins: [
     'expo-router',
     'expo-localization',
     'expo-secure-store',
-    'expo-notifications',
     'expo-background-task',
     'expo-sharing',
-    'expo-camera',
     'expo-asset',
     [
       'expo-splash-screen',
@@ -45,6 +44,7 @@ const config: ExpoConfig = {
     ],
     './plugins/withAndroidNetworkSecurityConfig',
     './plugins/withAndroidProguardRules',
+    './plugins/withAndroidFdroidBuild',
   ],
   experiments: {
     typedRoutes: true,

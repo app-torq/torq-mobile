@@ -1,0 +1,16 @@
+torq mobile puts the things a DIY mechanic does at the car — with greasy hands and patchy garage Wi-Fi — into a fast, dark-themed native app connected directly to your own self-hosted torq server.
+
+Features:
+- Today dashboard: due-soon & overdue reminders, open repair projects, and quick access to your vehicles.
+- Vehicles, odometer & hour meters: update odometer readings (km / mi per vehicle) and hour meters with decrease and large-jump confirmations.
+- Offline spec sheet: fluids, capacities, wheel lug torque, tyre pressures, service parts, motorcycle specs, and custom entries — converted to your preferred display units and readable offline from a persisted cache.
+- Service logbook: browse history and log new services with category selection, brand, spec, unit-aware quantities, part numbers, costs, notes, and photo uploads.
+- Self-repair log: filter projects by status, edit procedure notes, track status, work through the parts checklist (needed -> ordered -> in stock -> installed), and attach photos.
+- Vehicle history export: export and share vehicle history as PDF, CSV, or JSON.
+- QR code scanner: scan printed torq vehicle QR labels to jump straight to that vehicle or open a public share link.
+- Local reminder notifications: scheduled locally on your device from your server's due dates — no FCM, no remote push relay.
+- Privacy & FOSS: talks only to your own torq server over HTTPS (or local LAN HTTP). No analytics, no crash reporting, no Google Play Services, no proprietary SDKs.
+- English & German throughout, respecting shared-garage roles and per-vehicle permissions.
+
+Requirements:
+Requires a running self-hosted torq server (v1.1.0 or newer), or try the public demo server (https://demo.torq-app.tech).

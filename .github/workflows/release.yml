@@ -65,8 +65,13 @@ jobs:
           BUILD_TOOLS="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* | sort -V | tail -n 1)"
           APK_NAME="torq-${TAG}.apk"
 
+          RAW_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ ! -f "$RAW_APK" ]; then
+            RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
+          fi
+
           "$BUILD_TOOLS/zipalign" -f -p 4 \
-            android/app/build/outputs/apk/release/app-release.apk \
+            "$RAW_APK" \
             torq-aligned.apk
 
           "$BUILD_TOOLS/apksigner" sign \

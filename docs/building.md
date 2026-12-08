@@ -47,17 +47,17 @@ cd android
 cd ..
 ```
 
-The built release APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
+The built unsigned release APK is written to `android/app/build/outputs/apk/release/app-release-unsigned.apk`.
 
 ## 4. Align and sign the APK with your release keystore
 
-By default, Expo's generated Gradle config signs `assembleRelease` with the debug key unless configured otherwise. Align and re-sign it with your own release keystore using the Android SDK `build-tools`:
+Align and sign the unsigned release APK with your own release keystore using the Android SDK `build-tools`:
 
 ```bash
 BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
 
 "$BUILD_TOOLS/zipalign" -f -p 4 \
-  android/app/build/outputs/apk/release/app-release.apk \
+  android/app/build/outputs/apk/release/app-release-unsigned.apk \
   torq-aligned.apk
 
 "$BUILD_TOOLS/apksigner" sign \
