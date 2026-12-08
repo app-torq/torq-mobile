@@ -307,3 +307,50 @@ export function useUpdateRepair(repairId: number) {
     },
   });
 }
+
+
+export function useCreateTyreSwap(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['TyreSwapInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.POST('/vehicles/{id}/tyre-swaps', {
+          params: { path: { id: vehicleId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tyreSets(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tyreSwaps(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+    },
+  });
+}
+
+export function useCreateTyreTread(tyreSetId: number, vehicleId?: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['TyreTreadInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.POST('/tyre-sets/{id}/tread', {
+          params: { path: { id: tyreSetId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tyreTread(String(tyreSetId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.tyreSet(String(tyreSetId)) });
+      if (vehicleId && Number.isFinite(vehicleId)) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.tyreSets(String(vehicleId)) });
+      }
+    },
+  });
+}

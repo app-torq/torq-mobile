@@ -1,0 +1,495 @@
+import { Stack, useLocalSearchParams } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { useOffline } from '@/api/OfflineContext';
+import { hasUserPermission, useAuth } from '@/auth';
+import { useTyreSet, useTyreTread, useVehicle } from '@/features/read/hooks';
+import {
+  formatTreadPositions,
+  parseTreadInputMm,
+  treadTone,
+  tyreSeasonLabel,
+} from '@/features/tyres/helpers';
+import { todayIsoDate, useCreateTyreTread } from '@/features/write/mutations';
+import { translateError } from '@/i18n/translateError';
+import { distanceField, readDistance } from '@/lib/format';
+import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
+import {
+  Badge,
+  Button,
+  Card,
+  colors,
+  EmptyState,
+  ErrorState,
+  Field,
+  ListRow,
+  LoadingState,
+  OfflineBanner,
+  spacing,
+  typography,
+} from '@/theme';
+
+export default function TyreSetDetailScreen() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { isOffline } = useOffline();
+  const fmt = useFormatter();
+  const params = useLocalSearchParams<{ id: string; vehicleId?: string }>();
+  const tyreSetId = Number(params.id);
+
+  const setQuery = useTyreSet(tyreSetId);
+  const treadQuery = useTyreTread(tyreSetId);
+  const tyreSet = setQuery.data;
+  const resolvedVehicleId = tyreSet?.vehicle_id ?? (params.vehicleId ? Number(params.vehicleId) : Number.NaN);
+  const vehicleQuery = useVehicle(resolvedVehicleId);
+  const createTread = useCreateTyreTread(tyreSetId, resolvedVehicleId);
+
+  const v = vehicleQuery.data;
+  const prefs = prefsFromUser(user);
+  const distUnit = vehicleDistanceUnit(v);
+  const lengthUnit = prefs.lengthUnit ?? 'mm';
+  const isMoto = v?.vehicle_type === 'motorcycle';
+  const canWrite = hasUserPermission(user, 'tyres.write', v);
+
+  const initialOdoField = useMemo(
+    () => distanceField(v?.current_odometer_km ?? 0, distUnit, prefs.numberFormat),
+    [v?.current_odometer_km, distUnit, prefs.numberFormat],
+  );
+
+  const [showForm, setShowForm] = useState(false);
+  const [measuredOn, setMeasuredOn] = useState(todayIsoDate());
+  const [odometerText, setOdometerText] = useState<string | null>(null);
+  const [fl, setFl] = useState('');
+  const [fr, setFr] = useState('');
+  const [rl, setRl] = useState('');
+  const [rr, setRr] = useState('');
+  const [front, setFront] = useState('');
+  const [rear, setRear] = useState('');
+  const [notes, setNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const isRefreshing = setQuery.isRefetching || treadQuery.isRefetching;
+  const handleRefresh = () => {
+    void setQuery.refetch();
+    void treadQuery.refetch();
+  };
+
+  if (setQuery.isPending && !tyreSet) {
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ title: t('tyres.title') }} />
+        <LoadingState />
+      </View>
+    );
+  }
+
+  const currentOdoValue = odometerText ?? initialOdoField.text;
+  const treadItems = treadQuery.data ?? [];
+
+  const handleSaveTread = async () => {
+    setFormError(null);
+
+    const parsed = isMoto
+      ? {
+          front_mm: parseTreadInputMm(front, lengthUnit, prefs.numberFormat),
+          rear_mm: parseTreadInputMm(rear, lengthUnit, prefs.numberFormat),
+        }
+      : {
+          front_left_mm: parseTreadInputMm(fl, lengthUnit, prefs.numberFormat),
+          front_right_mm: parseTreadInputMm(fr, lengthUnit, prefs.numberFormat),
+          rear_left_mm: parseTreadInputMm(rl, lengthUnit, prefs.numberFormat),
+          rear_right_mm: parseTreadInputMm(rr, lengthUnit, prefs.numberFormat),
+        };
+
+    const values = Object.values(parsed);
+    if (values.some((val) => val === undefined)) {
+      setFormError(t('tyres.tread.invalidValue'));
+      return;
+    }
+    if (values.every((val) => val === null)) {
+      setFormError(t('tyres.tread.needValue'));
+      return;
+    }
+
+    const odometerKm = v?.has_odometer
+      ? readDistance(currentOdoValue, initialOdoField, distUnit, prefs.numberFormat)
+      : undefined;
+
+    try {
+      await createTread.mutateAsync({
+        measured_on: measuredOn.trim() || todayIsoDate(),
+        odometer_km: odometerKm,
+        ...parsed,
+        notes: notes.trim(),
+      });
+      setFl('');
+      setFr('');
+      setRl('');
+      setRr('');
+      setFront('');
+      setRear('');
+      setNotes('');
+      setShowForm(false);
+    } catch (err) {
+      setFormError(translateError(err));
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.accent}
+          />
+        }
+      >
+        <Stack.Screen options={{ title: tyreSet?.name ?? t('tyres.title') }} />
+        <OfflineBanner onRetry={handleRefresh} />
+
+        {setQuery.isError && !tyreSet ? (
+          <ErrorState error={setQuery.error} onRetry={handleRefresh} />
+        ) : null}
+
+        {tyreSet ? (
+          <>
+            <Card style={styles.listCard}>
+              <ListRow
+                title={t('tyres.fields.season')}
+                subtitle={tyreSeasonLabel(tyreSet.season, t)}
+                trailing={
+                  tyreSet.mounted ? (
+                    <Badge label={t('tyres.status.mounted')} tone="success" />
+                  ) : tyreSet.retired ? (
+                    <Badge label={t('tyres.status.retired')} tone="neutral" />
+                  ) : (
+                    <Badge label={t('tyres.status.stored')} tone="neutral" />
+                  )
+                }
+              />
+              {tyreSet.brand || tyreSet.model ? (
+                <ListRow
+                  title={t('tyres.fields.brand')}
+                  subtitle={[tyreSet.brand, tyreSet.model].filter(Boolean).join(' ')}
+                />
+              ) : null}
+              {tyreSet.size_front ? (
+                <ListRow
+                  title={t('tyres.fields.size')}
+                  subtitle={
+                    tyreSet.size_rear && tyreSet.size_rear !== tyreSet.size_front
+                      ? `${tyreSet.size_front} / ${tyreSet.size_rear}`
+                      : tyreSet.size_front
+                  }
+                />
+              ) : null}
+              {tyreSet.dot_front ? (
+                <ListRow
+                  title={t('tyres.fields.dot')}
+                  subtitle={
+                    tyreSet.dot_rear && tyreSet.dot_rear !== tyreSet.dot_front
+                      ? `${tyreSet.dot_front} / ${tyreSet.dot_rear}`
+                      : tyreSet.dot_front
+                  }
+                />
+              ) : null}
+              {tyreSet.wheel_details ? (
+                <ListRow
+                  title={t('tyres.fields.wheelDetails')}
+                  subtitle={tyreSet.wheel_details}
+                />
+              ) : null}
+              {tyreSet.storage_location ? (
+                <ListRow
+                  title={t('tyres.fields.storageLocation')}
+                  subtitle={tyreSet.storage_location}
+                />
+              ) : null}
+              {tyreSet.distance_km !== null ? (
+                <ListRow
+                  title={t('tyres.fields.distance')}
+                  subtitle={fmt.distance(tyreSet.distance_km, distUnit)}
+                />
+              ) : null}
+              {tyreSet.purchase_date ? (
+                <ListRow
+                  title={t('tyres.fields.purchaseDate')}
+                  subtitle={fmt.date(tyreSet.purchase_date)}
+                />
+              ) : null}
+              {tyreSet.purchase_cost_cents !== null ? (
+                <ListRow
+                  title={t('tyres.fields.purchaseCost')}
+                  subtitle={fmt.money(tyreSet.purchase_cost_cents)}
+                />
+              ) : null}
+            </Card>
+
+            {tyreSet.notes ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>{t('tyres.fields.notes')}</Text>
+                <Card>
+                  <Text style={styles.body}>{tyreSet.notes}</Text>
+                </Card>
+              </View>
+            ) : null}
+
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>{t('tyres.tread.title')}</Text>
+                {canWrite ? (
+                  <Button
+                    label={showForm ? t('common.cancel') : t('tyres.tread.add')}
+                    variant={showForm ? 'ghost' : 'secondary'}
+                    disabled={isOffline}
+                    onPress={() => {
+                      setFormError(null);
+                      setShowForm((prev) => !prev);
+                    }}
+                    testID="tyre-tread-toggle-form-button"
+                  />
+                ) : null}
+              </View>
+
+              {showForm ? (
+                <Card style={styles.formCard}>
+                  {formError ? (
+                    <Text style={styles.errorText} accessibilityRole="alert">
+                      {formError}
+                    </Text>
+                  ) : null}
+
+                  <Field
+                    label={t('tyres.tread.measuredOn')}
+                    value={measuredOn}
+                    onChangeText={setMeasuredOn}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!isOffline && !createTread.isPending}
+                  />
+
+                  {v?.has_odometer ? (
+                    <Field
+                      label={t('write.serviceLog.odometerLabel', { unit: t(`units.${distUnit}`) })}
+                      value={currentOdoValue}
+                      onChangeText={setOdometerText}
+                      keyboardType="number-pad"
+                      editable={!isOffline && !createTread.isPending}
+                    />
+                  ) : null}
+
+                  {isMoto ? (
+                    <View style={styles.gridRow}>
+                      <View style={styles.gridCol}>
+                        <Field
+                          label={`${t('tyres.tread.positions.front')} (${t(`units.${lengthUnit}`)})`}
+                          value={front}
+                          onChangeText={setFront}
+                          keyboardType="decimal-pad"
+                          editable={!isOffline && !createTread.isPending}
+                        />
+                      </View>
+                      <View style={styles.gridCol}>
+                        <Field
+                          label={`${t('tyres.tread.positions.rear')} (${t(`units.${lengthUnit}`)})`}
+                          value={rear}
+                          onChangeText={setRear}
+                          keyboardType="decimal-pad"
+                          editable={!isOffline && !createTread.isPending}
+                        />
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={styles.gridRow}>
+                        <View style={styles.gridCol}>
+                          <Field
+                            label={`${t('tyres.tread.positions.frontLeft')} (${t(`units.${lengthUnit}`)})`}
+                            value={fl}
+                            onChangeText={setFl}
+                            keyboardType="decimal-pad"
+                            editable={!isOffline && !createTread.isPending}
+                          />
+                        </View>
+                        <View style={styles.gridCol}>
+                          <Field
+                            label={`${t('tyres.tread.positions.frontRight')} (${t(`units.${lengthUnit}`)})`}
+                            value={fr}
+                            onChangeText={setFr}
+                            keyboardType="decimal-pad"
+                            editable={!isOffline && !createTread.isPending}
+                          />
+                        </View>
+                      </View>
+                      <View style={styles.gridRow}>
+                        <View style={styles.gridCol}>
+                          <Field
+                            label={`${t('tyres.tread.positions.rearLeft')} (${t(`units.${lengthUnit}`)})`}
+                            value={rl}
+                            onChangeText={setRl}
+                            keyboardType="decimal-pad"
+                            editable={!isOffline && !createTread.isPending}
+                          />
+                        </View>
+                        <View style={styles.gridCol}>
+                          <Field
+                            label={`${t('tyres.tread.positions.rearRight')} (${t(`units.${lengthUnit}`)})`}
+                            value={rr}
+                            onChangeText={setRr}
+                            keyboardType="decimal-pad"
+                            editable={!isOffline && !createTread.isPending}
+                          />
+                        </View>
+                      </View>
+                    </>
+                  )}
+
+                  <Field
+                    label={t('tyres.tread.notes')}
+                    value={notes}
+                    onChangeText={setNotes}
+                    multiline
+                    editable={!isOffline && !createTread.isPending}
+                  />
+
+                  <Button
+                    label={createTread.isPending ? t('write.serviceLog.saving') : t('common.save')}
+                    loading={createTread.isPending}
+                    disabled={isOffline}
+                    onPress={() => void handleSaveTread()}
+                    testID="tyre-tread-save-button"
+                  />
+                </Card>
+              ) : null}
+
+              {treadItems.length === 0 ? (
+                <EmptyState
+                  title={t('tyres.tread.emptyTitle')}
+                  subtitle={t('tyres.tread.emptySubtitle')}
+                />
+              ) : (
+                <View style={styles.treadList}>
+                  {treadItems.map((m) => {
+                    const positions = formatTreadPositions(m, fmt, t);
+                    return (
+                      <Card key={m.id} style={styles.treadCard}>
+                        <View style={styles.treadHeader}>
+                          <Text style={styles.treadDate}>{fmt.date(m.measured_on)}</Text>
+                          {m.min_depth_mm !== null ? (
+                            <Badge
+                              label={t('tyres.tread.minDepth', {
+                                depth: fmt.lengthRange(m.min_depth_mm, null, 'sag'),
+                              })}
+                              tone={treadTone(m.min_depth_mm, tyreSet.season)}
+                            />
+                          ) : null}
+                        </View>
+                        {positions ? <Text style={styles.treadPositions}>{positions}</Text> : null}
+                        {m.odometer_km !== null ? (
+                          <Text style={styles.treadMeta}>
+                            {fmt.distance(m.odometer_km, distUnit)}
+                          </Text>
+                        ) : null}
+                        {m.notes ? <Text style={styles.treadMeta}>{m.notes}</Text> : null}
+                      </Card>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          </>
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.xl,
+  },
+  listCard: {
+    padding: 0,
+    overflow: 'hidden',
+  },
+  section: {
+    gap: spacing.sm,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  sectionTitle: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  body: {
+    ...typography.body,
+    color: colors.text,
+  },
+  formCard: {
+    gap: spacing.md,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  gridCol: {
+    flex: 1,
+  },
+  errorText: {
+    ...typography.body,
+    color: colors.danger,
+  },
+  treadList: {
+    gap: spacing.sm,
+  },
+  treadCard: {
+    gap: spacing.xs,
+  },
+  treadHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  treadDate: {
+    ...typography.bodyStrong,
+    color: colors.text,
+  },
+  treadPositions: {
+    ...typography.body,
+    color: colors.text,
+  },
+  treadMeta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+});

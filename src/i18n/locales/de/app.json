@@ -190,6 +190,8 @@
     "specSheetSubtitle": "Flüssigkeiten, Füllmengen, Drehmomente & Reifendruck",
     "logbook": "Wartungsbuch",
     "logbookSubtitle": "Wartungshistorie & Teile",
+    "tyres": "Reifen & Räder",
+    "tyresSubtitle": "Sätze, Saisonwechsel & Profiltiefe",
     "reminders": "Erinnerungen",
     "remindersSubtitle": "{{overdue}} überfällig · {{dueSoon}} bald fällig",
     "repairs": "Reparaturen",
@@ -204,6 +206,79 @@
       "lpg": "LPG",
       "cng": "CNG",
       "other": "Sonstige"
+    }
+  },
+  "tyres": {
+    "title": "Reifen & Räder",
+    "emptyTitle": "Noch keine Reifensätze",
+    "emptySubtitle": "Lege Sommer-, Winter- oder Ganzjahressätze in der Web-App an, um Wechsel, Laufleistung und Profiltiefe festzuhalten.",
+    "distance": "{{distance}} gefahren",
+    "seasons": {
+      "summer": "Sommer",
+      "winter": "Winter",
+      "all_season": "Ganzjahr",
+      "other": "Sonstige"
+    },
+    "status": {
+      "mounted": "Montiert",
+      "stored": "Eingelagert",
+      "retired": "Ausgemustert"
+    },
+    "sections": {
+      "mounted": "Aktuell montiert",
+      "stored": "Eingelagerte Sätze",
+      "retired": "Ausgemusterte Sätze"
+    },
+    "fields": {
+      "season": "Saison",
+      "brand": "Marke & Modell",
+      "size": "Größe",
+      "dot": "DOT-Nummer",
+      "wheelDetails": "Felgendetails",
+      "storageLocation": "Lagerort",
+      "distance": "Gefahrene Strecke",
+      "purchaseDate": "Kaufdatum",
+      "purchaseCost": "Kaufpreis",
+      "notes": "Notizen"
+    },
+    "swaps": {
+      "title": "Wechselhistorie",
+      "add": "Reifenwechsel eintragen",
+      "mountedSet": "Montierter Satz",
+      "unmountedSet": "Demontierter Satz",
+      "mountedLabel": "Montiert: {{name}}",
+      "unmountedLabel": "Demontiert: {{name}}",
+      "noneOption": "Keiner",
+      "swappedOn": "Gewechselt am",
+      "notes": "Notizen",
+      "notesPlaceholder": "z. B. Von vorn nach hinten getauscht, Radschrauben geprüft, RDKS zurückgesetzt",
+      "needSet": "Wähle mindestens einen montierten oder demontierten Reifensatz.",
+      "sameSet": "Montierter und demontierter Satz dürfen nicht identisch sein."
+    },
+    "tread": {
+      "title": "Profiltiefe",
+      "add": "Messung eintragen",
+      "emptyTitle": "Noch keine Profiltiefenmessungen",
+      "emptySubtitle": "Trage eine Profiltiefenmessung ein, um den Verschleiß im Blick zu behalten.",
+      "minDepth": "Min. {{depth}}",
+      "measuredOn": "Gemessen am",
+      "notes": "Notizen",
+      "invalidValue": "Bitte eine gültige Profiltiefe zwischen 0 und 50 mm eingeben.",
+      "needValue": "Bitte mindestens einen Messwert eingeben.",
+      "positions": {
+        "frontLeft": "Vorne links",
+        "frontRight": "Vorne rechts",
+        "rearLeft": "Hinten links",
+        "rearRight": "Hinten rechts",
+        "front": "Vorn",
+        "rear": "Hinten",
+        "fl": "VL",
+        "fr": "VR",
+        "rl": "HL",
+        "rr": "HR",
+        "f": "V",
+        "r": "H"
+      }
     }
   },
   "specs": {

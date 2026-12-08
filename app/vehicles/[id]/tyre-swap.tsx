@@ -1,0 +1,236 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import { useOffline } from '@/api/OfflineContext';
+import { useAuth } from '@/auth';
+import { useTyreSets, useVehicle } from '@/features/read/hooks';
+import { todayIsoDate, useCreateTyreSwap } from '@/features/write/mutations';
+import { translateError } from '@/i18n/translateError';
+import { distanceField, readDistance } from '@/lib/format';
+import { prefsFromUser, vehicleDistanceUnit } from '@/lib/useFormatter';
+import {
+  Button,
+  Card,
+  colors,
+  Field,
+  LoadingState,
+  SelectModal,
+  spacing,
+  typography,
+} from '@/theme';
+
+const NONE_VALUE = 0;
+
+export default function NewTyreSwapScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { user } = useAuth();
+  const { isOffline } = useOffline();
+  const params = useLocalSearchParams<{ id: string }>();
+  const vehicleId = Number(params.id);
+
+  const vehicleQuery = useVehicle(vehicleId);
+  const setsQuery = useTyreSets(vehicleId);
+  const createSwap = useCreateTyreSwap(vehicleId);
+
+  const prefs = prefsFromUser(user);
+  const v = vehicleQuery.data;
+  const unit = vehicleDistanceUnit(v);
+
+  const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
+  const currentlyMounted = useMemo(() => sets.find((s) => s.mounted) ?? null, [sets]);
+
+  const initialOdoField = useMemo(
+    () => distanceField(v?.current_odometer_km ?? 0, unit, prefs.numberFormat),
+    [v?.current_odometer_km, unit, prefs.numberFormat],
+  );
+
+  const [mountedSetId, setMountedSetId] = useState<number>(NONE_VALUE);
+  const [unmountedSetId, setUnmountedSetId] = useState<number | null>(null);
+  const [swappedOn, setSwappedOn] = useState(todayIsoDate());
+  const [odometerText, setOdometerText] = useState<string | null>(null);
+  const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const resolvedUnmountedId = unmountedSetId ?? currentlyMounted?.id ?? NONE_VALUE;
+
+  const mountOptions = useMemo(
+    () => [
+      { value: NONE_VALUE, label: t('tyres.swaps.noneOption') },
+      ...sets
+        .filter((s) => !s.retired)
+        .map((s) => ({ value: s.id, label: s.name })),
+    ],
+    [sets, t],
+  );
+
+  const unmountOptions = useMemo(
+    () => [
+      { value: NONE_VALUE, label: t('tyres.swaps.noneOption') },
+      ...sets.map((s) => ({ value: s.id, label: s.name })),
+    ],
+    [sets, t],
+  );
+
+  if ((vehicleQuery.isPending && !v) || (setsQuery.isPending && !setsQuery.data)) {
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ title: t('tyres.swaps.add') }} />
+        <LoadingState />
+      </View>
+    );
+  }
+
+  const currentOdoValue = odometerText ?? initialOdoField.text;
+
+  const handleSubmit = async () => {
+    setError(null);
+    const mounted = mountedSetId === NONE_VALUE ? null : mountedSetId;
+    const unmounted = resolvedUnmountedId === NONE_VALUE ? null : resolvedUnmountedId;
+
+    if (mounted === null && unmounted === null) {
+      setError(t('tyres.swaps.needSet'));
+      return;
+    }
+    if (mounted !== null && mounted === unmounted) {
+      setError(t('tyres.swaps.sameSet'));
+      return;
+    }
+
+    const odometerKm = v?.has_odometer
+      ? readDistance(currentOdoValue, initialOdoField, unit, prefs.numberFormat)
+      : undefined;
+
+    try {
+      await createSwap.mutateAsync({
+        mounted_set_id: mounted,
+        unmounted_set_id: unmounted,
+        swapped_on: swappedOn.trim() || todayIsoDate(),
+        odometer_km: odometerKm,
+        notes: notes.trim(),
+      });
+      router.back();
+    } catch (err) {
+      setError(translateError(err));
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <Stack.Screen options={{ title: t('tyres.swaps.add') }} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {isOffline ? (
+          <Card style={styles.warningCard}>
+            <Text style={styles.warningText}>{t('offline.writeDisabled')}</Text>
+          </Card>
+        ) : null}
+
+        {error ? (
+          <Card style={styles.errorCard} accessibilityRole="alert">
+            <Text style={styles.errorText}>{error}</Text>
+          </Card>
+        ) : null}
+
+        <Card style={styles.card}>
+          <SelectModal
+            label={t('tyres.swaps.mountedSet')}
+            placeholder={t('tyres.swaps.noneOption')}
+            value={mountedSetId}
+            options={mountOptions}
+            disabled={isOffline || createSwap.isPending}
+            onSelect={setMountedSetId}
+            testID="tyre-swap-mounted-select"
+          />
+
+          <SelectModal
+            label={t('tyres.swaps.unmountedSet')}
+            placeholder={t('tyres.swaps.noneOption')}
+            value={resolvedUnmountedId}
+            options={unmountOptions}
+            disabled={isOffline || createSwap.isPending}
+            onSelect={setUnmountedSetId}
+            testID="tyre-swap-unmounted-select"
+          />
+
+          <Field
+            label={t('tyres.swaps.swappedOn')}
+            value={swappedOn}
+            onChangeText={setSwappedOn}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!isOffline && !createSwap.isPending}
+          />
+
+          {v?.has_odometer ? (
+            <Field
+              label={t('write.serviceLog.odometerLabel', { unit: t(`units.${unit}`) })}
+              value={currentOdoValue}
+              onChangeText={setOdometerText}
+              keyboardType="number-pad"
+              editable={!isOffline && !createSwap.isPending}
+            />
+          ) : null}
+
+          <Field
+            label={t('tyres.swaps.notes')}
+            value={notes}
+            onChangeText={setNotes}
+            placeholder={t('tyres.swaps.notesPlaceholder')}
+            multiline
+            editable={!isOffline && !createSwap.isPending}
+          />
+        </Card>
+
+        <Button
+          label={createSwap.isPending ? t('write.serviceLog.saving') : t('common.save')}
+          loading={createSwap.isPending}
+          disabled={isOffline}
+          onPress={() => void handleSubmit()}
+          testID="tyre-swap-save-button"
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  content: {
+    padding: spacing.lg,
+    gap: spacing.lg,
+  },
+  card: {
+    gap: spacing.md,
+  },
+  warningCard: {
+    backgroundColor: colors.warningSurface,
+    borderColor: colors.warning,
+  },
+  warningText: {
+    ...typography.body,
+    color: colors.warning,
+  },
+  errorCard: {
+    backgroundColor: colors.dangerSurface,
+    borderColor: colors.danger,
+  },
+  errorText: {
+    ...typography.body,
+    color: colors.danger,
+  },
+});

@@ -238,3 +238,92 @@ export function useReminders(vehicleId?: number) {
     },
   });
 }
+
+
+export function useTyreSets(vehicleId: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.tyreSets(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 27 &&
+      canSeeArea(user, 'tyres.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}/tyre-sets', { params: { path: { id: vehicleId } } }),
+      );
+      return res.items;
+    },
+  });
+}
+
+export function useTyreSet(tyreSetId: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.tyreSet(String(tyreSetId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(tyreSetId) &&
+      apiVersion >= 27 &&
+      canSeeArea(user, 'tyres.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/tyre-sets/{id}', { params: { path: { id: tyreSetId } } }),
+      );
+      return res.tyre_set;
+    },
+  });
+}
+
+export function useTyreSwaps(vehicleId: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.tyreSwaps(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 27 &&
+      canSeeArea(user, 'tyres.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}/tyre-swaps', { params: { path: { id: vehicleId } } }),
+      );
+      return res.items;
+    },
+  });
+}
+
+export function useTyreTread(tyreSetId: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.tyreTread(String(tyreSetId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(tyreSetId) &&
+      apiVersion >= 27 &&
+      canSeeArea(user, 'tyres.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/tyre-sets/{id}/tread', { params: { path: { id: tyreSetId } } }),
+      );
+      return res.items;
+    },
+  });
+}

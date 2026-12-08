@@ -190,6 +190,8 @@
     "specSheetSubtitle": "Fluids, capacities, torque & tyre pressures",
     "logbook": "Service logbook",
     "logbookSubtitle": "Maintenance history & parts",
+    "tyres": "Tyres & wheels",
+    "tyresSubtitle": "Sets, seasonal swaps & tread depth",
     "reminders": "Reminders",
     "remindersSubtitle": "{{overdue}} overdue · {{dueSoon}} due soon",
     "repairs": "Repairs",
@@ -204,6 +206,79 @@
       "lpg": "LPG",
       "cng": "CNG",
       "other": "Other"
+    }
+  },
+  "tyres": {
+    "title": "Tyres & wheels",
+    "emptyTitle": "No tyre sets yet",
+    "emptySubtitle": "Add your summer, winter, or all-season sets in the web app to track swaps, distance, and tread depth.",
+    "distance": "{{distance}} driven",
+    "seasons": {
+      "summer": "Summer",
+      "winter": "Winter",
+      "all_season": "All-season",
+      "other": "Other"
+    },
+    "status": {
+      "mounted": "Mounted",
+      "stored": "Stored",
+      "retired": "Retired"
+    },
+    "sections": {
+      "mounted": "Currently mounted",
+      "stored": "Stored sets",
+      "retired": "Retired sets"
+    },
+    "fields": {
+      "season": "Season",
+      "brand": "Brand & model",
+      "size": "Size",
+      "dot": "DOT code",
+      "wheelDetails": "Wheel / rim details",
+      "storageLocation": "Storage location",
+      "distance": "Distance driven",
+      "purchaseDate": "Purchase date",
+      "purchaseCost": "Purchase cost",
+      "notes": "Notes"
+    },
+    "swaps": {
+      "title": "Swap history",
+      "add": "Log tyre swap",
+      "mountedSet": "Mounted set",
+      "unmountedSet": "Unmounted set",
+      "mountedLabel": "Mounted: {{name}}",
+      "unmountedLabel": "Unmounted: {{name}}",
+      "noneOption": "None",
+      "swappedOn": "Swapped on",
+      "notes": "Notes",
+      "notesPlaceholder": "e.g. Front-to-rear rotation, lug torque checked, TPMS reset",
+      "needSet": "Select at least a mounted or unmounted tyre set.",
+      "sameSet": "Mounted and unmounted sets cannot be the same."
+    },
+    "tread": {
+      "title": "Tread depth",
+      "add": "Log measurement",
+      "emptyTitle": "No tread measurements yet",
+      "emptySubtitle": "Log a tread depth measurement to track tyre wear over time.",
+      "minDepth": "Min {{depth}}",
+      "measuredOn": "Measured on",
+      "notes": "Notes",
+      "invalidValue": "Enter a valid tread depth between 0 and 50 mm.",
+      "needValue": "Enter at least one tread depth measurement.",
+      "positions": {
+        "frontLeft": "Front left",
+        "frontRight": "Front right",
+        "rearLeft": "Rear left",
+        "rearRight": "Rear right",
+        "front": "Front",
+        "rear": "Rear",
+        "fl": "FL",
+        "fr": "FR",
+        "rl": "RL",
+        "rr": "RR",
+        "f": "F",
+        "r": "R"
+      }
     }
   },
   "specs": {

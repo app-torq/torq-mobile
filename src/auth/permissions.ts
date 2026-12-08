@@ -9,6 +9,7 @@ export type SeeArea =
   | 'reminders.view'
   | 'attachments.view'
   | 'accessories.view'
+  | 'tyres.view'
   | 'reports.view';
 
 export type WritePermission =
@@ -23,6 +24,8 @@ export type WritePermission =
   | 'repairs.delete'
   | 'accessories.write'
   | 'accessories.delete'
+  | 'tyres.write'
+  | 'tyres.delete'
   | 'categories.manage'
   | 'repair_lists.manage'
   | 'shares.manage'
