@@ -1,0 +1,4 @@
+- Initial F-Droid release
+- Pure-FOSS Android local notifications (no Firebase Cloud Messaging)
+- Pure-FOSS Android QR scanner using CameraX and ZXing (no Google Play Services or ML Kit)
+- Reproducible/F-Droid-compatible Android Gradle configuration

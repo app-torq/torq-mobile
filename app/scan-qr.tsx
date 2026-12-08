@@ -1,4 +1,3 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -9,6 +8,8 @@ import { useAuth } from '@/auth';
 import { parseTorqQr } from '@/features/qr/parseTorqQr';
 import { QrScannerOverlay } from '@/features/qr/QrScannerOverlay';
 import { Button, Card, colors, spacing, typography } from '@/theme';
+
+import { QrScannerView, useCameraPermission } from '../modules/torq-qr-scanner/src';
 
 function triggerScanHaptic(): void {
   try {
@@ -22,7 +23,7 @@ export default function ScanQrScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { serverUrl } = useAuth();
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission] = useCameraPermission();
 
   const [locked, setLocked] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
@@ -103,12 +104,11 @@ export default function ScanQrScreen() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false, title: t('qr.title') }} />
-      <CameraView
+      <QrScannerView
         style={styles.camera}
-        facing="back"
         enableTorch={torchOn}
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={locked ? undefined : handleBarcodeScanned}
+        scanningEnabled={!locked}
+        onQrScanned={locked ? undefined : (event) => handleBarcodeScanned(event.nativeEvent)}
       />
       <QrScannerOverlay
         title={t('qr.title')}

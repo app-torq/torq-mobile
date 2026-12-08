@@ -1,0 +1,4 @@
+- Erste Veröffentlichung auf F-Droid
+- Rein freie lokale Android-Benachrichtigungen (ohne Firebase Cloud Messaging)
+- Rein freier Android-QR-Scanner mit CameraX und ZXing (ohne Google Play Services oder ML Kit)
+- F-Droid-kompatible Android-Gradle-Konfiguration
