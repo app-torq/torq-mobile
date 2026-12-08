@@ -20,6 +20,15 @@
     "accessories": "Zubehör",
     "settings": "Einstellungen"
   },
+  "drawer": {
+    "open": "Menü öffnen",
+    "close": "Menü schließen",
+    "navigationSection": "Navigation",
+    "quickActionsSection": "Schnellaktionen",
+    "scanQr": "QR-Scanner",
+    "logService": "Service erfassen",
+    "newRepair": "Neue Reparatur"
+  },
   "offline": {
     "banner": "Offline — Daten von {{time}}",
     "writeDisabled": "Du bist offline. Zum Speichern erneut verbinden."
@@ -501,6 +510,8 @@
       "costLabel": "Kosten ({{currency}})",
       "notesLabel": "Notizen",
       "notesPlaceholder": "Optionale Notizen zur Wartung",
+      "vehicleLabel": "Fahrzeug",
+      "vehicleRequired": "Bitte wähle ein Fahrzeug.",
       "needCategory": "Bitte wähle mindestens eine Kategorie.",
       "warningsTitle": "Mit Hinweisen gespeichert",
       "saving": "Wird gespeichert…"

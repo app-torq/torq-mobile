@@ -12,11 +12,12 @@ import {
 } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
-import { useAuth } from '@/auth';
+import { hasUserPermission, useAuth } from '@/auth';
 import {
   useServiceCategories,
   useServiceItemDefaults,
   useVehicle,
+  useVehicles,
 } from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
 import { todayIsoDate, useCreateServiceLog } from '@/features/write/mutations';
@@ -34,7 +35,12 @@ import {
   readDistance,
 } from '@/lib/format';
 import { QUANTITY_UNITS } from '@/lib/units';
-import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
+import {
+  prefsFromUser,
+  useFormatter,
+  vehicleDistanceUnit,
+  vehicleTitle,
+} from '@/lib/useFormatter';
 import {
   Button,
   Card,
@@ -54,15 +60,31 @@ export default function NewServiceLogScreen() {
   const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
-  const params = useLocalSearchParams<{ vehicleId: string }>();
-  const vehicleId = Number(params.vehicleId);
+  const params = useLocalSearchParams<{ vehicleId?: string }>();
+  const initialVehicleId = params.vehicleId ? Number(params.vehicleId) : null;
+  const hasFixedVehicle = initialVehicleId !== null && Number.isFinite(initialVehicleId);
 
   const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const supportsAxle = apiVersion >= 27;
 
-  const vehicleQuery = useVehicle(vehicleId);
+  const vehiclesQuery = useVehicles();
+  const writableVehicles = useMemo(
+    () =>
+      (vehiclesQuery.data ?? []).filter(
+        (v) => !v.archived && hasUserPermission(user, 'service_logs.write', v),
+      ),
+    [vehiclesQuery.data, user],
+  );
+  const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(
+    hasFixedVehicle ? initialVehicleId : null,
+  );
+  const effectiveVehicleId = hasFixedVehicle
+    ? initialVehicleId
+    : (selectedVehicleId ?? writableVehicles[0]?.id ?? null);
+
+  const vehicleQuery = useVehicle(effectiveVehicleId ?? Number.NaN);
   const categoriesQuery = useServiceCategories();
-  const defaultsQuery = useServiceItemDefaults(vehicleId);
+  const defaultsQuery = useServiceItemDefaults(effectiveVehicleId ?? Number.NaN);
   const createLog = useCreateServiceLog();
 
   const prefs = prefsFromUser(user);
@@ -111,7 +133,10 @@ export default function NewServiceLogScreen() {
     [activeCategories, t],
   );
 
-  if (vehicleQuery.isPending && !vehicleQuery.data) {
+  if (
+    (hasFixedVehicle && vehicleQuery.isPending && !vehicleQuery.data) ||
+    (!hasFixedVehicle && vehiclesQuery.isPending && !vehiclesQuery.data)
+  ) {
     return (
       <View style={styles.screen}>
         <Stack.Screen options={{ title: t('write.serviceLog.newTitle') }} />
@@ -131,6 +156,11 @@ export default function NewServiceLogScreen() {
     setError(null);
     setWarnings([]);
 
+    if (!effectiveVehicleId) {
+      setError(t('write.serviceLog.vehicleRequired'));
+      return;
+    }
+
     const validItems = items.filter((it) => it.categoryId !== null);
     if (validItems.length === 0) {
       setError(t('write.serviceLog.needCategory'));
@@ -143,7 +173,7 @@ export default function NewServiceLogScreen() {
 
     try {
       const result = await createLog.mutateAsync({
-        vehicle_id: vehicleId,
+        vehicle_id: effectiveVehicleId,
         service_date: serviceDate.trim() || todayIsoDate(),
         odometer_km: odometerKm,
         notes: notes.trim(),
@@ -216,6 +246,33 @@ export default function NewServiceLogScreen() {
         ) : null}
 
         <Card style={styles.card}>
+          {!hasFixedVehicle ? (
+            <View style={styles.axleGroup}>
+              <Text style={styles.fieldLabel}>{t('write.serviceLog.vehicleLabel')}</Text>
+              <View style={styles.chipRow}>
+                {writableVehicles.map((veh) => {
+                  const selected = effectiveVehicleId === veh.id;
+                  return (
+                    <Pressable
+                      key={veh.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      onPress={() => {
+                        setSelectedVehicleId(veh.id);
+                        setOdometerText(null);
+                      }}
+                      style={[styles.chip, selected && styles.chipActive]}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                        {vehicleTitle(veh)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
           <Field
             label={t('write.serviceLog.dateLabel')}
             value={serviceDate}
