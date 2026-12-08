@@ -49,6 +49,7 @@ export default function VehicleOverviewScreen() {
   const showReminders = canSeeArea(user, 'reminders.view');
   const showRepairs = canSeeArea(user, 'repairs.view');
   const showTyres = canSeeArea(user, 'tyres.view');
+  const showAccessories = canSeeArea(user, 'accessories.view');
 
   if (vehicleQuery.isPending && !v) {
     return (
@@ -238,6 +239,18 @@ export default function VehicleOverviewScreen() {
                   onPress={() =>
                     router.push({
                       pathname: '/vehicles/[id]/tyres',
+                      params: { id: String(v.id) },
+                    })
+                  }
+                />
+              ) : null}
+              {apiVersion >= 15 && showAccessories ? (
+                <ListRow
+                  title={t('vehicles.accessories')}
+                  subtitle={t('vehicles.accessoriesSubtitle')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vehicles/[id]/accessories',
                       params: { id: String(v.id) },
                     })
                   }

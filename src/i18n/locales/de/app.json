@@ -17,6 +17,7 @@
     "today": "Heute",
     "vehicles": "Fahrzeuge",
     "repairs": "Reparaturen",
+    "accessories": "Zubehör",
     "settings": "Einstellungen"
   },
   "offline": {
@@ -192,6 +193,8 @@
     "logbookSubtitle": "Wartungshistorie & Teile",
     "tyres": "Reifen & Räder",
     "tyresSubtitle": "Sätze, Saisonwechsel & Profiltiefe",
+    "accessories": "Zubehör",
+    "accessoriesSubtitle": "Verbaute & ausgebaute Teile und Erweiterungen",
     "reminders": "Erinnerungen",
     "remindersSubtitle": "{{overdue}} überfällig · {{dueSoon}} bald fällig",
     "repairs": "Reparaturen",
@@ -206,6 +209,48 @@
       "lpg": "LPG",
       "cng": "CNG",
       "other": "Sonstige"
+    }
+  },
+  "accessories": {
+    "title": "Zubehör",
+    "noAccess": "Deine Rolle hat keinen Zugriff auf Zubehör.",
+    "emptyTitle": "Noch kein Zubehör",
+    "emptySubtitle": "Halte Anhängerkupplung, Zusatzscheinwerfer, Dachträger oder neue Felgen in der Web-App fest, mit Rechnungen und Fotos.",
+    "total": "Gesamtkosten des Zubehörs",
+    "fitted": "Verbaut",
+    "removed": "Ausgebaut",
+    "noneFitted": "Zurzeit ist nichts verbaut.",
+    "noneRemoved": "Kein ausgebautes Zubehör.",
+    "filterAll": "Alle ({{count}})",
+    "filterFitted": "Verbaut ({{count}})",
+    "filterRemoved": "Ausgebaut ({{count}})",
+    "installedOn": "Eingebaut {{date}}",
+    "installedToRemoved": "Eingebaut {{from}} – ausgebaut {{to}}",
+    "warrantyUntil": "Garantie bis {{date}}",
+    "warrantyExpired": "Garantie abgelaufen {{date}}",
+    "vehicle": "Fahrzeug",
+    "costsSection": "Kosten",
+    "attachments": "Dokumente und Fotos",
+    "removal": {
+      "title": "Ausbau"
+    },
+    "fields": {
+      "manufacturer": "Hersteller",
+      "model": "Modell",
+      "partNumber": "Artikelnummer",
+      "supplier": "Händler oder Lieferant",
+      "purchasedOn": "Gekauft am",
+      "installedOn": "Eingebaut am",
+      "removedOn": "Ausgebaut am",
+      "odometer": "Kilometerstand beim Einbau",
+      "hours": "{{name}} beim Einbau",
+      "removedOdometer": "Kilometerstand beim Ausbau",
+      "removedHours": "{{name}} beim Ausbau",
+      "partCost": "Teilekosten",
+      "installationCost": "Einbaukosten",
+      "totalCost": "Gesamt",
+      "refund": "Zurückerhaltener Betrag",
+      "notes": "Notizen"
     }
   },
   "tyres": {

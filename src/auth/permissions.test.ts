@@ -57,12 +57,15 @@ describe('permissions', () => {
   it('checks user.permissions for x-torq-see areas', () => {
     const viewer = makeUser({
       role_builtin_key: 'viewer',
-      permissions: ['service_logs.view', 'reminders.view'],
+      permissions: ['service_logs.view', 'reminders.view', 'accessories.view'],
     });
     expect(canSeeArea(viewer, 'service_logs.view')).toBe(true);
     expect(canSeeArea(viewer, 'reminders.view')).toBe(true);
+    expect(canSeeArea(viewer, 'accessories.view')).toBe(true);
     expect(canSeeArea(viewer, 'repairs.view')).toBe(false);
     expect(canSeeArea(viewer, 'attachments.view')).toBe(false);
+    expect(canSeeArea(viewer, 'costs.view')).toBe(false);
+    expect(canSeeArea(viewer, 'notes.view')).toBe(false);
   });
 
   it('respects per-vehicle permissions when vehicle is provided', () => {

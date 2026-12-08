@@ -327,3 +327,68 @@ export function useTyreTread(tyreSetId: number) {
     },
   });
 }
+
+export function useVehicleAccessories(vehicleId: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.vehicleAccessories(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 15 &&
+      canSeeArea(user, 'accessories.view'),
+    queryFn: () =>
+      track(
+        client!.GET('/vehicles/{id}/accessories', {
+          params: { path: { id: vehicleId } },
+        }),
+      ),
+  });
+}
+
+export function useAllAccessories(vehicleId?: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.allAccessories(vehicleId ? String(vehicleId) : undefined),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      apiVersion >= 29 &&
+      canSeeArea(user, 'accessories.view'),
+    queryFn: () =>
+      track(
+        client!.GET('/accessories', {
+          params: { query: { vehicle_id: vehicleId } },
+        }),
+      ),
+  });
+}
+
+export function useAccessory(id: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.accessory(String(id)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(id) &&
+      apiVersion >= 15 &&
+      canSeeArea(user, 'accessories.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/accessories/{id}', { params: { path: { id } } }),
+      );
+      return res.accessory;
+    },
+  });
+}
