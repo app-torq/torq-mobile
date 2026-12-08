@@ -10,7 +10,9 @@ export type SeeArea =
   | 'attachments.view'
   | 'accessories.view'
   | 'tyres.view'
-  | 'reports.view';
+  | 'reports.view'
+  | 'costs.view'
+  | 'notes.view';
 
 export type WritePermission =
   | 'vehicles.create'

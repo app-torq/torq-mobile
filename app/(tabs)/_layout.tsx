@@ -4,6 +4,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { canSeeArea, useAuth } from '@/auth';
 import { colors, spacing, touchTarget } from '@/theme';
 
 function ScanQrHeaderButton() {
@@ -25,6 +26,9 @@ function ScanQrHeaderButton() {
 
 export default function TabsLayout() {
   const { t } = useTranslation();
+  const { user, instance, serverInfo } = useAuth();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+  const showAccessoriesTab = apiVersion >= 29 && canSeeArea(user, 'accessories.view');
 
   return (
     <Tabs
@@ -75,6 +79,20 @@ export default function TabsLayout() {
           tabBarIcon: ({ size, focused }) => (
             <Ionicons
               name={focused ? 'construct' : 'construct-outline'}
+              size={size}
+              color={focused ? colors.accent : colors.textSecondary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="accessories"
+        options={{
+          title: t('tabs.accessories'),
+          href: showAccessoriesTab ? undefined : null,
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons
+              name={focused ? 'extension-puzzle' : 'extension-puzzle-outline'}
               size={size}
               color={focused ? colors.accent : colors.textSecondary}
             />

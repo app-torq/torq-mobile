@@ -17,6 +17,7 @@
     "today": "Today",
     "vehicles": "Vehicles",
     "repairs": "Repairs",
+    "accessories": "Accessories",
     "settings": "Settings"
   },
   "offline": {
@@ -192,6 +193,8 @@
     "logbookSubtitle": "Maintenance history & parts",
     "tyres": "Tyres & wheels",
     "tyresSubtitle": "Sets, seasonal swaps & tread depth",
+    "accessories": "Accessories",
+    "accessoriesSubtitle": "Fitted & removed parts and extensions",
     "reminders": "Reminders",
     "remindersSubtitle": "{{overdue}} overdue · {{dueSoon}} due soon",
     "repairs": "Repairs",
@@ -206,6 +209,48 @@
       "lpg": "LPG",
       "cng": "CNG",
       "other": "Other"
+    }
+  },
+  "accessories": {
+    "title": "Accessories",
+    "noAccess": "Your role does not include access to accessories.",
+    "emptyTitle": "No accessories yet",
+    "emptySubtitle": "Record a tow bar, extra lights, a roof rack or new wheels in the web app, with invoices and photos.",
+    "total": "Total cost of all accessories",
+    "fitted": "Fitted",
+    "removed": "Removed",
+    "noneFitted": "Nothing fitted at the moment.",
+    "noneRemoved": "No removed accessories.",
+    "filterAll": "All ({{count}})",
+    "filterFitted": "Fitted ({{count}})",
+    "filterRemoved": "Removed ({{count}})",
+    "installedOn": "Fitted {{date}}",
+    "installedToRemoved": "Fitted {{from}} – removed {{to}}",
+    "warrantyUntil": "Warranty until {{date}}",
+    "warrantyExpired": "Warranty ended {{date}}",
+    "vehicle": "Vehicle",
+    "costsSection": "Costs",
+    "attachments": "Documents and photos",
+    "removal": {
+      "title": "Removal"
+    },
+    "fields": {
+      "manufacturer": "Manufacturer",
+      "model": "Model",
+      "partNumber": "Part number",
+      "supplier": "Dealer or supplier",
+      "purchasedOn": "Purchased on",
+      "installedOn": "Fitted on",
+      "removedOn": "Removed on",
+      "odometer": "Odometer when fitted",
+      "hours": "{{name}} when fitted",
+      "removedOdometer": "Odometer when removed",
+      "removedHours": "{{name}} when removed",
+      "partCost": "Part cost",
+      "installationCost": "Installation cost",
+      "totalCost": "Total",
+      "refund": "Amount received back",
+      "notes": "Notes"
     }
   },
   "tyres": {

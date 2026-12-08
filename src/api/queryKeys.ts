@@ -20,5 +20,9 @@ export const queryKeys = {
   tyreSet: (id: string) => ['tyre-sets', id] as const,
   tyreSwaps: (vehicleId: string) => ['vehicles', vehicleId, 'tyre-swaps'] as const,
   tyreTread: (tyreSetId: string) => ['tyre-sets', tyreSetId, 'tread'] as const,
+  vehicleAccessories: (vehicleId: string) => ['vehicles', vehicleId, 'accessories'] as const,
+  allAccessories: (vehicleId?: string) =>
+    vehicleId ? (['accessories', vehicleId] as const) : (['accessories'] as const),
+  accessory: (id: string) => ['accessories', 'detail', id] as const,
   catalogMeta: ['catalog', 'meta'] as const,
 };
