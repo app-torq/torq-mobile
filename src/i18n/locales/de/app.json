@@ -326,6 +326,8 @@
     "emptyTitle": "Noch keine Reifensätze",
     "emptySubtitle": "Lege Sommer-, Winter- oder Ganzjahressätze in der Web-App an, um Wechsel, Laufleistung und Profiltiefe festzuhalten.",
     "distance": "{{distance}} gefahren",
+    "costsSection": "Kosten",
+    "attachments": "Rechnungen und Fotos",
     "seasons": {
       "summer": "Sommer",
       "winter": "Winter",
@@ -352,6 +354,9 @@
       "distance": "Gefahrene Strecke",
       "purchaseDate": "Kaufdatum",
       "purchaseCost": "Kaufpreis",
+      "tyresCost": "Reifenkosten",
+      "wheelsCost": "Felgenkosten",
+      "totalCost": "Gesamt",
       "notes": "Notizen"
     },
     "swaps": {
@@ -363,6 +368,8 @@
       "unmountedLabel": "Demontiert: {{name}}",
       "noneOption": "Keiner",
       "swappedOn": "Gewechselt am",
+      "serviceLog": "Serviceeintrag",
+      "serviceLogLink": "Verknüpften Serviceeintrag öffnen",
       "notes": "Notizen",
       "notesPlaceholder": "z. B. Von vorn nach hinten getauscht, Radschrauben geprüft, RDKS zurückgesetzt",
       "needSet": "Wähle mindestens einen montierten oder demontierten Reifensatz.",

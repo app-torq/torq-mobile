@@ -1,10 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
-import { hasUserPermission, useAuth } from '@/auth';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useTyreSets, useTyreSwaps, useVehicle } from '@/features/read/hooks';
 import {
   groupTyreSets,
@@ -44,6 +45,7 @@ export default function VehicleTyresScreen() {
   const v = vehicleQuery.data;
   const unit = vehicleDistanceUnit(v);
   const canWrite = hasUserPermission(user, 'tyres.write', v);
+  const showServiceLogs = canSeeArea(user, 'service_logs.view');
 
   const isRefreshing = setsQuery.isRefetching || swapsQuery.isRefetching;
   const handleRefresh = () => {
@@ -208,6 +210,23 @@ export default function VehicleTyresScreen() {
                     {t('tyres.swaps.unmountedLabel', { name: swap.unmounted_set_name })}
                   </Text>
                 ) : null}
+                {showServiceLogs && swap.service_log_id != null ? (
+                  <Pressable
+                    accessibilityRole="link"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/service-logs/[id]',
+                        params: { id: String(swap.service_log_id) },
+                      })
+                    }
+                    style={({ pressed }) => [styles.serviceLink, pressed && styles.pressed]}
+                    testID={`tyre-swap-service-link-${swap.id}`}
+                  >
+                    <Ionicons name="document-text-outline" size={16} color={colors.accent} />
+                    <Text style={styles.serviceLinkText}>{t('tyres.swaps.serviceLogLink')}</Text>
+                    <Ionicons name="chevron-forward" size={16} color={colors.accent} />
+                  </Pressable>
+                ) : null}
                 {swap.notes ? <Text style={styles.swapNotes}>{swap.notes}</Text> : null}
               </Card>
             ))}
@@ -308,5 +327,16 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     marginTop: spacing.xs,
+  },
+  serviceLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: touchTarget.min,
+    marginTop: spacing.xs,
+  },
+  serviceLinkText: {
+    ...typography.bodyStrong,
+    color: colors.accent,
   },
 });

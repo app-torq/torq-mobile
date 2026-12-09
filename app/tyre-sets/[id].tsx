@@ -1,9 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,19 +16,29 @@ import {
 } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
-import { hasUserPermission, useAuth } from '@/auth';
+import type { components } from '@/api/schema';
+import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
+import {
+  downloadAndShareAttachment,
+  formatFileSize,
+  isInlineImageMime,
+  isZipAttachment,
+} from '@/features/export/downloadAttachment';
 import { useTyreSet, useTyreTread, useVehicle } from '@/features/read/hooks';
 import {
   formatTreadPositions,
   parseTreadInputMm,
   treadTone,
   tyreSeasonLabel,
+  tyreSetCostSummary,
 } from '@/features/tyres/helpers';
 import { todayIsoDate, useCreateTyreTread } from '@/features/write/mutations';
+import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
 import { translateError } from '@/i18n/translateError';
 import { distanceField, readDistance } from '@/lib/format';
 import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
+  AuthenticatedImage,
   Badge,
   Button,
   Card,
@@ -35,13 +49,17 @@ import {
   ListRow,
   LoadingState,
   OfflineBanner,
+  radius,
   spacing,
+  touchTarget,
   typography,
 } from '@/theme';
 
+type Attachment = components['schemas']['Attachment'];
+
 export default function TyreSetDetailScreen() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, serverUrl, token, userAgent, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string; vehicleId?: string }>();
@@ -59,7 +77,12 @@ export default function TyreSetDetailScreen() {
   const distUnit = vehicleDistanceUnit(v);
   const lengthUnit = prefs.lengthUnit ?? 'mm';
   const isMoto = v?.vehicle_type === 'motorcycle';
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const canWrite = hasUserPermission(user, 'tyres.write', v);
+  const showCosts = canSeeArea(user, 'costs.view');
+  const showNotes = canSeeArea(user, 'notes.view');
+  const showAttachments = canSeeArea(user, 'attachments.view');
+  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
   const initialOdoField = useMemo(
     () => distanceField(v?.current_odometer_km ?? 0, distUnit, prefs.numberFormat),
@@ -95,6 +118,38 @@ export default function TyreSetDetailScreen() {
 
   const currentOdoValue = odometerText ?? initialOdoField.text;
   const treadItems = treadQuery.data ?? [];
+  const costs = tyreSet && showCosts ? tyreSetCostSummary(tyreSet) : null;
+  const attachments = showAttachments ? (tyreSet?.attachments ?? []) : [];
+  const imageAttachments = attachments.filter((a) => isInlineImageMime(a.mime_type));
+  const fileAttachments = attachments.filter((a) => !isInlineImageMime(a.mime_type));
+
+  const handleDownloadAttachment = async (att: Attachment) => {
+    if (isOffline) {
+      Alert.alert(t('tyres.attachments'), t('offline.writeDisabled'));
+      return;
+    }
+    if (!serverUrl || !token || downloadingId !== null) return;
+    setDownloadingId(att.id);
+    try {
+      await downloadAndShareAttachment({
+        serverUrl,
+        token,
+        userAgent,
+        path: att.url,
+        attachmentId: att.id,
+        originalName: att.original_name,
+        mimeType: att.mime_type,
+      });
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message === 'SHARING_UNAVAILABLE'
+          ? t('write.export.sharingUnavailable')
+          : translateError(err);
+      Alert.alert(t('tyres.attachments'), message);
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const handleSaveTread = async () => {
     setFormError(null);
@@ -235,21 +290,126 @@ export default function TyreSetDetailScreen() {
                   subtitle={fmt.date(tyreSet.purchase_date)}
                 />
               ) : null}
-              {tyreSet.purchase_cost_cents !== null ? (
-                <ListRow
-                  title={t('tyres.fields.purchaseCost')}
-                  subtitle={fmt.money(tyreSet.purchase_cost_cents)}
-                />
-              ) : null}
             </Card>
 
-            {tyreSet.notes ? (
+            {costs?.hasCosts ? (
+              <View style={styles.section} testID="tyre-set-costs-section">
+                <Text style={styles.sectionTitle}>{t('tyres.costsSection')}</Text>
+                <Card style={styles.listCard}>
+                  {costs.tyresCost !== null ? (
+                    <ListRow
+                      title={
+                        apiVersion >= 31
+                          ? t('tyres.fields.tyresCost')
+                          : t('tyres.fields.purchaseCost')
+                      }
+                      subtitle={fmt.money(costs.tyresCost)}
+                    />
+                  ) : null}
+                  {costs.wheelsCost !== null ? (
+                    <ListRow
+                      title={t('tyres.fields.wheelsCost')}
+                      subtitle={fmt.money(costs.wheelsCost)}
+                    />
+                  ) : null}
+                  {costs.totalCost !== null ? (
+                    <ListRow
+                      title={t('tyres.fields.totalCost')}
+                      subtitle={fmt.money(costs.totalCost)}
+                    />
+                  ) : null}
+                </Card>
+              </View>
+            ) : null}
+
+            {showNotes && tyreSet.notes ? (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('tyres.fields.notes')}</Text>
                 <Card>
                   <Text style={styles.body}>{tyreSet.notes}</Text>
                 </Card>
               </View>
+            ) : null}
+
+            {showAttachments && attachments.length > 0 ? (
+              <View style={styles.section} testID="tyre-set-attachments-section">
+                <Text style={styles.sectionTitle}>{t('tyres.attachments')}</Text>
+                {imageAttachments.length > 0 ? (
+                  <View style={styles.photoRow}>
+                    {imageAttachments.map((att) => (
+                      <AuthenticatedImage
+                        key={att.id}
+                        path={att.url}
+                        style={styles.photo}
+                        accessibilityLabel={att.caption || att.original_name}
+                      />
+                    ))}
+                  </View>
+                ) : null}
+                {fileAttachments.length > 0 ? (
+                  <View style={styles.fileList}>
+                    {fileAttachments.map((att) => {
+                      const isZip = isZipAttachment(att.mime_type, att.original_name);
+                      const displayName = att.original_name || att.caption || tyreSet.name;
+                      const isBusy = downloadingId === att.id;
+                      const metaLine = [
+                        att.caption && att.caption !== displayName ? att.caption : null,
+                        att.size_bytes > 0 ? formatFileSize(att.size_bytes) : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+
+                      return (
+                        <Pressable
+                          key={att.id}
+                          onPress={() => void handleDownloadAttachment(att)}
+                          disabled={downloadingId !== null}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('specs.downloadAttachment', {
+                            name: displayName,
+                          })}
+                          style={({ pressed }) => [
+                            styles.fileRow,
+                            pressed && styles.fileRowPressed,
+                          ]}
+                        >
+                          <Ionicons
+                            name={isZip ? 'archive-outline' : 'document-outline'}
+                            size={22}
+                            color={colors.accent}
+                          />
+                          <View style={styles.fileInfo}>
+                            <Text style={styles.fileName} numberOfLines={1}>
+                              {displayName}
+                            </Text>
+                            {metaLine ? (
+                              <Text style={styles.fileMeta} numberOfLines={1}>
+                                {metaLine}
+                              </Text>
+                            ) : null}
+                          </View>
+                          {isBusy ? (
+                            <ActivityIndicator size="small" color={colors.accent} />
+                          ) : (
+                            <Ionicons
+                              name="download-outline"
+                              size={20}
+                              color={colors.textSecondary}
+                            />
+                          )}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
+            {apiVersion >= 31 && canWrite && showAttachments ? (
+              <PhotoPickerSection
+                endpoint={`/tyre-sets/${tyreSet.id}/attachments`}
+                onUploaded={() => void setQuery.refetch()}
+              />
             ) : null}
 
             <View style={styles.section}>
@@ -489,6 +649,47 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   treadMeta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+  },
+  photoRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  photo: {
+    width: 108,
+    height: 108,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceElevated,
+  },
+  fileList: {
+    gap: spacing.xs,
+  },
+  fileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: touchTarget.min,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  fileRowPressed: {
+    backgroundColor: colors.surfaceElevated,
+  },
+  fileInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  fileName: {
+    ...typography.bodyStrong,
+    color: colors.text,
+  },
+  fileMeta: {
     ...typography.caption,
     color: colors.textSecondary,
   },

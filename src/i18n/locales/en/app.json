@@ -326,6 +326,8 @@
     "emptyTitle": "No tyre sets yet",
     "emptySubtitle": "Add your summer, winter, or all-season sets in the web app to track swaps, distance, and tread depth.",
     "distance": "{{distance}} driven",
+    "costsSection": "Costs",
+    "attachments": "Invoices and photos",
     "seasons": {
       "summer": "Summer",
       "winter": "Winter",
@@ -352,6 +354,9 @@
       "distance": "Distance driven",
       "purchaseDate": "Purchase date",
       "purchaseCost": "Purchase cost",
+      "tyresCost": "Tyres cost",
+      "wheelsCost": "Wheels / rims cost",
+      "totalCost": "Total",
       "notes": "Notes"
     },
     "swaps": {
@@ -363,6 +368,8 @@
       "unmountedLabel": "Unmounted: {{name}}",
       "noneOption": "None",
       "swappedOn": "Swapped on",
+      "serviceLog": "Service entry",
+      "serviceLogLink": "View linked service entry",
       "notes": "Notes",
       "notesPlaceholder": "e.g. Front-to-rear rotation, lug torque checked, TPMS reset",
       "needSet": "Select at least a mounted or unmounted tyre set.",
