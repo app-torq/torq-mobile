@@ -26,9 +26,30 @@
     "close": "Close menu",
     "navigationSection": "Navigation",
     "quickActionsSection": "Quick actions",
+    "search": "Search",
     "scanQr": "QR Scanner",
     "logService": "Log service",
     "newRepair": "New repair"
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search part numbers, fault codes, services…",
+    "clear": "Clear search",
+    "filterAll": "All",
+    "promptTitle": "Search your garage",
+    "promptSubtitle": "Type at least 2 characters to search vehicles, service entries, repairs, accessories, and specs.",
+    "emptyTitle": "No matches",
+    "emptySubtitle": "Try a different keyword, part number, or fault code.",
+    "offlineTitle": "Search unavailable offline",
+    "offlineSubtitle": "Connect to your torq server to search across your garage.",
+    "truncated": "Showing top matches — refine your query to see more.",
+    "kinds": {
+      "vehicle": "Vehicle",
+      "service": "Service",
+      "project": "Repair",
+      "accessory": "Accessory",
+      "spec": "Spec"
+    }
   },
   "offline": {
     "banner": "Offline — showing data from {{time}}",

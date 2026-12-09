@@ -35,28 +35,34 @@ function makeUser(overrides: Partial<User> = {}): User {
 }
 
 describe('getDrawerNavItems', () => {
-  it('shows all 6 links for an admin on API v29+', () => {
+  it('shows all 7 links for an admin on API v29+', () => {
     const admin = makeUser({ role: 'admin', role_builtin_key: 'admin' });
     const keys = getDrawerNavItems({ user: admin, apiVersion: 29 }).map((i) => i.key);
-    expect(keys).toEqual(['today', 'vehicles', 'repairs', 'accessories', 'scanQr', 'settings']);
+    expect(keys).toEqual(['today', 'vehicles', 'repairs', 'accessories', 'search', 'scanQr', 'settings']);
   });
 
   it('hides accessories when server api_version is below 29', () => {
     const admin = makeUser({ role: 'admin', role_builtin_key: 'admin' });
     const keys = getDrawerNavItems({ user: admin, apiVersion: 28 }).map((i) => i.key);
+    expect(keys).toEqual(['today', 'vehicles', 'repairs', 'search', 'scanQr', 'settings']);
+  });
+
+  it('hides search when server api_version is below 24', () => {
+    const admin = makeUser({ role: 'admin', role_builtin_key: 'admin' });
+    const keys = getDrawerNavItems({ user: admin, apiVersion: 23 }).map((i) => i.key);
     expect(keys).toEqual(['today', 'vehicles', 'repairs', 'scanQr', 'settings']);
   });
 
   it('hides repairs and accessories when user lacks x-torq-see permissions', () => {
     const viewer = makeUser({ permissions: ['service_logs.view'] });
     const keys = getDrawerNavItems({ user: viewer, apiVersion: 29 }).map((i) => i.key);
-    expect(keys).toEqual(['today', 'vehicles', 'scanQr', 'settings']);
+    expect(keys).toEqual(['today', 'vehicles', 'search', 'scanQr', 'settings']);
   });
 
   it('shows only permitted areas on API v29+', () => {
     const user = makeUser({ permissions: ['accessories.view'] });
     const keys = getDrawerNavItems({ user, apiVersion: 29 }).map((i) => i.key);
-    expect(keys).toEqual(['today', 'vehicles', 'accessories', 'scanQr', 'settings']);
+    expect(keys).toEqual(['today', 'vehicles', 'accessories', 'search', 'scanQr', 'settings']);
   });
 
   it('shows repairs on legacy servers where user.permissions is absent', () => {
