@@ -2123,7 +2123,7 @@ export interface paths {
         };
         /**
          * Download an attachment
-         * @description Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view or accessories.view. Otherwise 403 auth.forbidden. JPEG, PNG, WebP and PDF are served inline; HEIC/HEIF and ZIP archives always as a download (Content-Disposition: attachment).
+         * @description Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view, accessories.view or (since API level 31) tyres.view. Otherwise 403 auth.forbidden. JPEG, PNG, WebP and PDF are served inline; HEIC/HEIF and ZIP archives always as a download (Content-Disposition: attachment).
          */
         get: operations["getAttachment"];
         put?: never;
@@ -2216,6 +2216,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tyre-sets/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Attach a photo or PDF to a tyre and wheel set
+         * @description API level 31. Needs attachments.view as well. The file is listed in the set's attachments and deleted with the set.
+         */
+        post: operations["uploadTyreSetAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{id}/tyre-sets": {
         parameters: {
             query?: never;
@@ -2248,7 +2268,7 @@ export interface paths {
         get: operations["getTyreSet"];
         /**
          * Replace a tyre and wheel set
-         * @description Purchase cost and notes that the caller's role doesn't see keep their stored values.
+         * @description Tyres and wheels costs and notes that the caller's role doesn't see keep their stored values.
          */
         put: operations["replaceTyreSet"];
         post?: never;
@@ -2296,7 +2316,7 @@ export interface paths {
         get?: never;
         /**
          * Replace a tyre swap entry
-         * @description Notes that the caller's role doesn't see keep their stored values.
+         * @description Notes and the service entry link that the caller's role doesn't see keep their stored values.
          */
         put: operations["replaceTyreSwap"];
         post?: never;
@@ -2820,8 +2840,12 @@ export interface components {
             storage_location: string;
             /** Format: date */
             purchase_date: string | null;
-            /** @description Minor currency units; null without costs.view. */
+            /** @description Cost of the tyres in minor currency units; null without costs.view. */
             purchase_cost_cents: number | null;
+            /** @description API level 31. Cost of the wheels (rims) in minor currency units; null without costs.view. */
+            wheels_cost_cents?: number | null;
+            /** @description API level 31. Tyres plus wheels cost; 0 when neither is set or without costs.view. */
+            total_cents?: number;
             retired: boolean;
             notes: string;
             mounted: boolean;
@@ -2830,6 +2854,8 @@ export interface components {
             /** @description Most recent tread depth measurement for this set, or null. */
             latest_tread: components["schemas"]["TyreTreadMeasurement"] | null;
             tread_count: number;
+            /** @description API level 31. Photos and PDFs of the set, only on single-set responses (get, create, replace) and only when there are any; empty without attachments.view. */
+            attachments?: components["schemas"]["Attachment"][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -2861,8 +2887,10 @@ export interface components {
              * @description Not in the future.
              */
             purchase_date?: string | null;
-            /** @description 0 or more; kept as stored on PUT without costs.view. */
+            /** @description Cost of the tyres; 0 or more; kept as stored on PUT without costs.view. */
             purchase_cost_cents?: number | null;
+            /** @description API level 31. Cost of the wheels (rims); 0 or more (validation.non_negative); omitted or null clears it on PUT; kept as stored on PUT without costs.view. */
+            wheels_cost_cents?: number | null;
             /** @description Cannot be true while the set is currently mounted. */
             retired?: boolean;
             /** @description Up to 10000 characters; kept as stored on PUT without notes.view. */
@@ -2885,6 +2913,8 @@ export interface components {
             odometer_km: number | null;
             hour_meter_id: number | null;
             hours: number | null;
+            /** @description API level 31. The service entry this swap was done in (same vehicle); null when there is none, the entry was deleted, or for callers without service_logs.view. */
+            service_log_id?: number | null;
             notes: string;
             /** Format: date-time */
             created_at: string;
@@ -2904,6 +2934,8 @@ export interface components {
             hour_meter_id?: number | null;
             /** @description 0–999999.9; rounded to a tenth of an hour. */
             hours?: number | null;
+            /** @description API level 31. The service entry this swap was done in; it must belong to the same vehicle (validation.invalid_choice). Omitted or null clears it on PUT. Ignored on create and kept as stored on PUT without service_logs.view. */
+            service_log_id?: number | null;
             /** @description Up to 10000 characters; kept as stored on PUT without notes.view. */
             notes?: string;
         };
@@ -3325,14 +3357,20 @@ export interface components {
             wheel_details: string;
             storage_location: string;
             purchase_date: string | null;
-            /** @description Only when costs are included. */
+            /** @description Cost of the tyres. Only when costs are included. */
             purchase_cost_cents?: number | null;
+            /** @description API level 31. Cost of the wheels (rims). Only when costs are included. */
+            wheels_cost_cents?: number | null;
+            /** @description API level 31. Tyres plus wheels cost. Only when costs are included and at least one of them is set. */
+            total_cents?: number;
             retired: boolean;
             mounted: boolean;
             distance_km: number | null;
             latest_tread: components["schemas"]["HistoryTyreTread"] | null;
             /** @description Only when notes are included. */
             notes?: string;
+            /** @description API level 31. The set's photos and PDFs; empty when attachments are left out. */
+            attachments: components["schemas"]["HistoryAttachment"][];
         };
         HistoryTyreSwap: {
             id: number;
@@ -3651,6 +3689,8 @@ export interface components {
             passkeys: boolean;
             /** @description Legal notice and privacy links to show on every page, including before sign-in; null when the administrator hasn't turned them on or set none. API level 14. */
             legal?: components["schemas"]["LegalLinks"] | null;
+            /** @description Clients render notes and long text fields as basic Markdown (TORQ_MARKDOWN): bold (**), italic (* or _), strikethrough (~~), numbered (1.) and bulleted (- or *) lists, inline code and fenced code blocks; no raw HTML, links or images. Text fields are always stored and returned as typed. API level 31. */
+            markdown: boolean;
             /** @description Users can get notification mail: an administrator set up a mail server and switched email on. API level 16. */
             email_available: boolean;
             /** @description Users can reset a forgotten password by email (POST /auth/password-reset): email is on, TORQ_BASE_URL is set and the administrator allows it. API level 17. */
@@ -9529,6 +9569,39 @@ export interface operations {
         };
     };
     uploadAccessoryAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    caption?: string;
+                    /** @description JPEG, PNG, WebP, HEIC or PDF; at most max_upload_mb. */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachment: components["schemas"]["Attachment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadTyreSetAttachment: {
         parameters: {
             query?: never;
             header?: never;
