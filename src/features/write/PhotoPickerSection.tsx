@@ -15,10 +15,15 @@ export interface PhotoPickerSectionProps {
     | `/service-logs/${number}/attachments`
     | `/repairs/${number}/attachments`
     | `/tyre-sets/${number}/attachments`;
+  workLogEntryId?: number;
   onUploaded: () => void;
 }
 
-export function PhotoPickerSection({ endpoint, onUploaded }: PhotoPickerSectionProps) {
+export function PhotoPickerSection({
+  endpoint,
+  workLogEntryId,
+  onUploaded,
+}: PhotoPickerSectionProps) {
   const { t } = useTranslation();
   const { serverUrl, token, userAgent, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
@@ -69,6 +74,7 @@ export function PhotoPickerSection({ endpoint, onUploaded }: PhotoPickerSectionP
         uri: asset.uri,
         fileName,
         mimeType,
+        workLogEntryId,
       });
       onUploaded();
     } catch (err) {

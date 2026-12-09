@@ -636,6 +636,21 @@
       "partOemLabel": "OEM part number",
       "partCostLabel": "Unit cost ({{currency}})",
       "addPartButton": "Add part",
+      "workLog": {
+        "addButton": "Add entry",
+        "dateLabel": "Date",
+        "durationLabel": "Duration (minutes, optional)",
+        "durationPlaceholder": "e.g. 90",
+        "noteLabel": "Note",
+        "notePlaceholder": "What did you work on or find?",
+        "noteRequired": "Enter a note for this work log entry.",
+        "invalidDuration": "Duration must be a whole number between 1 and 1440 minutes.",
+        "delete": "Delete",
+        "deleteTitle": "Delete work log entry",
+        "deleteMessage": "Delete this work log entry? Linked photos will stay attached to the project.",
+        "linkPhotoLabel": "Link uploaded photo to work log entry",
+        "linkPhotoNone": "Whole project (unlinked)"
+      },
       "tapPartHint": "Tap a part to advance its status.",
       "saving": "Saving…"
     },

@@ -354,3 +354,71 @@ export function useCreateTyreTread(tyreSetId: number, vehicleId?: number) {
     },
   });
 }
+
+export function useCreateRepairWorkLog(repairId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['RepairWorkLogInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.POST('/repairs/{id}/work-log', {
+          params: { path: { id: repairId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repair(String(repairId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repairs() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}
+
+export function useUpdateRepairWorkLog(repairId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (args: {
+      entryId: number;
+      body: components['schemas']['RepairWorkLogPatch'];
+    }) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PATCH('/repair-work-log/{id}', {
+          params: { path: { id: args.entryId } },
+          body: args.body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repair(String(repairId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repairs() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}
+
+export function useDeleteRepairWorkLog(repairId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (entryId: number) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.DELETE('/repair-work-log/{id}', {
+          params: { path: { id: entryId } },
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repair(String(repairId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.repairs() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}
