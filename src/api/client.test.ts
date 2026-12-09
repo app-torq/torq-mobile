@@ -122,4 +122,65 @@ describe('createTorqClient', () => {
     );
     expect(data.token).toBe('tok_demo');
   });
+
+  it('sends X-Torq-Request: 1 on unauthenticated device-link claim and passkey endpoints, but not on GET or authenticated calls', async () => {
+    const seen: { url: string; method: string; csrf: string | null; auth: string | null }[] = [];
+    let token: string | null = null;
+
+    const mockFetch: typeof fetch = async (input) => {
+      const req = input instanceof Request ? input : new Request(input);
+      seen.push({
+        url: req.url,
+        method: req.method,
+        csrf: req.headers.get('X-Torq-Request'),
+        auth: req.headers.get('Authorization'),
+      });
+      return jsonResponse({ token: 'tok_paired', user: { id: 1 } });
+    };
+
+    const client = createTorqClient({
+      baseUrl: 'https://demo.torq-app.tech',
+      getToken: () => token,
+      userAgent: 'torq/1.6.2 (Android 15; Pixel 8)',
+      fetch: mockFetch,
+    });
+
+    await unwrapApiCall(
+      client.POST('/auth/device-link/claim', {
+        body: { code: 'PAIR-CODE', device_name: 'Pixel 8' },
+      }),
+    );
+    await unwrapApiCall(client.POST('/auth/passkey/options'));
+    await unwrapApiCall(client.GET('/instance'));
+
+    token = 'tok_paired';
+    await unwrapApiCall(client.POST('/me/device-link'));
+
+    expect(seen).toEqual([
+      {
+        url: 'https://demo.torq-app.tech/api/v1/auth/device-link/claim',
+        method: 'POST',
+        csrf: '1',
+        auth: null,
+      },
+      {
+        url: 'https://demo.torq-app.tech/api/v1/auth/passkey/options',
+        method: 'POST',
+        csrf: '1',
+        auth: null,
+      },
+      {
+        url: 'https://demo.torq-app.tech/api/v1/instance',
+        method: 'GET',
+        csrf: null,
+        auth: null,
+      },
+      {
+        url: 'https://demo.torq-app.tech/api/v1/me/device-link',
+        method: 'POST',
+        csrf: null,
+        auth: 'Bearer tok_paired',
+      },
+    ]);
+  });
 });

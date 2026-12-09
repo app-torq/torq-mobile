@@ -1,0 +1,1 @@
+- Fix QR code device pairing and passkey sign-in failing with a security check error (missing CSRF header)
