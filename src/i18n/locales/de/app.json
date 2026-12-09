@@ -472,6 +472,30 @@
       "overdue": "Überfällig",
       "paused": "Pausiert",
       "other": "Sonstige"
+    },
+    "plan": {
+      "title": "Wartungsplan",
+      "empty": "Noch kein Plan: Trage die Intervalle aus dem Handbuch in der Web-App ein.",
+      "count_one": "{{count}} Punkt aus dem Handbuch",
+      "count_other": "{{count}} Punkte aus dem Handbuch",
+      "show": "Wartungsplan anzeigen",
+      "hide": "Wartungsplan ausblenden",
+      "interval": "Alle {{value}}",
+      "or": "oder",
+      "intervalMonths_one": "{{count}} Monat",
+      "intervalMonths_other": "{{count}} Monate",
+      "lastDone": "Zuletzt am {{date}}",
+      "lastDoneAt": "Zuletzt am {{date}} bei {{reading}}",
+      "neverDone": "Noch nie gemacht",
+      "remainingKm": "noch {{value}}",
+      "overKm": "{{value}} überfällig",
+      "remainingHours": "noch {{value}}",
+      "overHours": "{{value}} überfällig",
+      "remainingDays_one": "noch {{count}} Tag",
+      "remainingDays_other": "noch {{count}} Tage",
+      "overDays_one": "{{count}} Tag überfällig",
+      "overDays_other": "{{count}} Tage überfällig",
+      "dueToday": "Heute fällig"
     }
   },
   "repairs": {

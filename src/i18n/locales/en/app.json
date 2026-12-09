@@ -472,6 +472,30 @@
       "overdue": "Overdue",
       "paused": "Paused",
       "other": "Other"
+    },
+    "plan": {
+      "title": "Service plan",
+      "empty": "No plan yet: enter your manual's intervals in the web app.",
+      "count_one": "{{count}} item from the owner's manual",
+      "count_other": "{{count}} items from the owner's manual",
+      "show": "Show service plan",
+      "hide": "Hide service plan",
+      "interval": "Every {{value}}",
+      "or": "or",
+      "intervalMonths_one": "{{count}} month",
+      "intervalMonths_other": "{{count}} months",
+      "lastDone": "Last done {{date}}",
+      "lastDoneAt": "Last done {{date}} at {{reading}}",
+      "neverDone": "Never done",
+      "remainingKm": "{{value}} left",
+      "overKm": "{{value}} overdue",
+      "remainingHours": "{{value}} left",
+      "overHours": "{{value}} overdue",
+      "remainingDays_one": "{{count}} day left",
+      "remainingDays_other": "{{count}} days left",
+      "overDays_one": "{{count}} day overdue",
+      "overDays_other": "{{count}} days overdue",
+      "dueToday": "Due today"
     }
   },
   "repairs": {

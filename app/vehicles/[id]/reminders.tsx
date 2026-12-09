@@ -7,6 +7,7 @@ import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useReminders, useVehicle } from '@/features/read/hooks';
 import { reminderStateLabel, reminderStateTone } from '@/features/read/labels';
+import { ServicePlanCard } from '@/features/reminders/ServicePlanCard';
 import {
   todayIsoDate,
   useMarkReminderDone,
@@ -164,6 +165,8 @@ export default function VehicleRemindersScreen() {
       {remindersQuery.isError && !remindersQuery.data ? (
         <ErrorState error={remindersQuery.error} onRetry={() => void remindersQuery.refetch()} />
       ) : null}
+
+      <ServicePlanCard vehicleId={vehicleId} unit={unit} />
 
       {remindersQuery.data ? (
         reminders.length === 0 ? (

@@ -124,6 +124,29 @@ export function useServiceItemDefaults(vehicleId: number) {
   });
 }
 
+export function useServicePlan(vehicleId: number, enabled = true) {
+  const { client, status, user } = useAuth();
+  const track = useTrackedFetch();
+
+  return useQuery({
+    queryKey: queryKeys.servicePlan(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      canSeeArea(user, 'reminders.view') &&
+      enabled,
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}/service-plan', {
+          params: { path: { id: vehicleId } },
+        }),
+      );
+      return res.plan.items;
+    },
+  });
+}
+
 export function useServiceLogs(vehicleId?: number) {
   const { client, status, user } = useAuth();
   const track = useTrackedFetch();
