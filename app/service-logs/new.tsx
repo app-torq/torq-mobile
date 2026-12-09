@@ -52,6 +52,7 @@ import {
   spacing,
   touchTarget,
   typography,
+  useMarkdownHint,
 } from '@/theme';
 
 export default function NewServiceLogScreen() {
@@ -60,6 +61,7 @@ export default function NewServiceLogScreen() {
   const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
+  const markdownHint = useMarkdownHint();
   const params = useLocalSearchParams<{ vehicleId?: string }>();
   const initialVehicleId = params.vehicleId ? Number(params.vehicleId) : null;
   const hasFixedVehicle = initialVehicleId !== null && Number.isFinite(initialVehicleId);
@@ -518,6 +520,7 @@ export default function NewServiceLogScreen() {
             value={notes}
             onChangeText={setNotes}
             placeholder={t('write.serviceLog.notesPlaceholder')}
+            hint={markdownHint}
             multiline
             editable={!isOffline && !createLog.isPending}
           />

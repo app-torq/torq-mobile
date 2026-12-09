@@ -37,6 +37,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  RichText,
   spacing,
   touchTarget,
   typography,
@@ -305,7 +306,7 @@ export default function AccessoryDetailScreen() {
             <View style={styles.section} testID="accessory-notes-section">
               <Text style={styles.sectionTitle}>{t('accessories.fields.notes')}</Text>
               <Card>
-                <Text style={styles.body}>{accessory.notes}</Text>
+                <RichText text={accessory.notes} style={styles.body} />
               </Card>
             </View>
           ) : null}

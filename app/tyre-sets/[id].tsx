@@ -50,9 +50,11 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  RichText,
   spacing,
   touchTarget,
   typography,
+  useMarkdownHint,
 } from '@/theme';
 
 type Attachment = components['schemas']['Attachment'];
@@ -62,6 +64,7 @@ export default function TyreSetDetailScreen() {
   const { user, serverUrl, token, userAgent, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
+  const markdownHint = useMarkdownHint();
   const params = useLocalSearchParams<{ id: string; vehicleId?: string }>();
   const tyreSetId = Number(params.id);
 
@@ -326,7 +329,7 @@ export default function TyreSetDetailScreen() {
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>{t('tyres.fields.notes')}</Text>
                 <Card>
-                  <Text style={styles.body}>{tyreSet.notes}</Text>
+                  <RichText text={tyreSet.notes} style={styles.body} />
                 </Card>
               </View>
             ) : null}
@@ -526,6 +529,7 @@ export default function TyreSetDetailScreen() {
                     label={t('tyres.tread.notes')}
                     value={notes}
                     onChangeText={setNotes}
+                    hint={markdownHint}
                     multiline
                     editable={!isOffline && !createTread.isPending}
                   />
@@ -568,7 +572,7 @@ export default function TyreSetDetailScreen() {
                             {fmt.distance(m.odometer_km, distUnit)}
                           </Text>
                         ) : null}
-                        {m.notes ? <Text style={styles.treadMeta}>{m.notes}</Text> : null}
+                        {m.notes ? <RichText text={m.notes} style={styles.treadMeta} /> : null}
                       </Card>
                     );
                   })}
