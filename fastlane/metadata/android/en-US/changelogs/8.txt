@@ -1,0 +1,6 @@
+- Synced API contract to torq v1.32.0 (API level 31)
+- Tyre & wheel sets: view/upload attachments, separate tyre and wheel costs, link swaps to service entries
+- Opt-in Markdown rendering in notes and long descriptions (when enabled on the server)
+- Service plan at a glance on vehicle reminders (intervals, planned parts, last done, what's left)
+- Global search across vehicles, services, repairs, accessories, and specs
+- Add, edit, and delete repair project work log entries and link photos
