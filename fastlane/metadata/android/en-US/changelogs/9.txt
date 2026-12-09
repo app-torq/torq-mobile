@@ -1,0 +1,1 @@
+- Fix black camera preview on Android in the QR code scanner (device pairing and vehicle QR codes)

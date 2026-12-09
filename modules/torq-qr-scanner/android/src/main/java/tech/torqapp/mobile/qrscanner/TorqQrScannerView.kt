@@ -1,6 +1,7 @@
 package tech.torqapp.mobile.qrscanner
 
 import android.content.Context
+import android.util.Log
 import android.view.ViewGroup
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
@@ -29,6 +30,11 @@ class TorqQrScannerView(
   context: Context,
   appContext: AppContext,
 ) : ExpoView(context, appContext) {
+  // CameraX's PreviewView adds its internal TextureView asynchronously and calls
+  // requestLayout(). Without Android layout enabled, React Native drops that pass
+  // and the TextureView stays at 0x0 (rendering a black preview).
+  override val shouldUseAndroidLayout: Boolean = true
+
   val onQrScanned by EventDispatcher()
 
   private val previewView = PreviewView(context).apply {
@@ -40,7 +46,7 @@ class TorqQrScannerView(
     scaleType = PreviewView.ScaleType.FILL_CENTER
   }
 
-  private val analyzerExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+  private var analyzerExecutor: ExecutorService? = null
   private val scanningEnabled = AtomicBoolean(true)
   private val qrReader = QRCodeReader()
   private val decodeHints: Map<DecodeHintType, Any> = mapOf(
@@ -67,6 +73,8 @@ class TorqQrScannerView(
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    analyzerExecutor?.shutdown()
+    analyzerExecutor = Executors.newSingleThreadExecutor()
     startCamera()
   }
 
@@ -74,7 +82,8 @@ class TorqQrScannerView(
     camera?.cameraControl?.enableTorch(false)
     cameraProvider?.unbindAll()
     camera = null
-    analyzerExecutor.shutdown()
+    analyzerExecutor?.shutdown()
+    analyzerExecutor = null
     super.onDetachedFromWindow()
   }
 
@@ -83,9 +92,14 @@ class TorqQrScannerView(
     val providerFuture = ProcessCameraProvider.getInstance(context)
     providerFuture.addListener(
       {
+        if (!isAttachedToWindow) return@addListener
+        val executor = analyzerExecutor ?: return@addListener
+        if (executor.isShutdown) return@addListener
+
         val provider = try {
           providerFuture.get()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+          Log.e(TAG, "Failed to obtain CameraX ProcessCameraProvider", e)
           return@addListener
         }
         cameraProvider = provider
@@ -98,7 +112,7 @@ class TorqQrScannerView(
           .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
           .build()
           .also {
-            it.setAnalyzer(analyzerExecutor) { imageProxy ->
+            it.setAnalyzer(executor) { imageProxy ->
               analyzeFrame(imageProxy)
             }
           }
@@ -115,8 +129,9 @@ class TorqQrScannerView(
           if (torchEnabled) {
             boundCamera.cameraControl.enableTorch(true)
           }
-        } catch (_: Exception) {
-          // Camera unavailable or lifecycle ended before bind completed.
+          requestLayout()
+        } catch (e: Exception) {
+          Log.e(TAG, "Failed to bind CameraX use cases", e)
         }
       },
       ContextCompat.getMainExecutor(context),
@@ -175,5 +190,9 @@ class TorqQrScannerView(
     } finally {
       imageProxy.close()
     }
+  }
+
+  companion object {
+    private const val TAG = "TorqQrScannerView"
   }
 }

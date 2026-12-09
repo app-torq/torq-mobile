@@ -1,0 +1,1 @@
+- Schwarze Kameravorschau im QR-Code-Scanner unter Android behoben (Geräte-Kopplung und Fahrzeug-QR-Codes)
