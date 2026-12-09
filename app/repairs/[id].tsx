@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -12,13 +12,17 @@ import {
   repairStatusLabel,
   repairStatusTone,
 } from '@/features/read/labels';
+import { parseWorkLogDuration, workLogEntryImages } from '@/features/repairs/workLogHelpers';
 import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
 import {
   todayIsoDate,
   useCreateRepairPart,
+  useCreateRepairWorkLog,
+  useDeleteRepairWorkLog,
   useSetRepairStatus,
   useUpdateRepair,
   useUpdateRepairPart,
+  useUpdateRepairWorkLog,
 } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { distanceField, parseMoneyToCents, readDistance } from '@/lib/format';
@@ -41,6 +45,7 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  SelectModal,
   spacing,
   touchTarget,
   typography,
@@ -58,7 +63,7 @@ function nextPartStatus(current: string): string {
 
 export default function RepairDetailScreen() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
   const markdownHint = useMarkdownHint();
@@ -68,13 +73,20 @@ export default function RepairDetailScreen() {
   const repairQuery = useRepair(repairId);
   const rep = repairQuery.data;
   const vehicleQuery = useVehicle(rep?.vehicle_id ?? Number.NaN);
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const showAttachments = canSeeArea(user, 'attachments.view');
+  const showNotes = canSeeArea(user, 'notes.view');
   const canWrite = hasUserPermission(user, 'repairs.write', vehicleQuery.data);
+  const canAddWorkLog = apiVersion >= 23 && canWrite && showNotes;
+  const canEditWorkLog = apiVersion >= 23 && canWrite;
 
   const setStatusMutation = useSetRepairStatus(repairId);
   const updateRepairMutation = useUpdateRepair(repairId);
   const updatePartMutation = useUpdateRepairPart(repairId);
   const createPartMutation = useCreateRepairPart(repairId);
+  const createWorkLogMutation = useCreateRepairWorkLog(repairId);
+  const updateWorkLogMutation = useUpdateRepairWorkLog(repairId);
+  const deleteWorkLogMutation = useDeleteRepairWorkLog(repairId);
 
   const [actionError, setActionError] = useState<string | null>(null);
   const [editingProcedure, setEditingProcedure] = useState(false);
@@ -88,6 +100,30 @@ export default function RepairDetailScreen() {
   const [partQty, setPartQty] = useState('1');
   const [partOem, setPartOem] = useState('');
   const [partCost, setPartCost] = useState('');
+
+  const [showWorkLogForm, setShowWorkLogForm] = useState(false);
+  const [editingWorkLogId, setEditingWorkLogId] = useState<number | null>(null);
+  const [workLogDate, setWorkLogDate] = useState(todayIsoDate());
+  const [workLogDuration, setWorkLogDuration] = useState('');
+  const [workLogNote, setWorkLogNote] = useState('');
+  const [workLogError, setWorkLogError] = useState<string | null>(null);
+  const [photoWorkLogId, setPhotoWorkLogId] = useState<number>(0);
+
+  const photoWorkLogOptions = useMemo(() => {
+    const entries = rep?.work_log ?? [];
+    return [
+      { value: 0, label: t('write.repair.workLog.linkPhotoNone') },
+      ...entries.map((entry) => {
+        const snippet = entry.note
+          ? entry.note.replace(/\s+/g, ' ').trim().slice(0, 40)
+          : '';
+        return {
+          value: entry.id,
+          label: snippet ? `${fmt.date(entry.logged_on)} · ${snippet}` : fmt.date(entry.logged_on),
+        };
+      }),
+    ];
+  }, [rep?.work_log, fmt, t]);
 
   if (repairQuery.isPending && !rep) {
     return (
@@ -103,6 +139,88 @@ export default function RepairDetailScreen() {
   const unit = vehicleDistanceUnit(v);
   const initialOdo = distanceField(v?.current_odometer_km ?? 0, unit, prefs.numberFormat);
   const effectiveOdoText = completionOdoText ?? initialOdo.text;
+
+  const resetWorkLogForm = () => {
+    setShowWorkLogForm(false);
+    setEditingWorkLogId(null);
+    setWorkLogDate(todayIsoDate());
+    setWorkLogDuration('');
+    setWorkLogNote('');
+    setWorkLogError(null);
+  };
+
+  const openEditWorkLog = (entry: NonNullable<typeof rep>['work_log'][number]) => {
+    setEditingWorkLogId(entry.id);
+    setWorkLogDate(entry.logged_on);
+    setWorkLogDuration(entry.duration_minutes != null ? String(entry.duration_minutes) : '');
+    setWorkLogNote(entry.note ?? '');
+    setWorkLogError(null);
+    setShowWorkLogForm(true);
+  };
+
+  const handleSaveWorkLog = async () => {
+    if (isOffline) return;
+    setWorkLogError(null);
+
+    const parsedDuration = parseWorkLogDuration(workLogDuration);
+    if (parsedDuration === undefined) {
+      setWorkLogError(t('write.repair.workLog.invalidDuration'));
+      return;
+    }
+
+    const trimmedNote = workLogNote.trim();
+    if (editingWorkLogId === null && trimmedNote === '') {
+      setWorkLogError(t('write.repair.workLog.noteRequired'));
+      return;
+    }
+
+    try {
+      if (editingWorkLogId === null) {
+        await createWorkLogMutation.mutateAsync({
+          logged_on: workLogDate.trim() || todayIsoDate(),
+          note: trimmedNote,
+          duration_minutes: parsedDuration,
+        });
+      } else {
+        await updateWorkLogMutation.mutateAsync({
+          entryId: editingWorkLogId,
+          body: {
+            logged_on: workLogDate.trim() || todayIsoDate(),
+            duration_minutes: parsedDuration,
+            ...(showNotes && trimmedNote !== '' ? { note: trimmedNote } : {}),
+          },
+        });
+      }
+      resetWorkLogForm();
+    } catch (err) {
+      setWorkLogError(translateError(err));
+    }
+  };
+
+  const confirmDeleteWorkLog = (entryId: number) => {
+    Alert.alert(
+      t('write.repair.workLog.deleteTitle'),
+      t('write.repair.workLog.deleteMessage'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('write.repair.workLog.delete'),
+          style: 'destructive',
+          onPress: () => {
+            setActionError(null);
+            void deleteWorkLogMutation.mutateAsync(entryId).catch((err) => {
+              setActionError(translateError(err));
+            });
+          },
+        },
+      ],
+    );
+  };
+
+  const workLogBusy =
+    createWorkLogMutation.isPending ||
+    updateWorkLogMutation.isPending ||
+    deleteWorkLogMutation.isPending;
 
   const handleStatusSelect = async (nextStatus: string) => {
     if (!rep || nextStatus === rep.status || isOffline) return;
@@ -512,22 +630,128 @@ export default function RepairDetailScreen() {
             ) : null}
           </View>
 
-          {rep.work_log.length > 0 ? (
+          {rep.work_log.length > 0 || canAddWorkLog ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>{t('repairs.workLogSection')}</Text>
-              <View style={styles.workLogList}>
-                {rep.work_log.map((entry) => (
-                  <Card key={entry.id} style={styles.workLogCard}>
-                    <View style={styles.workLogHeader}>
-                      <Text style={styles.workLogDate}>{fmt.date(entry.logged_on)}</Text>
-                      {entry.duration_minutes ? (
-                        <Badge label={fmt.duration(entry.duration_minutes)} tone="neutral" />
-                      ) : null}
-                    </View>
-                    {entry.note ? <RichText text={entry.note} style={styles.body} /> : null}
-                  </Card>
-                ))}
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>{t('repairs.workLogSection')}</Text>
+                {canAddWorkLog && !showWorkLogForm ? (
+                  <Button
+                    label={t('write.repair.workLog.addButton')}
+                    variant="ghost"
+                    disabled={isOffline}
+                    onPress={() => {
+                      resetWorkLogForm();
+                      setShowWorkLogForm(true);
+                    }}
+                    testID="repair-work-log-add-button"
+                  />
+                ) : null}
               </View>
+
+              {showWorkLogForm ? (
+                <Card style={styles.formCard} testID="repair-work-log-form">
+                  {workLogError ? (
+                    <Text style={styles.errorText} accessibilityRole="alert">
+                      {workLogError}
+                    </Text>
+                  ) : null}
+                  <Field
+                    label={t('write.repair.workLog.dateLabel')}
+                    value={workLogDate}
+                    onChangeText={setWorkLogDate}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    editable={!isOffline && !workLogBusy}
+                  />
+                  <Field
+                    label={t('write.repair.workLog.durationLabel')}
+                    value={workLogDuration}
+                    onChangeText={setWorkLogDuration}
+                    placeholder={t('write.repair.workLog.durationPlaceholder')}
+                    keyboardType="number-pad"
+                    editable={!isOffline && !workLogBusy}
+                  />
+                  {showNotes ? (
+                    <Field
+                      label={t('write.repair.workLog.noteLabel')}
+                      value={workLogNote}
+                      onChangeText={setWorkLogNote}
+                      placeholder={t('write.repair.workLog.notePlaceholder')}
+                      hint={markdownHint}
+                      multiline
+                      numberOfLines={4}
+                      style={styles.multilineInput}
+                      editable={!isOffline && !workLogBusy}
+                      testID="repair-work-log-note-input"
+                    />
+                  ) : null}
+                  <View style={styles.formActions}>
+                    <Button
+                      label={t('common.cancel')}
+                      variant="secondary"
+                      onPress={resetWorkLogForm}
+                      style={styles.flexBtn}
+                    />
+                    <Button
+                      label={t('common.save')}
+                      loading={workLogBusy}
+                      disabled={isOffline}
+                      onPress={() => void handleSaveWorkLog()}
+                      style={styles.flexBtn}
+                      testID="repair-work-log-save-button"
+                    />
+                  </View>
+                </Card>
+              ) : null}
+
+              {rep.work_log.length > 0 ? (
+                <View style={styles.workLogList}>
+                  {rep.work_log.map((entry) => {
+                    const entryPhotos = showAttachments
+                      ? workLogEntryImages(rep.attachments, entry.id)
+                      : [];
+                    return (
+                      <Card key={entry.id} style={styles.workLogCard}>
+                        <View style={styles.workLogHeader}>
+                          <Text style={styles.workLogDate}>{fmt.date(entry.logged_on)}</Text>
+                          {entry.duration_minutes ? (
+                            <Badge label={fmt.duration(entry.duration_minutes)} tone="neutral" />
+                          ) : null}
+                        </View>
+                        {entry.note ? <RichText text={entry.note} style={styles.body} /> : null}
+                        {entryPhotos.length > 0 ? (
+                          <View style={styles.photoRow}>
+                            {entryPhotos.map((att) => (
+                              <AuthenticatedImage
+                                key={att.id}
+                                path={att.url}
+                                style={styles.workLogPhoto}
+                                accessibilityLabel={att.caption || att.original_name}
+                              />
+                            ))}
+                          </View>
+                        ) : null}
+                        {canEditWorkLog ? (
+                          <View style={styles.workLogActions}>
+                            <Button
+                              label={t('common.edit')}
+                              variant="ghost"
+                              disabled={isOffline || workLogBusy}
+                              onPress={() => openEditWorkLog(entry)}
+                            />
+                            <Button
+                              label={t('write.repair.workLog.delete')}
+                              variant="ghost"
+                              disabled={isOffline || workLogBusy}
+                              onPress={() => confirmDeleteWorkLog(entry.id)}
+                            />
+                          </View>
+                        ) : null}
+                      </Card>
+                    );
+                  })}
+                </View>
+              ) : null}
             </View>
           ) : null}
 
@@ -550,10 +774,23 @@ export default function RepairDetailScreen() {
           ) : null}
 
           {canWrite ? (
-            <PhotoPickerSection
-              endpoint={`/repairs/${rep.id}/attachments`}
-              onUploaded={() => void repairQuery.refetch()}
-            />
+            <View style={styles.section}>
+              {apiVersion >= 23 && rep.work_log.length > 0 ? (
+                <SelectModal
+                  label={t('write.repair.workLog.linkPhotoLabel')}
+                  placeholder={t('write.repair.workLog.linkPhotoNone')}
+                  value={photoWorkLogId}
+                  options={photoWorkLogOptions}
+                  disabled={isOffline}
+                  onSelect={setPhotoWorkLogId}
+                />
+              ) : null}
+              <PhotoPickerSection
+                endpoint={`/repairs/${rep.id}/attachments`}
+                workLogEntryId={photoWorkLogId > 0 ? photoWorkLogId : undefined}
+                onUploaded={() => void repairQuery.refetch()}
+              />
+            </View>
           ) : null}
         </>
       ) : null}
@@ -713,5 +950,17 @@ const styles = StyleSheet.create({
   workLogDate: {
     ...typography.bodyStrong,
     color: colors.text,
+  },
+  workLogPhoto: {
+    width: 84,
+    height: 84,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceElevated,
+  },
+  workLogActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
   },
 });

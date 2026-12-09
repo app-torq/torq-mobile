@@ -67,4 +67,52 @@ describe('uploadAttachment', () => {
       }),
     ).rejects.toThrow(ApiError);
   });
+
+  it('appends work_log_entry_id before file when provided', async () => {
+    const appendedKeys: string[] = [];
+    const origAppend = FormData.prototype.append;
+    const spy = jest.spyOn(FormData.prototype, 'append').mockImplementation(function (
+      this: FormData,
+      ...args: Parameters<FormData['append']>
+    ) {
+      appendedKeys.push(args[0]);
+      return origAppend.apply(this, args);
+    });
+
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          attachment: {
+            id: 77,
+            caption: '',
+            created_at: '2026-12-06T00:00:00Z',
+            mime_type: 'image/jpeg',
+            original_name: 'bolt.jpg',
+            size_bytes: 1000,
+            url: '/api/v1/attachments/77',
+            work_log_entry_id: 9,
+          },
+        }),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    try {
+      await uploadAttachment({
+        serverUrl: 'https://torq.example.com',
+        token: 'tok_secret',
+        userAgent: 'torq/0.1.0',
+        endpoint: '/repairs/3/attachments',
+        uri: 'file:///tmp/bolt.jpg',
+        fileName: 'bolt.jpg',
+        mimeType: 'image/jpeg',
+        workLogEntryId: 9,
+        fetch: fetchMock,
+      });
+      expect(appendedKeys.indexOf('work_log_entry_id')).toBe(0);
+      expect(appendedKeys.indexOf('file')).toBeGreaterThan(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

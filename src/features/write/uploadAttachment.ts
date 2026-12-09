@@ -15,6 +15,7 @@ export interface UploadAttachmentParams {
   fileName: string;
   mimeType: string;
   caption?: string;
+  workLogEntryId?: number;
   fetch?: typeof globalThis.fetch;
 }
 
@@ -23,6 +24,13 @@ export interface UploadAttachmentParams {
  */
 export async function uploadAttachment(params: UploadAttachmentParams): Promise<Attachment> {
   const form = new FormData();
+  if (params.workLogEntryId != null) {
+    // Server requires work_log_entry_id before the file part in multipart uploads.
+    form.append('work_log_entry_id', String(params.workLogEntryId));
+  }
+  if (params.caption?.trim()) {
+    form.append('caption', params.caption.trim());
+  }
   // React Native FormData accepts `{ uri, name, type }` objects for file uploads.
   const rnFile = {
     uri: params.uri,
@@ -30,9 +38,6 @@ export async function uploadAttachment(params: UploadAttachmentParams): Promise<
     type: params.mimeType,
   } as unknown as Blob;
   form.append('file', rnFile);
-  if (params.caption?.trim()) {
-    form.append('caption', params.caption.trim());
-  }
 
   const fetchImpl = params.fetch ?? globalThis.fetch;
   const url = `${params.serverUrl.replace(/\/+$/, '')}/api/v1${params.endpoint}`;

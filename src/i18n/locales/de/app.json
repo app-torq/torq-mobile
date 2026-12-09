@@ -636,6 +636,21 @@
       "partOemLabel": "OEM-Teilenummer",
       "partCostLabel": "Stückpreis ({{currency}})",
       "addPartButton": "Teil hinzufügen",
+      "workLog": {
+        "addButton": "Eintrag hinzufügen",
+        "dateLabel": "Datum",
+        "durationLabel": "Dauer (Minuten, optional)",
+        "durationPlaceholder": "z. B. 90",
+        "noteLabel": "Notiz",
+        "notePlaceholder": "Woran hast du gearbeitet oder was hast du festgestellt?",
+        "noteRequired": "Bitte gib eine Notiz für den Arbeitsprotokoll-Eintrag ein.",
+        "invalidDuration": "Die Dauer muss eine ganze Zahl zwischen 1 und 1440 Minuten sein.",
+        "delete": "Löschen",
+        "deleteTitle": "Eintrag löschen",
+        "deleteMessage": "Diesen Arbeitsprotokoll-Eintrag löschen? Verknüpfte Fotos bleiben am Projekt erhalten.",
+        "linkPhotoLabel": "Hochgeladenes Foto mit Eintrag verknüpfen",
+        "linkPhotoNone": "Gesamtes Projekt (nicht verknüpft)"
+      },
       "tapPartHint": "Tippe auf ein Teil, um den Status weiterzuschalten.",
       "saving": "Wird gespeichert…"
     },
