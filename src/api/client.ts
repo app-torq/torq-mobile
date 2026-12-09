@@ -29,11 +29,9 @@ export interface TorqClientOptions {
   fetch?: typeof globalThis.fetch;
 }
 
-const CSRF_HEADER_PATHS = ['/auth/login', '/auth/mfa', '/setup'];
-
-function needsCsrfHeader(url: string, method: string): boolean {
-  if (method === 'GET' || method === 'HEAD') return false;
-  return CSRF_HEADER_PATHS.some((suffix) => url.endsWith(suffix));
+function needsCsrfHeader(method: string): boolean {
+  const upper = method.toUpperCase();
+  return upper !== 'GET' && upper !== 'HEAD';
 }
 
 export function createTorqClient(options: TorqClientOptions) {
@@ -52,7 +50,7 @@ export function createTorqClient(options: TorqClientOptions) {
       const token = options.getToken?.();
       if (token) {
         request.headers.set('Authorization', `Bearer ${token}`);
-      } else if (needsCsrfHeader(request.url, request.method)) {
+      } else if (needsCsrfHeader(request.method)) {
         request.headers.set('X-Torq-Request', '1');
       }
       // Return undefined so openapi-fetch keeps the mutated request without

@@ -1,0 +1,1 @@
+- Fehler bei der Geräte-Kopplung per QR-Code und der Passkey-Anmeldung behoben (fehlender CSRF-Header)
