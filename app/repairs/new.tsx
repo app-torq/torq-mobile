@@ -25,12 +25,14 @@ import {
   spacing,
   touchTarget,
   typography,
+  useMarkdownHint,
 } from '@/theme';
 
 export default function NewRepairScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { isOffline } = useOffline();
+  const markdownHint = useMarkdownHint();
   const params = useLocalSearchParams<{ vehicleId?: string }>();
   const initialVehicleId = params.vehicleId ? Number(params.vehicleId) : null;
 
@@ -139,6 +141,7 @@ export default function NewRepairScreen() {
             value={symptom}
             onChangeText={setSymptom}
             placeholder={t('write.repair.symptomPlaceholder')}
+            hint={markdownHint}
             multiline
             editable={!isOffline && !createRepair.isPending}
           />

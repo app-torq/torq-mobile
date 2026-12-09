@@ -11,7 +11,8 @@
     "ok": "OK",
     "retry": "Retry",
     "save": "Save",
-    "search": "Search…"
+    "search": "Search…",
+    "markdownHint": "Markdown: **bold**, *italic*, ~~strikethrough~~, lists, `code`"
   },
   "tabs": {
     "today": "Today",

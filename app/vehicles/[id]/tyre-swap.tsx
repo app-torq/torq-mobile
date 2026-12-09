@@ -28,6 +28,7 @@ import {
   SelectModal,
   spacing,
   typography,
+  useMarkdownHint,
 } from '@/theme';
 
 const NONE_VALUE = 0;
@@ -38,6 +39,7 @@ export default function NewTyreSwapScreen() {
   const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
+  const markdownHint = useMarkdownHint();
   const params = useLocalSearchParams<{ id: string }>();
   const vehicleId = Number(params.id);
 
@@ -224,6 +226,7 @@ export default function NewTyreSwapScreen() {
             value={notes}
             onChangeText={setNotes}
             placeholder={t('tyres.swaps.notesPlaceholder')}
+            hint={markdownHint}
             multiline
             editable={!isOffline && !createSwap.isPending}
           />

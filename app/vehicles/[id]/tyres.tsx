@@ -24,6 +24,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  RichText,
   spacing,
   touchTarget,
   typography,
@@ -227,7 +228,7 @@ export default function VehicleTyresScreen() {
                     <Ionicons name="chevron-forward" size={16} color={colors.accent} />
                   </Pressable>
                 ) : null}
-                {swap.notes ? <Text style={styles.swapNotes}>{swap.notes}</Text> : null}
+                {swap.notes ? <RichText text={swap.notes} style={styles.swapNotes} /> : null}
               </Card>
             ))}
           </View>

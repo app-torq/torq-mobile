@@ -40,9 +40,11 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  RichText,
   spacing,
   touchTarget,
   typography,
+  useMarkdownHint,
 } from '@/theme';
 
 const REPAIR_STATUSES = ['planned', 'in_progress', 'waiting_on_parts', 'completed'] as const;
@@ -59,6 +61,7 @@ export default function RepairDetailScreen() {
   const { user } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
+  const markdownHint = useMarkdownHint();
   const params = useLocalSearchParams<{ id: string }>();
   const repairId = Number(params.id);
 
@@ -318,13 +321,13 @@ export default function RepairDetailScreen() {
                 {rep.symptom ? (
                   <View style={styles.detailBlock}>
                     <Text style={styles.detailLabel}>{t('repairs.symptom')}</Text>
-                    <Text style={styles.body}>{rep.symptom}</Text>
+                    <RichText text={rep.symptom} style={styles.body} />
                   </View>
                 ) : null}
                 {rep.root_cause ? (
                   <View style={styles.detailBlock}>
                     <Text style={styles.detailLabel}>{t('repairs.rootCause')}</Text>
-                    <Text style={styles.body}>{rep.root_cause}</Text>
+                    <RichText text={rep.root_cause} style={styles.body} />
                   </View>
                 ) : null}
                 {rep.special_tools ? (
@@ -359,6 +362,7 @@ export default function RepairDetailScreen() {
                   label={t('repairs.procedureNotes')}
                   value={procedureDraft}
                   onChangeText={setProcedureDraft}
+                  hint={markdownHint}
                   multiline
                   numberOfLines={6}
                   style={styles.multilineInput}
@@ -385,7 +389,7 @@ export default function RepairDetailScreen() {
             ) : (
               <Card>
                 {rep.procedure_notes ? (
-                  <Text style={styles.body}>{rep.procedure_notes}</Text>
+                  <RichText text={rep.procedure_notes} style={styles.body} />
                 ) : (
                   <Text style={styles.subtitle}>{t('common.none')}</Text>
                 )}
@@ -511,20 +515,19 @@ export default function RepairDetailScreen() {
           {rep.work_log.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('repairs.workLogSection')}</Text>
-              <Card style={styles.listCard}>
+              <View style={styles.workLogList}>
                 {rep.work_log.map((entry) => (
-                  <ListRow
-                    key={entry.id}
-                    title={fmt.date(entry.logged_on)}
-                    subtitle={entry.note || undefined}
-                    trailing={
-                      entry.duration_minutes ? (
+                  <Card key={entry.id} style={styles.workLogCard}>
+                    <View style={styles.workLogHeader}>
+                      <Text style={styles.workLogDate}>{fmt.date(entry.logged_on)}</Text>
+                      {entry.duration_minutes ? (
                         <Badge label={fmt.duration(entry.duration_minutes)} tone="neutral" />
-                      ) : undefined
-                    }
-                  />
+                      ) : null}
+                    </View>
+                    {entry.note ? <RichText text={entry.note} style={styles.body} /> : null}
+                  </Card>
                 ))}
-              </Card>
+              </View>
             </View>
           ) : null}
 
@@ -694,5 +697,21 @@ const styles = StyleSheet.create({
   errorText: {
     ...typography.body,
     color: colors.danger,
+  },
+  workLogList: {
+    gap: spacing.sm,
+  },
+  workLogCard: {
+    gap: spacing.xs,
+  },
+  workLogHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  workLogDate: {
+    ...typography.bodyStrong,
+    color: colors.text,
   },
 });

@@ -19,6 +19,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  RichText,
   spacing,
   typography,
 } from '@/theme';
@@ -136,7 +137,7 @@ export default function ServiceLogDetailScreen() {
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t('logbook.notesSection')}</Text>
               <Card>
-                <Text style={styles.body}>{log.notes}</Text>
+                <RichText text={log.notes} style={styles.body} />
               </Card>
             </View>
           ) : null}

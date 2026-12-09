@@ -11,7 +11,8 @@
     "ok": "OK",
     "retry": "Erneut versuchen",
     "save": "Speichern",
-    "search": "Suchen…"
+    "search": "Suchen…",
+    "markdownHint": "Markdown: **fett**, *kursiv*, ~~durchgestrichen~~, Listen, `Code`"
   },
   "tabs": {
     "today": "Heute",
