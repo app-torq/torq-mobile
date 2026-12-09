@@ -11,7 +11,10 @@ import { Button, Card, colors, spacing, typography } from '@/theme';
 import { uploadAttachment } from './uploadAttachment';
 
 export interface PhotoPickerSectionProps {
-  endpoint: `/service-logs/${number}/attachments` | `/repairs/${number}/attachments`;
+  endpoint:
+    | `/service-logs/${number}/attachments`
+    | `/repairs/${number}/attachments`
+    | `/tyre-sets/${number}/attachments`;
   onUploaded: () => void;
 }
 

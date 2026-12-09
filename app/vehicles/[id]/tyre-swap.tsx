@@ -11,12 +11,14 @@ import {
 } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
-import { useAuth } from '@/auth';
-import { useTyreSets, useVehicle } from '@/features/read/hooks';
+import { canSeeArea, useAuth } from '@/auth';
+import { useServiceCategories, useServiceLogs, useTyreSets, useVehicle } from '@/features/read/hooks';
+import { categoryName } from '@/features/read/labels';
+import { formatServiceLogOptionLabel } from '@/features/tyres/helpers';
 import { todayIsoDate, useCreateTyreSwap } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { distanceField, readDistance } from '@/lib/format';
-import { prefsFromUser, vehicleDistanceUnit } from '@/lib/useFormatter';
+import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
   Button,
   Card,
@@ -33,13 +35,19 @@ const NONE_VALUE = 0;
 export default function NewTyreSwapScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
+  const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const vehicleId = Number(params.id);
 
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+  const canLinkServiceLog = apiVersion >= 31 && canSeeArea(user, 'service_logs.view');
+
   const vehicleQuery = useVehicle(vehicleId);
   const setsQuery = useTyreSets(vehicleId);
+  const serviceLogsQuery = useServiceLogs(canLinkServiceLog ? vehicleId : undefined);
+  const categoriesQuery = useServiceCategories();
   const createSwap = useCreateTyreSwap(vehicleId);
 
   const prefs = prefsFromUser(user);
@@ -56,6 +64,7 @@ export default function NewTyreSwapScreen() {
 
   const [mountedSetId, setMountedSetId] = useState<number>(NONE_VALUE);
   const [unmountedSetId, setUnmountedSetId] = useState<number | null>(null);
+  const [serviceLogId, setServiceLogId] = useState<number>(NONE_VALUE);
   const [swappedOn, setSwappedOn] = useState(todayIsoDate());
   const [odometerText, setOdometerText] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
@@ -80,6 +89,18 @@ export default function NewTyreSwapScreen() {
     ],
     [sets, t],
   );
+
+  const serviceLogOptions = useMemo(() => {
+    const items = serviceLogsQuery.data?.items ?? [];
+    const resolveCat = (categoryId: number) => categoryName(categoryId, categoriesQuery.data, t);
+    return [
+      { value: NONE_VALUE, label: t('tyres.swaps.noneOption') },
+      ...items.map((log) => ({
+        value: log.id,
+        label: formatServiceLogOptionLabel(log, fmt, unit, resolveCat),
+      })),
+    ];
+  }, [serviceLogsQuery.data?.items, categoriesQuery.data, fmt, unit, t]);
 
   if ((vehicleQuery.isPending && !v) || (setsQuery.isPending && !setsQuery.data)) {
     return (
@@ -116,6 +137,9 @@ export default function NewTyreSwapScreen() {
         unmounted_set_id: unmounted,
         swapped_on: swappedOn.trim() || todayIsoDate(),
         odometer_km: odometerKm,
+        ...(canLinkServiceLog
+          ? { service_log_id: serviceLogId === NONE_VALUE ? null : serviceLogId }
+          : {}),
         notes: notes.trim(),
       });
       router.back();
@@ -180,6 +204,18 @@ export default function NewTyreSwapScreen() {
               onChangeText={setOdometerText}
               keyboardType="number-pad"
               editable={!isOffline && !createSwap.isPending}
+            />
+          ) : null}
+
+          {canLinkServiceLog && serviceLogOptions.length > 1 ? (
+            <SelectModal
+              label={t('tyres.swaps.serviceLog')}
+              placeholder={t('tyres.swaps.noneOption')}
+              value={serviceLogId}
+              options={serviceLogOptions}
+              disabled={isOffline || createSwap.isPending}
+              onSelect={setServiceLogId}
+              testID="tyre-swap-service-log-select"
             />
           ) : null}
 

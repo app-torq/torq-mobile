@@ -7,7 +7,10 @@ export interface UploadAttachmentParams {
   serverUrl: string;
   token: string;
   userAgent: string;
-  endpoint: `/service-logs/${number}/attachments` | `/repairs/${number}/attachments`;
+  endpoint:
+    | `/service-logs/${number}/attachments`
+    | `/repairs/${number}/attachments`
+    | `/tyre-sets/${number}/attachments`;
   uri: string;
   fileName: string;
   mimeType: string;

@@ -2,11 +2,12 @@ import type { TFunction } from 'i18next';
 
 import type { components } from '@/api/schema';
 import { inputToMetric, type Formatter, type NumberFormat } from '@/lib/format';
-import { LENGTH, type LengthUnit } from '@/lib/units';
+import { LENGTH, type DistanceUnit, type LengthUnit } from '@/lib/units';
 
 export type TyreSet = components['schemas']['TyreSet'];
 export type TyreSwap = components['schemas']['TyreSwap'];
 export type TyreTreadMeasurement = components['schemas']['TyreTreadMeasurement'];
+export type ServiceLog = components['schemas']['ServiceLog'];
 
 const KNOWN_SEASONS = new Set(['summer', 'winter', 'all_season', 'other']);
 
@@ -90,4 +91,60 @@ export function parseTreadInputMm(
   const rounded = Math.round(mm * 10) / 10;
   if (rounded < 0 || rounded > 50) return undefined;
   return rounded;
+}
+
+export interface TyreSetCostSummary {
+  tyresCost: number | null;
+  wheelsCost: number | null;
+  totalCost: number | null;
+  hasCosts: boolean;
+}
+
+/**
+ * Summarizes tyres and wheels costs for a tyre set, handling both API level 31+
+ * (`wheels_cost_cents`, `total_cents`) and older servers where only
+ * `purchase_cost_cents` is present.
+ */
+export function tyreSetCostSummary(
+  set: Pick<TyreSet, 'purchase_cost_cents' | 'wheels_cost_cents' | 'total_cents'>,
+): TyreSetCostSummary {
+  const tyresCost = set.purchase_cost_cents ?? null;
+  const wheelsCost = set.wheels_cost_cents ?? null;
+  const apiTotal = typeof set.total_cents === 'number' ? set.total_cents : null;
+
+  const hasCosts =
+    tyresCost !== null || wheelsCost !== null || (apiTotal !== null && apiTotal > 0);
+
+  let totalCost: number | null = null;
+  if (tyresCost !== null && wheelsCost !== null) {
+    totalCost = apiTotal ?? tyresCost + wheelsCost;
+  } else if (tyresCost === null && wheelsCost === null && apiTotal !== null && apiTotal > 0) {
+    totalCost = apiTotal;
+  }
+
+  return { tyresCost, wheelsCost, totalCost, hasCosts };
+}
+
+/**
+ * Builds a concise label for a service entry in the tyre swap picker:
+ * date, optional odometer reading, and item category names.
+ */
+export function formatServiceLogOptionLabel(
+  log: Pick<ServiceLog, 'service_date' | 'odometer_km' | 'items'>,
+  fmt: Formatter,
+  unit: DistanceUnit,
+  resolveCategoryName: (categoryId: number) => string,
+): string {
+  const parts: string[] = [fmt.date(log.service_date)];
+  if (log.odometer_km !== null) {
+    parts.push(fmt.distance(log.odometer_km, unit));
+  }
+  const categories = log.items
+    .map((item) => resolveCategoryName(item.category_id))
+    .filter((name) => name.length > 0);
+  if (categories.length > 0) {
+    const unique = Array.from(new Set(categories));
+    parts.push(unique.join(', '));
+  }
+  return parts.join(' · ');
 }

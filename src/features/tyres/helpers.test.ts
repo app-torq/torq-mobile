@@ -3,11 +3,13 @@ import type { TFunction } from 'i18next';
 import { createFormatter, defaultPrefs } from '@/lib/format';
 
 import {
+  formatServiceLogOptionLabel,
   formatTreadPositions,
   groupTyreSets,
   parseTreadInputMm,
   treadTone,
   tyreSeasonLabel,
+  tyreSetCostSummary,
   type TyreSet,
   type TyreTreadMeasurement,
 } from './helpers';
@@ -103,5 +105,62 @@ describe('tyres helpers', () => {
     };
     expect(formatTreadPositions(carMeasurement, fmt, t)).toContain('tyres.tread.positions.fl 6.5 mm');
     expect(formatTreadPositions(carMeasurement, fmt, t)).toContain('tyres.tread.positions.rr 7 mm');
+  });
+
+  it('summarizes tyres, wheels, and total costs across API versions', () => {
+    expect(
+      tyreSetCostSummary({
+        purchase_cost_cents: null,
+        wheels_cost_cents: null,
+        total_cents: 0,
+      }),
+    ).toEqual({ tyresCost: null, wheelsCost: null, totalCost: null, hasCosts: false });
+
+    expect(
+      tyreSetCostSummary({
+        purchase_cost_cents: 60000,
+        wheels_cost_cents: null,
+        total_cents: 60000,
+      }),
+    ).toEqual({ tyresCost: 60000, wheelsCost: null, totalCost: null, hasCosts: true });
+
+    expect(
+      tyreSetCostSummary({
+        purchase_cost_cents: 60000,
+        wheels_cost_cents: 85000,
+        total_cents: 145000,
+      }),
+    ).toEqual({ tyresCost: 60000, wheelsCost: 85000, totalCost: 145000, hasCosts: true });
+
+    // Legacy server (API < 31) where wheels_cost_cents and total_cents are absent
+    expect(
+      tyreSetCostSummary({
+        purchase_cost_cents: 45000,
+        wheels_cost_cents: undefined,
+        total_cents: undefined,
+      }),
+    ).toEqual({ tyresCost: 45000, wheelsCost: null, totalCost: null, hasCosts: true });
+  });
+
+  it('formats service log option labels for the swap picker', () => {
+    const fmt = createFormatter(defaultPrefs, (u) => u);
+    const names: Record<number, string> = { 1: 'Tyres', 2: 'Brake Fluid' };
+    const label = formatServiceLogOptionLabel(
+      {
+        service_date: '2026-10-15',
+        odometer_km: 45200,
+        items: [
+          { category_id: 1 } as never,
+          { category_id: 1 } as never,
+          { category_id: 2 } as never,
+        ],
+      },
+      fmt,
+      'km',
+      (id) => names[id] ?? '',
+    );
+    expect(label).toContain('2026-10-15');
+    expect(label).toContain('45,200 km');
+    expect(label).toContain('Tyres, Brake Fluid');
   });
 });
