@@ -179,6 +179,14 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="search"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="scan-qr"
                   options={{
                     headerShown: true,

@@ -26,4 +26,6 @@ export const queryKeys = {
     vehicleId ? (['accessories', vehicleId] as const) : (['accessories'] as const),
   accessory: (id: string) => ['accessories', 'detail', id] as const,
   catalogMeta: ['catalog', 'meta'] as const,
+  search: (q: string, kinds?: string, vehicleId?: string) =>
+    ['search', q, kinds ?? '', vehicleId ?? ''] as const,
 };

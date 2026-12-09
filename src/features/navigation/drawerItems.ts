@@ -12,6 +12,7 @@ export type DrawerNavKey =
   | 'vehicles'
   | 'repairs'
   | 'accessories'
+  | 'search'
   | 'scanQr'
   | 'settings';
 
@@ -24,7 +25,7 @@ export type DrawerTabRoute =
   | '/(tabs)/accessories'
   | '/(tabs)/settings';
 
-export type DrawerPushRoute = '/scan-qr' | '/service-logs/new' | '/repairs/new';
+export type DrawerPushRoute = '/search' | '/scan-qr' | '/service-logs/new' | '/repairs/new';
 
 export type DrawerRoute = DrawerTabRoute | DrawerPushRoute;
 
@@ -96,6 +97,17 @@ export function getDrawerNavItems({
       activeIcon: 'extension-puzzle',
       route: '/(tabs)/accessories',
       kind: 'tab',
+    });
+  }
+
+  if (apiVersion >= 24) {
+    items.push({
+      key: 'search',
+      labelKey: 'drawer.search',
+      icon: 'search-outline',
+      activeIcon: 'search',
+      route: '/search',
+      kind: 'push',
     });
   }
 

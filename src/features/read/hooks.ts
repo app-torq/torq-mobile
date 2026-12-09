@@ -415,3 +415,38 @@ export function useAccessory(id: number) {
     },
   });
 }
+
+export function useGarageSearch(
+  query: string,
+  kinds?: string,
+  vehicleId?: number,
+  enabled = true,
+) {
+  const { client, status, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+  const trimmed = query.trim();
+
+  return useQuery({
+    queryKey: queryKeys.search(trimmed, kinds, vehicleId ? String(vehicleId) : undefined),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      apiVersion >= 24 &&
+      trimmed.length >= 2 &&
+      trimmed.length <= 200 &&
+      enabled,
+    queryFn: () =>
+      track(
+        client!.GET('/search', {
+          params: {
+            query: {
+              q: trimmed,
+              ...(kinds ? { kinds } : {}),
+              ...(vehicleId ? { vehicle_id: vehicleId } : {}),
+            },
+          },
+        }),
+      ),
+  });
+}

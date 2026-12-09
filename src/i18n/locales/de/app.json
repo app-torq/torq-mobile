@@ -26,9 +26,30 @@
     "close": "Menü schließen",
     "navigationSection": "Navigation",
     "quickActionsSection": "Schnellaktionen",
+    "search": "Suchen",
     "scanQr": "QR-Scanner",
     "logService": "Service erfassen",
     "newRepair": "Neue Reparatur"
+  },
+  "search": {
+    "title": "Suchen",
+    "placeholder": "Teilenummern, Fehlercodes, Services suchen…",
+    "clear": "Suche leeren",
+    "filterAll": "Alle",
+    "promptTitle": "Garage durchsuchen",
+    "promptSubtitle": "Gib mindestens 2 Zeichen ein, um Fahrzeuge, Services, Reparaturen, Zubehör und Datenblätter zu durchsuchen.",
+    "emptyTitle": "Keine Treffer",
+    "emptySubtitle": "Versuche ein anderes Stichwort, eine Teilenummer oder einen Fehlercode.",
+    "offlineTitle": "Suche offline nicht verfügbar",
+    "offlineSubtitle": "Verbinde dich mit deinem torq-Server, um die Garage zu durchsuchen.",
+    "truncated": "Top-Treffer werden angezeigt — grenze die Suche für weitere Ergebnisse ein.",
+    "kinds": {
+      "vehicle": "Fahrzeug",
+      "service": "Service",
+      "project": "Reparatur",
+      "accessory": "Zubehör",
+      "spec": "Datenblatt"
+    }
   },
   "offline": {
     "banner": "Offline — Daten von {{time}}",
