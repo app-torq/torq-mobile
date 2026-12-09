@@ -1,6 +1,6 @@
 - API-Vertrag auf torq v1.32.0 (API-Level 31) aktualisiert
-- Reifen & Räder: Anhänge anzeigen/hochladen, getrennte Reifen- und Felgenkosten, Wechsel mit Serviceeintrag verknüpfen
-- Optionales Markdown-Rendering in Notizen und Beschreibungen (wenn serverseitig aktiviert)
-- Wartungsplan auf einen Blick bei Erinnerungen (Intervalle, Teile, zuletzt erledigt, Restlaufzeit)
+- Reifen & Räder: Anhänge, getrennte Reifen-/Felgenkosten, Wechsel mit Serviceeintrag verknüpfen
+- Optionales Markdown in Notizen und Beschreibungen (wenn serverseitig aktiv)
+- Wartungsplan auf einen Blick bei Erinnerungen (Intervalle, Teile, zuletzt erledigt, Rest)
 - Globale Suche über Fahrzeuge, Services, Reparaturen, Zubehör und Datenblätter
-- Arbeitsprotokoll-Einträge bei Reparaturen hinzufügen, bearbeiten, löschen und Fotos verknüpfen
+- Arbeitsprotokoll-Einträge bei Reparaturen anlegen, bearbeiten, löschen und Fotos verknüpfen
