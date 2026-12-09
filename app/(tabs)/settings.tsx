@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
-import { useAuth } from '@/auth';
+import { canUsePasskeys, useAuth } from '@/auth';
 import { useReminders, useVehicles } from '@/features/read/hooks';
 import {
   canChangePassword,
@@ -52,6 +52,7 @@ export default function SettingsTabScreen() {
   const isDemo = Boolean(instance?.demo_mode ?? serverInfo?.demo_mode);
   const prefsDisabled = isDemo || isOffline || updatePreferences.isPending;
   const showChangePassword = canChangePassword(user, isDemo);
+  const showPasskeys = !isDemo && canUsePasskeys({ apiVersion: apiLevel, serverUrl });
 
   const userPrefs = prefsFromUser(user);
   const activeUnitPreset = presetOf({
@@ -154,6 +155,14 @@ export default function SettingsTabScreen() {
               subtitle={t('settings.changePasswordSubtitle')}
               onPress={() => router.push('/change-password')}
               testID="settings-change-password-row"
+            />
+          ) : null}
+          {showPasskeys ? (
+            <ListRow
+              title={t('settings.passkeys')}
+              subtitle={t('settings.passkeysSubtitle')}
+              onPress={() => router.push('/passkeys')}
+              testID="settings-passkeys-row"
             />
           ) : null}
         </Card>

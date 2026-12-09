@@ -13,8 +13,20 @@ import { getAppUserAgent, getDeviceName } from '@/api/deviceInfo';
 import { isApiError } from '@/api/errors';
 import type { components } from '@/api/schema';
 
-import { probeServer, type ServerInfo } from './instanceProbe';
+import { getPasskey } from '../../modules/torq-passkeys/src';
+import { type ProbeFailureReason, probeServer, type ServerInfo } from './instanceProbe';
+import { QR_PAIRING_MIN_API_VERSION } from './passkeySupport';
 import { clearToken, loadStoredSession, saveServerUrl, saveToken } from './storage';
+
+export class DeviceLinkServerError extends Error {
+  readonly reason: ProbeFailureReason | 'pairing_unsupported';
+
+  constructor(reason: ProbeFailureReason | 'pairing_unsupported') {
+    super(reason);
+    this.name = 'DeviceLinkServerError';
+    this.reason = reason;
+  }
+}
 
 export type User = components['schemas']['User'];
 export type InstanceInfo = components['schemas']['InstanceInfo'];
@@ -44,11 +56,17 @@ export interface AuthContextValue {
   connectServer: (serverUrl: string, info: ServerInfo) => Promise<void>;
   changeServer: () => Promise<void>;
   signIn: (credentials: { username: string; password: string }) => Promise<SignInResult>;
+  signInWithPasskey: () => Promise<'authenticated' | 'mfa_setup_required'>;
+  signInWithDeviceLink: (params: {
+    serverUrl: string;
+    code: string;
+  }) => Promise<'authenticated' | 'mfa_setup_required'>;
   completeMfa: (params: {
     challenge: string;
     code?: string;
     recoveryCode?: string;
   }) => Promise<'authenticated' | 'mfa_setup_required'>;
+  completeMfaWithPasskey: (challenge: string) => Promise<'authenticated' | 'mfa_setup_required'>;
   completeSetup: (params: {
     username: string;
     password: string;
@@ -249,6 +267,65 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
     [client, applyAuthSuccess],
   );
 
+  const signInWithPasskey = useCallback(async (): Promise<'authenticated' | 'mfa_setup_required'> => {
+    if (!client) {
+      throw new Error('Server not configured');
+    }
+
+    const start = await unwrapApiCall(client.POST('/auth/passkey/options'));
+    const credential = await getPasskey(start.options);
+    const me = await unwrapApiCall(
+      client.POST('/auth/passkey', {
+        body: {
+          session: start.session,
+          credential,
+          token: true,
+          device_name: getDeviceName(),
+        },
+      }),
+    );
+    return applyAuthSuccess(me);
+  }, [client, applyAuthSuccess]);
+
+  const signInWithDeviceLink = useCallback(
+    async (params: {
+      serverUrl: string;
+      code: string;
+    }): Promise<'authenticated' | 'mfa_setup_required'> => {
+      const probe = await probeServer(params.serverUrl, {
+        userAgent,
+        fetch: fetchImpl,
+      });
+      if (!probe.ok) {
+        throw new DeviceLinkServerError(probe.reason);
+      }
+      if (probe.info.api_version < QR_PAIRING_MIN_API_VERSION) {
+        throw new DeviceLinkServerError('pairing_unsupported');
+      }
+
+      const pairClient = createTorqClient({
+        baseUrl: probe.serverUrl,
+        getToken: () => null,
+        userAgent,
+        fetch: fetchImpl,
+      });
+      const me = await unwrapApiCall(
+        pairClient.POST('/auth/device-link/claim', {
+          body: {
+            code: params.code,
+            device_name: getDeviceName(),
+          },
+        }),
+      );
+
+      await saveServerUrl(probe.serverUrl);
+      setServerUrl(probe.serverUrl);
+      setServerInfo(probe.info);
+      return applyAuthSuccess(me);
+    },
+    [userAgent, fetchImpl, applyAuthSuccess],
+  );
+
   const completeMfa = useCallback(
     async (params: {
       challenge: string;
@@ -264,6 +341,31 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
         : { challenge: params.challenge, code: params.code ?? '' };
 
       const me = await unwrapApiCall(client.POST('/auth/mfa', { body }));
+      return applyAuthSuccess(me);
+    },
+    [client, applyAuthSuccess],
+  );
+
+  const completeMfaWithPasskey = useCallback(
+    async (challenge: string): Promise<'authenticated' | 'mfa_setup_required'> => {
+      if (!client) {
+        throw new Error('Server not configured');
+      }
+
+      const start = await unwrapApiCall(
+        client.POST('/auth/mfa/passkey-options', {
+          body: { challenge },
+        }),
+      );
+      const credential = await getPasskey(start.options);
+      const me = await unwrapApiCall(
+        client.POST('/auth/mfa', {
+          body: {
+            challenge,
+            passkey: credential,
+          },
+        }),
+      );
       return applyAuthSuccess(me);
     },
     [client, applyAuthSuccess],
@@ -343,7 +445,10 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
       connectServer,
       changeServer,
       signIn,
+      signInWithPasskey,
+      signInWithDeviceLink,
       completeMfa,
+      completeMfaWithPasskey,
       completeSetup,
       refreshSession,
       signOut,
@@ -362,7 +467,10 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
       connectServer,
       changeServer,
       signIn,
+      signInWithPasskey,
+      signInWithDeviceLink,
       completeMfa,
+      completeMfaWithPasskey,
       completeSetup,
       refreshSession,
       signOut,

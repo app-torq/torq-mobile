@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,6 +8,7 @@ import { Button, Card, colors, Field, spacing, typography } from '@/theme';
 
 export default function ServerScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { serverUrl, userAgent, connectServer } = useAuth();
 
   const [input, setInput] = useState(serverUrl ?? '');
@@ -69,6 +70,18 @@ export default function ServerScreen() {
             onPress={() => void handleConnect(input)}
             loading={busy}
             testID="server-connect-button"
+          />
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.demoTitle}>{t('onboarding.server.pairQrTitle')}</Text>
+          <Text style={styles.demoSubtitle}>{t('onboarding.server.pairQrSubtitle')}</Text>
+          <Button
+            label={t('onboarding.server.pairQrButton')}
+            variant="secondary"
+            disabled={busy}
+            onPress={() => router.push('/(onboarding)/pair-qr')}
+            testID="server-pair-qr-button"
           />
         </Card>
 

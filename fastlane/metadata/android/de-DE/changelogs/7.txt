@@ -1,0 +1,3 @@
+- Anmeldung mit Passkey, Passkey-Bestätigung als zweiter Faktor und Passkey-Verwaltung in den Einstellungen ab Android 14 und iOS (erfordert torq ab v1.31.0)
+- Anmeldung per QR-Code aus den torq-Web-Einstellungen (Geräte) auf allen Android-Versionen und iOS (erfordert torq ab v1.31.0)
+- API-Vertrag auf torq v1.31.0 (API-Level 30) aktualisiert

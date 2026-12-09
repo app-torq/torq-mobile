@@ -46,6 +46,9 @@
       "urlHint": "HTTPS is required for public servers. Local network HTTP (e.g. 192.168.x.x or .local) is allowed.",
       "connect": "Connect",
       "connecting": "Checking server…",
+      "pairQrTitle": "Already signed in on the web?",
+      "pairQrSubtitle": "Open Settings → Devices in torq on your computer and scan the pairing QR code.",
+      "pairQrButton": "Scan login QR code",
       "demoTitle": "Just looking around?",
       "demoSubtitle": "Try the public demo server at demo.torq-app.tech.",
       "tryDemo": "Try demo server",
@@ -71,6 +74,10 @@
       "passwordPlaceholder": "Enter password",
       "submit": "Sign in",
       "submitting": "Signing in…",
+      "passkeySubmit": "Sign in with passkey",
+      "passkeyNoCredential": "No passkey found on this device for this server.",
+      "passkeyFailed": "Could not complete passkey sign-in. Please try again or use your password.",
+      "pairQrSubmit": "Sign in with QR code",
       "throttled": "Too many attempts. Please wait {{seconds}} seconds and try again.",
       "mfaTitle": "Two-factor authentication",
       "mfaSubtitle": "Enter the 6-digit code from your authenticator app.",
@@ -79,6 +86,7 @@
       "mfaCodePlaceholder": "123456",
       "mfaRecoveryLabel": "Recovery code",
       "mfaRecoveryPlaceholder": "XXXX-XXXX",
+      "usePasskey": "Verify with passkey",
       "useRecoveryCode": "Use a recovery code instead",
       "useTotpCode": "Use authenticator app instead",
       "verify": "Verify",
@@ -109,6 +117,12 @@
       "checking": "Checking…",
       "stillRequired": "Two-factor authentication is not enabled yet. Complete setup in the web app and try again.",
       "signOut": "Sign out"
+    },
+    "pairQr": {
+      "title": "Scan login QR code",
+      "permissionBody": "Camera access is needed to scan the pairing QR code shown in your torq web settings.",
+      "invalidCode": "This QR code is not a torq login pairing code.",
+      "serverTooOld": "This torq server does not support QR code sign-in yet. Please update it to v1.31.0 or newer."
     }
   },
   "settings": {
@@ -118,6 +132,8 @@
     "role": "Role",
     "changePassword": "Change password",
     "changePasswordSubtitle": "Update your local account password",
+    "passkeys": "Passkeys",
+    "passkeysSubtitle": "Sign in without a password on this device",
     "serverAddress": "Address",
     "serverVersion": "Server version",
     "apiLevel": "API level",
@@ -144,6 +160,31 @@
     "aboutSection": "About",
     "aboutAndLicenses": "About & licenses",
     "aboutSubtitle": "App version, open-source licenses & catalog attributions"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "unavailable": "Passkeys require Android 14 or newer, an HTTPS server, and torq v1.31.0 or newer.",
+    "serverUnavailable": "Passkeys are not enabled on this server (TORQ_BASE_URL must be configured).",
+    "addTitle": "Add a passkey",
+    "addSubtitle": "Save a passkey on this device so you can sign in without typing your password.",
+    "nameLabel": "Passkey name",
+    "namePlaceholder": "e.g. Pixel 8",
+    "addButton": "Add passkey",
+    "adding": "Adding passkey…",
+    "registeredSection": "Registered passkeys",
+    "empty": "No passkeys registered yet.",
+    "addedOn": "Added {{date}}",
+    "lastUsed": "Last used {{date}}",
+    "neverUsed": "Never used",
+    "remove": "Remove",
+    "removeConfirmTitle": "Remove passkey?",
+    "removeConfirmBody": "Remove \"{{name}}\"? You will no longer be able to sign in with it.",
+    "recoveryCodesTitle": "Save your recovery codes",
+    "recoveryCodesHint": "Two-factor authentication is now enabled. Store these single-use recovery codes somewhere safe — they will not be shown again.",
+    "recoveryCodesDone": "I've saved them",
+    "errors": {
+      "failed": "Could not register passkey on this device. Please try again."
+    }
   },
   "passwordChange": {
     "title": "Change password",

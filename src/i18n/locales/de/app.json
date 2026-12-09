@@ -46,6 +46,9 @@
       "urlHint": "Für öffentliche Server ist HTTPS erforderlich. HTTP im lokalen Netzwerk (z. B. 192.168.x.x oder .local) ist erlaubt.",
       "connect": "Verbinden",
       "connecting": "Server wird geprüft…",
+      "pairQrTitle": "Im Browser bereits angemeldet?",
+      "pairQrSubtitle": "Öffne in torq am Computer Einstellungen → Geräte und scanne den Kopplungs-QR-Code.",
+      "pairQrButton": "Anmelde-QR-Code scannen",
       "demoTitle": "Nur mal umschauen?",
       "demoSubtitle": "Teste den öffentlichen Demo-Server unter demo.torq-app.tech.",
       "tryDemo": "Demo-Server testen",
@@ -71,6 +74,10 @@
       "passwordPlaceholder": "Passwort eingeben",
       "submit": "Anmelden",
       "submitting": "Anmeldung läuft…",
+      "passkeySubmit": "Mit Passkey anmelden",
+      "passkeyNoCredential": "Auf diesem Gerät wurde kein Passkey für diesen Server gefunden.",
+      "passkeyFailed": "Anmeldung mit Passkey fehlgeschlagen. Bitte versuche es erneut oder nutze dein Passwort.",
+      "pairQrSubmit": "Mit QR-Code anmelden",
       "throttled": "Zu viele Versuche. Bitte warte {{seconds}} Sekunden und versuche es erneut.",
       "mfaTitle": "Zwei-Faktor-Authentifizierung",
       "mfaSubtitle": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
@@ -79,6 +86,7 @@
       "mfaCodePlaceholder": "123456",
       "mfaRecoveryLabel": "Wiederherstellungscode",
       "mfaRecoveryPlaceholder": "XXXX-XXXX",
+      "usePasskey": "Mit Passkey bestätigen",
       "useRecoveryCode": "Stattdessen Wiederherstellungscode verwenden",
       "useTotpCode": "Stattdessen Authenticator-App verwenden",
       "verify": "Bestätigen",
@@ -109,6 +117,12 @@
       "checking": "Wird geprüft…",
       "stillRequired": "Zwei-Faktor-Authentifizierung ist noch nicht aktiv. Schließe die Einrichtung in der Web-App ab und versuche es erneut.",
       "signOut": "Abmelden"
+    },
+    "pairQr": {
+      "title": "Anmelde-QR-Code scannen",
+      "permissionBody": "Kamerazugriff wird benötigt, um den Kopplungs-QR-Code aus deinen torq-Web-Einstellungen zu scannen.",
+      "invalidCode": "Dieser QR-Code ist kein torq-Anmelde-Code.",
+      "serverTooOld": "Dieser torq-Server unterstützt die QR-Code-Anmeldung noch nicht. Bitte aktualisiere ihn auf v1.31.0 oder neuer."
     }
   },
   "settings": {
@@ -118,6 +132,8 @@
     "role": "Rolle",
     "changePassword": "Passwort ändern",
     "changePasswordSubtitle": "Lokales Kontopasswort aktualisieren",
+    "passkeys": "Passkeys",
+    "passkeysSubtitle": "Ohne Passwort auf diesem Gerät anmelden",
     "serverAddress": "Adresse",
     "serverVersion": "Serverversion",
     "apiLevel": "API-Level",
@@ -144,6 +160,31 @@
     "aboutSection": "Über",
     "aboutAndLicenses": "Über & Lizenzen",
     "aboutSubtitle": "App-Version, Open-Source-Lizenzen & Katalognachweise"
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "unavailable": "Passkeys erfordern Android 14 oder neuer, einen HTTPS-Server und torq v1.31.0 oder neuer.",
+    "serverUnavailable": "Passkeys sind auf diesem Server nicht aktiviert (TORQ_BASE_URL muss gesetzt sein).",
+    "addTitle": "Passkey hinzufügen",
+    "addSubtitle": "Speichere einen Passkey auf diesem Gerät, um dich ohne Passwort anzumelden.",
+    "nameLabel": "Name des Passkeys",
+    "namePlaceholder": "z. B. Pixel 8",
+    "addButton": "Passkey hinzufügen",
+    "adding": "Passkey wird hinzugefügt…",
+    "registeredSection": "Registrierte Passkeys",
+    "empty": "Noch keine Passkeys registriert.",
+    "addedOn": "Hinzugefügt am {{date}}",
+    "lastUsed": "Zuletzt verwendet am {{date}}",
+    "neverUsed": "Noch nicht verwendet",
+    "remove": "Entfernen",
+    "removeConfirmTitle": "Passkey entfernen?",
+    "removeConfirmBody": "„{{name}}“ entfernen? Du kannst dich damit nicht mehr anmelden.",
+    "recoveryCodesTitle": "Wiederherstellungscodes sichern",
+    "recoveryCodesHint": "Zwei-Faktor-Authentifizierung ist jetzt aktiv. Bewahre diese Einmal-Codes sicher auf — sie werden nicht erneut angezeigt.",
+    "recoveryCodesDone": "Ich habe sie gesichert",
+    "errors": {
+      "failed": "Passkey konnte auf diesem Gerät nicht registriert werden. Bitte versuche es erneut."
+    }
   },
   "passwordChange": {
     "title": "Passwort ändern",
