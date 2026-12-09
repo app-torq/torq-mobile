@@ -7,6 +7,7 @@ export const queryKeys = {
   vehicleSpecs: (id: string) => ['vehicles', id, 'specs'] as const,
   serviceItemDefaults: (vehicleId: string) =>
     ['vehicles', vehicleId, 'service-item-defaults'] as const,
+  servicePlan: (vehicleId: string) => ['vehicles', vehicleId, 'service-plan'] as const,
   serviceLogs: (vehicleId?: string) =>
     vehicleId ? (['service-logs', vehicleId] as const) : (['service-logs'] as const),
   serviceLog: (id: string) => ['service-logs', 'detail', id] as const,
