@@ -36,7 +36,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     const secondSegment = segs[1];
 
     if (status === 'unconfigured') {
-      if (topSegment !== '(onboarding)' || secondSegment !== 'server') {
+      if (
+        topSegment !== '(onboarding)' ||
+        (secondSegment !== 'server' && secondSegment !== 'pair-qr')
+      ) {
         router.replace('/(onboarding)/server');
       }
       return;
@@ -44,7 +47,10 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
     if (status === 'signed_out') {
       const target = serverInfo?.setup_required ? 'setup' : 'sign-in';
-      if (topSegment !== '(onboarding)' || secondSegment !== target) {
+      if (
+        topSegment !== '(onboarding)' ||
+        (secondSegment !== target && secondSegment !== 'pair-qr')
+      ) {
         router.replace(
           target === 'setup' ? '/(onboarding)/setup' : '/(onboarding)/sign-in',
         );
@@ -225,6 +231,14 @@ export default function RootLayout() {
                 />
                 <Stack.Screen
                   name="change-password"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="passkeys"
                   options={{
                     headerShown: true,
                     headerStyle: { backgroundColor: colors.bg },

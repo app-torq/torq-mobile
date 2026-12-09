@@ -350,6 +350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/device-link/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the app in with a pairing code
+         * @description API level 30. Claims a code from POST /me/device-link (usually scanned as the torq://pair QR code) and signs in as its user, like POST /auth/login with token true: the response always carries a bearer token. Codes are valid 2 minutes and once. No second factor is asked: the session that created the code passed it, and the new session keeps its sign-in method (sign_in_method oidc after a single sign-on session). Failures count against the same per-IP throttle as password sign-in.
+         */
+        post: operations["claimDeviceLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/oidc/start": {
         parameters: {
             query?: never;
@@ -631,6 +651,26 @@ export interface paths {
         post?: never;
         /** Sign out all your other sessions */
         delete: operations["revokeOtherSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/device-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a code that pairs the mobile app
+         * @description API level 30. Returns a single-use code valid for 2 minutes and the torq://pair URL to show as a QR code; the app claims it with POST /auth/device-link/claim. Creating a code makes your previous one invalid; ending the session that created it (sign-out or revocation) does too. No request body.
+         */
+        post: operations["mintDeviceLink"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3164,6 +3204,23 @@ export interface components {
              */
             expires_at?: string | null;
         };
+        /** @description A pairing code for the mobile app (API level 30). */
+        DeviceLink: {
+            /** @description Single-use code for POST /auth/device-link/claim. */
+            code: string;
+            /** @description When the code stops working, 2 minutes after it was created. */
+            expires_at: string;
+            /** @description The server address the app should use: TORQ_BASE_URL, or else the address of this request. */
+            server: string;
+            /** @description The QR code content: torq://pair?server=<server, URL-encoded>&code=<code>. */
+            url: string;
+        };
+        /** @description Request to sign in with a pairing code (API level 30). */
+        DeviceLinkClaim: {
+            code: string;
+            /** @description Name shown in the Devices list, e.g. the phone's name. Cut to 64 characters. */
+            device_name?: string;
+        };
         DuplicateHit: {
             /** @description service, repair, or accessory. */
             kind: string;
@@ -4404,6 +4461,37 @@ export interface components {
             reminder: components["schemas"]["ServicePlanReminder"] | null;
             /** @description The parts the item uses, filled into new service entry items; null when the item has no parts. API level 25. */
             parts: components["schemas"]["ServiceItemParts"] | null;
+            /** @description The latest service entry of the vehicle with an item in this category; null when the work was never logged. API level 30. */
+            last_done: components["schemas"]["ServicePlanLastDone"] | null;
+            /** @description When the item is due next, counted from last_done with the item's intervals; null when last_done is null or none of the intervals can be counted from it (e.g. only a distance interval and the entry recorded no odometer). API level 30. */
+            next_due: components["schemas"]["ServicePlanNextDue"] | null;
+        };
+        /** @description API level 30. */
+        ServicePlanLastDone: {
+            service_log_id: number;
+            /** @description The entry's service date (YYYY-MM-DD). */
+            date: string;
+            /** @description The entry's odometer reading; null when the vehicle has no odometer or the entry recorded none. */
+            odometer_km: number | null;
+            /** @description The entry's reading of the vehicle's first hour meter; null when the vehicle has no hour meter or the entry has no reading for it. */
+            hours: number | null;
+        };
+        /** @description Due points are null for intervals that are not set or can't be counted from last_done. Remaining values are negative when overdue. API level 30. */
+        ServicePlanNextDue: {
+            /** @description Odometer reading the item is due at. */
+            odometer_km: number | null;
+            /** @description Date the item is due (YYYY-MM-DD). */
+            date: string | null;
+            /** @description Reading of the vehicle's first hour meter the item is due at. */
+            hours: number | null;
+            /** @description Distance left from the vehicle's current odometer. */
+            remaining_km: number | null;
+            /** @description Days left from today. */
+            remaining_days: number | null;
+            /** @description Hours left from the meter's current reading. */
+            remaining_hours: number | null;
+            /** @description upcoming, due_soon or overdue, with the leads new reminders get (1,000 km and 30 days, less for shorter intervals; a tenth of the hours interval). The list may grow. */
+            state: string;
         };
         ServicePlanReminder: {
             id: number;
@@ -5525,6 +5613,31 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    claimDeviceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceLinkClaim"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     startOIDC: {
         parameters: {
             query?: never;
@@ -5960,6 +6073,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    mintDeviceLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceLink"];
+                };
             };
             default: components["responses"]["Error"];
         };

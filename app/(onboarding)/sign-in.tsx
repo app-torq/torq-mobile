@@ -1,12 +1,14 @@
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
-import { DEMO_CREDENTIALS, useAuth } from '@/auth';
+import { canUsePasskeys, canUseQrPairing, DEMO_CREDENTIALS, useAuth } from '@/auth';
 import { translateError, translateErrorCode } from '@/i18n/translateError';
 import { Badge, Button, Card, colors, Field, spacing, typography } from '@/theme';
+
+import { PasskeyError } from '../../modules/torq-passkeys/src';
 
 interface MfaState {
   challenge: string;
@@ -16,7 +18,17 @@ interface MfaState {
 
 export default function SignInScreen() {
   const { t } = useTranslation();
-  const { serverUrl, serverInfo, sessionExpired, signIn, completeMfa, changeServer } = useAuth();
+  const router = useRouter();
+  const {
+    serverUrl,
+    serverInfo,
+    sessionExpired,
+    signIn,
+    signInWithPasskey,
+    completeMfa,
+    completeMfaWithPasskey,
+    changeServer,
+  } = useAuth();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -100,8 +112,64 @@ export default function SignInScreen() {
     }
   };
 
+  const handlePasskeySignIn = async () => {
+    setFormError(null);
+    setFieldErrors({});
+    setBusy(true);
+    try {
+      await signInWithPasskey();
+    } catch (err) {
+      if (err instanceof PasskeyError) {
+        if (err.code === 'cancelled') return;
+        setFormError(
+          err.code === 'no_credential'
+            ? t('onboarding.signIn.passkeyNoCredential')
+            : t('onboarding.signIn.passkeyFailed'),
+        );
+        return;
+      }
+      const parsed = formatAuthError(err);
+      setFormError(parsed.message);
+      setFieldErrors(parsed.fields);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCompleteMfaWithPasskey = async () => {
+    if (!mfa) return;
+    setFormError(null);
+    setFieldErrors({});
+    setBusy(true);
+    try {
+      await completeMfaWithPasskey(mfa.challenge);
+    } catch (err) {
+      if (err instanceof PasskeyError) {
+        if (err.code === 'cancelled') return;
+        setFormError(
+          err.code === 'no_credential'
+            ? t('onboarding.signIn.passkeyNoCredential')
+            : t('onboarding.signIn.passkeyFailed'),
+        );
+        return;
+      }
+      const parsed = formatAuthError(err);
+      setFormError(parsed.message);
+      setFieldErrors(parsed.fields);
+      if (isApiError(err) && err.code === 'auth.mfa_challenge_expired') {
+        setMfa(null);
+        setMfaCode('');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const canUseRecovery = mfa ? mfa.methods.includes('recovery_code') : false;
   const canUseTotp = mfa ? mfa.methods.includes('totp') : false;
+  const passkeysEnabled = canUsePasskeys({ apiVersion: serverInfo?.api_version, serverUrl });
+  const canUsePasskeyMfa = Boolean(mfa && mfa.methods.includes('passkey') && passkeysEnabled);
+  const qrPairingEnabled = canUseQrPairing(serverInfo?.api_version);
 
   return (
     <KeyboardAvoidingView
@@ -192,6 +260,16 @@ export default function SignInScreen() {
               testID="mfa-verify-button"
             />
 
+            {canUsePasskeyMfa ? (
+              <Button
+                label={t('onboarding.signIn.usePasskey')}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void handleCompleteMfaWithPasskey()}
+                testID="mfa-passkey-button"
+              />
+            ) : null}
+
             {mfa.mode === 'totp' && canUseRecovery ? (
               <Button
                 label={t('onboarding.signIn.useRecoveryCode')}
@@ -267,6 +345,26 @@ export default function SignInScreen() {
               loading={busy}
               testID="signin-submit-button"
             />
+
+            {passkeysEnabled ? (
+              <Button
+                label={t('onboarding.signIn.passkeySubmit')}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void handlePasskeySignIn()}
+                testID="signin-passkey-button"
+              />
+            ) : null}
+
+            {qrPairingEnabled ? (
+              <Button
+                label={t('onboarding.signIn.pairQrSubmit')}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => router.push('/(onboarding)/pair-qr')}
+                testID="signin-pair-qr-button"
+              />
+            ) : null}
           </Card>
         )}
 

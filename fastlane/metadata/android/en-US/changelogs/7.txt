@@ -1,0 +1,3 @@
+- Sign in with passkey, verify MFA with passkey, and manage passkeys in Settings on Android 14+ and iOS (requires torq v1.31.0+)
+- Sign in by scanning a pairing QR code from torq web Settings -> Devices on all Android versions and iOS (requires torq v1.31.0+)
+- Synced API contract to torq v1.31.0 (API level 30)
