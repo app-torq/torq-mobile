@@ -1,0 +1,6 @@
+- API-Vertrag auf torq v1.36.0 (API-Level 38) aktualisiert, besseres Upload-Fehlerhandling
+- Technische Bibliothek: Durchsuchen, PDF-Reader, Lesezeichen, Uploads & WebDAV-Import
+- Kraftstoff-Logging und Verbrauch pro Fahrzeug
+- Reifen & Räder: Einzelachs-Wechsel, Lager-UX und Reserverad
+- Wartungsbuch: getrennte Bremsbelag- & Bremsscheiben-Kategorien mit Achs-Vorgaben
+- Verlaufs-PDF: optionales Fahrzeugfoto
