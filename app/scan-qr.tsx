@@ -60,6 +60,36 @@ export default function ScanQrScreen() {
       return;
     }
 
+    if (parsed.kind === 'tool_location') {
+      triggerScanHaptic();
+      setTorchOn(false);
+      router.replace({
+        pathname: '/tools/locations/[id]',
+        params: { id: String(parsed.locationId) },
+      });
+      return;
+    }
+
+    if (parsed.kind === 'tool_unit') {
+      triggerScanHaptic();
+      setTorchOn(false);
+      router.replace({
+        pathname: '/tools/units/[id]',
+        params: { id: String(parsed.unitId) },
+      });
+      return;
+    }
+
+    if (parsed.kind === 'tool_compartment') {
+      triggerScanHaptic();
+      setTorchOn(false);
+      router.replace({
+        pathname: '/tools/compartments/[id]',
+        params: { id: String(parsed.compartmentId) },
+      });
+      return;
+    }
+
     if (parsed.kind === 'share') {
       triggerScanHaptic();
       setTorchOn(false);

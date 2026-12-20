@@ -13,6 +13,7 @@ export type DrawerNavKey =
   | 'repairs'
   | 'accessories'
   | 'library'
+  | 'tools'
   | 'search'
   | 'scanQr'
   | 'settings';
@@ -28,6 +29,7 @@ export type DrawerTabRoute =
 
 export type DrawerPushRoute =
   | '/library'
+  | '/tools'
   | '/search'
   | '/scan-qr'
   | '/service-logs/new'
@@ -117,6 +119,17 @@ export function getDrawerNavItems({
     });
   }
 
+  if (apiVersion >= 36 && canSeeArea(user, 'tools.view')) {
+    items.push({
+      key: 'tools',
+      labelKey: 'drawer.tools',
+      icon: 'hammer-outline',
+      activeIcon: 'hammer',
+      route: '/tools',
+      kind: 'push',
+    });
+  }
+
   if (apiVersion >= 24) {
     items.push({
       key: 'search',
@@ -198,6 +211,7 @@ export function getActiveDrawerKey(segments: readonly string[]): DrawerNavKey | 
     return null;
   }
   if (first === 'library') return 'library';
+  if (first === 'tools') return 'tools';
   if (first === 'scan-qr') return 'scanQr';
   return null;
 }
