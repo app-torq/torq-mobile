@@ -65,4 +65,6 @@ export const queryKeys = {
     ['tools', 'list', params?.q ?? '', params?.status ?? '', params?.stored ?? ''] as const,
   toolDetail: (id: string) => ['tools', 'detail', id] as const,
   toolCategories: ['tools', 'categories'] as const,
+  conditionReports: (vehicleId: string) => ['vehicles', vehicleId, 'condition-reports'] as const,
+  conditionReport: (id: string) => ['condition-reports', 'detail', id] as const,
 };

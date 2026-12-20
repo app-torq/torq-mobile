@@ -3,19 +3,24 @@ import type { components } from '@/api/schema';
 
 export type Attachment = components['schemas']['Attachment'];
 
+export type AttachmentEndpoint =
+  | `/service-logs/${number}/attachments`
+  | `/repairs/${number}/attachments`
+  | `/tyre-sets/${number}/attachments`
+  | `/condition-reports/${number}/areas/${string}/attachments`
+  | `/condition-findings/${number}/attachments`;
+
 export interface UploadAttachmentParams {
   serverUrl: string;
   token: string;
   userAgent: string;
-  endpoint:
-    | `/service-logs/${number}/attachments`
-    | `/repairs/${number}/attachments`
-    | `/tyre-sets/${number}/attachments`;
+  endpoint: AttachmentEndpoint;
   uri: string;
   fileName: string;
   mimeType: string;
   caption?: string;
   workLogEntryId?: number;
+  phase?: 'before' | 'after';
   fetch?: typeof globalThis.fetch;
 }
 
@@ -27,6 +32,10 @@ export async function uploadAttachment(params: UploadAttachmentParams): Promise<
   if (params.workLogEntryId != null) {
     // Server requires work_log_entry_id before the file part in multipart uploads.
     form.append('work_log_entry_id', String(params.workLogEntryId));
+  }
+  if (params.phase != null) {
+    // Server requires phase before the file part in multipart uploads.
+    form.append('phase', params.phase);
   }
   if (params.caption?.trim()) {
     form.append('caption', params.caption.trim());

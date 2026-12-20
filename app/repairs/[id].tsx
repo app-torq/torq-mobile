@@ -1,10 +1,11 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
+import { areaLabel, CONDITION_REPORTS_MIN_API_VERSION } from '@/features/condition/helpers';
 import { useRepair, useVehicle } from '@/features/read/hooks';
 import {
   partStatusLabel,
@@ -65,6 +66,7 @@ function nextPartStatus(current: string): string {
 
 export default function RepairDetailScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
@@ -79,6 +81,8 @@ export default function RepairDetailScreen() {
   const showAttachments = canSeeArea(user, 'attachments.view');
   const showNotes = canSeeArea(user, 'notes.view');
   const showTools = apiVersion >= TOOLS_MIN_API_VERSION && canSeeArea(user, 'tools.view');
+  const showCondition =
+    apiVersion >= CONDITION_REPORTS_MIN_API_VERSION && canSeeArea(user, 'condition_reports.view');
   const canWrite = hasUserPermission(user, 'repairs.write', vehicleQuery.data);
   const canAddWorkLog = apiVersion >= 23 && canWrite && showNotes;
   const canEditWorkLog = apiVersion >= 23 && canWrite;
@@ -345,6 +349,53 @@ export default function RepairDetailScreen() {
               />
             </View>
             {v ? <Text style={styles.subtitle}>{vehicleTitle(v)}</Text> : null}
+            {rep.origin?.kind === 'condition_finding' &&
+            rep.origin.report_date &&
+            rep.origin.area ? (
+              showCondition && rep.origin.condition_report_id ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/condition-reports/[id]',
+                      params: { id: String(rep.origin!.condition_report_id) },
+                    })
+                  }
+                  style={styles.originLink}
+                  testID="repair-origin-condition-link"
+                >
+                  <Badge
+                    label={t('repairs.origin.conditionFinding', {
+                      date: fmt.date(rep.origin.report_date),
+                      area: areaLabel(rep.origin.area, t),
+                    })}
+                    tone="info"
+                  />
+                </Pressable>
+              ) : (
+                <View style={styles.originBadge} testID="repair-origin-condition-badge">
+                  <Badge
+                    label={t('repairs.origin.conditionFinding', {
+                      date: fmt.date(rep.origin.report_date),
+                      area: areaLabel(rep.origin.area, t),
+                    })}
+                    tone="info"
+                  />
+                </View>
+              )
+            ) : rep.origin?.kind === 'inspection_defect' &&
+              rep.origin.inspection_date &&
+              rep.origin.inspection_type_name ? (
+              <View style={styles.originBadge} testID="repair-origin-inspection-badge">
+                <Badge
+                  label={t('repairs.origin.inspectionDefect', {
+                    type: rep.origin.inspection_type_name,
+                    date: fmt.date(rep.origin.inspection_date),
+                  })}
+                  tone="info"
+                />
+              </View>
+            ) : null}
             <View style={styles.metaRow}>
               {rep.parts_total_cents > 0 ? (
                 <Text style={styles.metaText}>
@@ -974,5 +1025,13 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: spacing.xs,
     marginTop: spacing.xs,
+  },
+  originLink: {
+    alignSelf: 'flex-start',
+    minHeight: touchTarget.min,
+    justifyContent: 'center',
+  },
+  originBadge: {
+    alignSelf: 'flex-start',
   },
 });

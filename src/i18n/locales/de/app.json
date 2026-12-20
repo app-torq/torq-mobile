@@ -331,7 +331,9 @@
       "other": "Sonstige"
     },
     "library": "Bibliothek",
-    "librarySubtitle": "Handbücher, Schaltpläne & Lesezeichen"
+    "librarySubtitle": "Handbücher, Schaltpläne & Lesezeichen",
+    "conditionReports": "Zustandsberichte",
+    "conditionReportsSubtitle": "Rundgang-Bewertungen, Messwerte & Befunde"
   },
   "accessories": {
     "title": "Zubehör",
@@ -643,6 +645,10 @@
     "workLogSection": "Arbeitsprotokoll",
     "attachmentsSection": "Anhänge",
     "partsTotal": "Teile gesamt",
+    "origin": {
+      "conditionFinding": "Aus dem Zustandsbericht vom {{date}} · {{area}}",
+      "inspectionDefect": "Aus der Prüfung {{type}} vom {{date}}"
+    },
     "timeLogged": "Arbeitszeit"
   },
   "categories": {
@@ -1194,6 +1200,111 @@
       "searchPlaceholder": "Nach Name oder Größe suchen",
       "noMatches": "Keine passenden Werkzeuge.",
       "remove": "{{name}} entfernen"
+    }
+  },
+  "condition": {
+    "title": "Zustand",
+    "reportsTitle": "Zustandsberichte",
+    "intro": "Geh einmal ums Fahrzeug: Bewerte jeden Bereich, notiere, was dir auffällt, und füge Fotos hinzu.",
+    "add": "Neuer Bericht",
+    "edit": "Bericht bearbeiten",
+    "empty": "Noch keine Zustandsberichte.",
+    "untitled": "Zustandsbericht vom {{date}}",
+    "photos": "Fotos",
+    "noPhotos": "Noch keine Fotos.",
+    "deletePhoto": "Foto löschen",
+    "deletePhotoTitle": "Foto löschen?",
+    "deletePhotoBody": "Dieses Foto wird dauerhaft gelöscht.",
+    "deleteTitle": "Zustandsbericht löschen?",
+    "deleteBody": "Der Bericht vom {{date}} wird mit Bewertungen, Befunden, Fotos und Kilometerstand gelöscht. Daraus erstellte Reparaturprojekte bleiben erhalten.",
+    "noAccess": "Du hast keine Berechtigung, Zustandsberichte zu sehen.",
+    "fields": {
+      "date": "Datum",
+      "odometer": "Kilometerstand",
+      "odometerHint": "Aktueller Stand: {{value}}",
+      "title": "Titel",
+      "titlePlaceholder": "z. B. Vor dem Winter",
+      "notes": "Notizen",
+      "areas": "Bereiche",
+      "areaNote": "Notiz",
+      "ratingOf": "Bewertung: {{area}}",
+      "noteOf": "Notiz: {{area}}"
+    },
+    "validation": {
+      "dateRequired": "Bitte ein Datum eingeben (JJJJ-MM-TT).",
+      "invalidNumber": "Bitte eine gültige Zahl eingeben.",
+      "outOfRange": "Wert muss zwischen 0 und {{max}} liegen."
+    },
+    "areas": {
+      "body_paint": "Karosserie und Lack",
+      "interior": "Innenraum",
+      "underbody_rust": "Unterboden und Rost",
+      "leaks": "Undichtigkeiten",
+      "tyres": "Reifen",
+      "brakes": "Bremsen"
+    },
+    "ratings": {
+      "good": "Gut",
+      "fair": "Mittel",
+      "poor": "Schlecht",
+      "not_checked": "Nicht geprüft"
+    },
+    "summary": {
+      "good_one": "{{count}} gut",
+      "good_other": "{{count}} gut",
+      "fair_one": "{{count}} mittel",
+      "fair_other": "{{count}} mittel",
+      "poor_one": "{{count}} schlecht",
+      "poor_other": "{{count}} schlecht",
+      "nothingChecked": "Noch nichts geprüft",
+      "openFindings_one": "{{count}} offener Befund",
+      "openFindings_other": "{{count}} offene Befunde",
+      "findingsState_one": "{{count}} Befund, {{open}} offen",
+      "findingsState_other": "{{count}} Befunde, {{open}} offen"
+    },
+    "findings": {
+      "title": "Befunde",
+      "none": "Keine Befunde.",
+      "add": "Befund hinzufügen",
+      "edit": "Befund bearbeiten",
+      "delete": "Befund löschen",
+      "description": "Befund",
+      "descriptionPlaceholder": "z. B. Rostansatz am Radlauf hinten links",
+      "descriptionRequired": "Bitte eine Befundbeschreibung eingeben.",
+      "fixed": "Behoben",
+      "open": "Offen",
+      "markFixed": "Als behoben markieren",
+      "reopen": "Nicht behoben",
+      "createRepair": "Reparaturprojekt erstellen",
+      "creatingRepair": "Wird erstellt…",
+      "photoPhase": "Neue Fotos sind",
+      "switchToBefore": "Nach Vorher verschieben",
+      "switchToAfter": "Nach Nachher verschieben",
+      "deleteTitle": "Befund löschen?",
+      "deleteBody": "Der Befund und seine Fotos werden gelöscht.",
+      "deleteBodyRepair": "Der Befund und seine Fotos werden gelöscht. Das daraus erstellte Reparaturprojekt bleibt erhalten."
+    },
+    "phases": {
+      "before": "Vorher",
+      "after": "Nachher"
+    },
+    "measurements": {
+      "title": "Messwerte",
+      "groups": {
+        "tread": "Profiltiefe",
+        "pad": "Belagstärke",
+        "disc": "Scheibenstärke"
+      },
+      "positions": {
+        "frontLeft": "Vorne links",
+        "frontRight": "Vorne rechts",
+        "rearLeft": "Hinten links",
+        "rearRight": "Hinten rechts",
+        "front": "Vorne",
+        "rear": "Hinten"
+      },
+      "value": "{{position}} {{value}}",
+      "rangeHint": "Von 0 bis {{range}}"
     }
   }
 }
