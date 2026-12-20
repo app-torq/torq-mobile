@@ -35,6 +35,47 @@ function makeUser(overrides: Partial<User> = {}): User {
 }
 
 describe('getDrawerNavItems', () => {
+  it('shows all 8 links for an admin on API v34+', () => {
+    const admin = makeUser({ role: 'admin', role_builtin_key: 'admin' });
+    const keys = getDrawerNavItems({ user: admin, apiVersion: 34 }).map((i) => i.key);
+    expect(keys).toEqual([
+      'today',
+      'vehicles',
+      'repairs',
+      'accessories',
+      'library',
+      'search',
+      'scanQr',
+      'settings',
+    ]);
+  });
+
+  it('hides library when server api_version is below 34', () => {
+    const admin = makeUser({ role: 'admin', role_builtin_key: 'admin' });
+    const keys = getDrawerNavItems({ user: admin, apiVersion: 33 }).map((i) => i.key);
+    expect(keys).toEqual([
+      'today',
+      'vehicles',
+      'repairs',
+      'accessories',
+      'search',
+      'scanQr',
+      'settings',
+    ]);
+  });
+
+  it('hides library when user lacks library.view permission', () => {
+    const user = makeUser({ permissions: ['accessories.view'] });
+    const keys = getDrawerNavItems({ user, apiVersion: 34 }).map((i) => i.key);
+    expect(keys).toEqual(['today', 'vehicles', 'accessories', 'search', 'scanQr', 'settings']);
+  });
+
+  it('shows library when user has library.view on API v34+', () => {
+    const user = makeUser({ permissions: ['library.view'] });
+    const keys = getDrawerNavItems({ user, apiVersion: 34 }).map((i) => i.key);
+    expect(keys).toEqual(['today', 'vehicles', 'library', 'search', 'scanQr', 'settings']);
+  });
+
   it('shows all 7 links for an admin on API v29+', () => {
     const admin = makeUser({ role: 'admin', role_builtin_key: 'admin' });
     const keys = getDrawerNavItems({ user: admin, apiVersion: 29 }).map((i) => i.key);
@@ -116,6 +157,7 @@ describe('getActiveDrawerKey', () => {
     expect(getActiveDrawerKey(['(tabs)', 'repairs'])).toBe('repairs');
     expect(getActiveDrawerKey(['(tabs)', 'accessories'])).toBe('accessories');
     expect(getActiveDrawerKey(['(tabs)', 'settings'])).toBe('settings');
+    expect(getActiveDrawerKey(['library'])).toBe('library');
     expect(getActiveDrawerKey(['scan-qr'])).toBe('scanQr');
     expect(getActiveDrawerKey(['vehicles', '[id]'])).toBeNull();
   });

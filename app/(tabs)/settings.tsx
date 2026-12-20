@@ -58,6 +58,7 @@ export default function SettingsTabScreen() {
   const prefsDisabled = isDemo || isOffline || updatePreferences.isPending;
   const showChangePassword = canChangePassword(user, isDemo);
   const showPasskeys = !isDemo && canUsePasskeys({ apiVersion: apiLevel, serverUrl });
+  const showWebDAV = !isDemo && (apiLevel ?? 0) >= 34 && Boolean(instance?.webdav);
   const showFuelEconomyUnit = (apiLevel ?? 0) >= 35;
 
   const userPrefs = prefsFromUser(user);
@@ -169,6 +170,14 @@ export default function SettingsTabScreen() {
               subtitle={t('settings.passkeysSubtitle')}
               onPress={() => router.push('/passkeys')}
               testID="settings-passkeys-row"
+            />
+          ) : null}
+          {showWebDAV && instance?.webdav ? (
+            <ListRow
+              title={instance.webdav.label}
+              subtitle={t('settings.webdavSubtitle')}
+              onPress={() => router.push('/webdav')}
+              testID="settings-webdav-row"
             />
           ) : null}
         </Card>

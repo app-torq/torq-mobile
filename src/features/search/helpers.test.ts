@@ -20,18 +20,35 @@ function makeUser(overrides: Partial<User> = {}): User {
 }
 
 describe('search helpers', () => {
-  it('filters visible search kinds by user permissions', () => {
+  it('filters visible search kinds by user permissions and apiVersion', () => {
     const admin = makeUser({ role: 'admin' });
-    expect(visibleSearchKinds(admin)).toEqual(['vehicle', 'service', 'project', 'accessory', 'spec']);
+    expect(visibleSearchKinds(admin, 33)).toEqual([
+      'vehicle',
+      'service',
+      'project',
+      'accessory',
+      'spec',
+    ]);
+    expect(visibleSearchKinds(admin, 34)).toEqual([
+      'vehicle',
+      'service',
+      'project',
+      'accessory',
+      'spec',
+      'library',
+    ]);
 
-    const limited = makeUser({ permissions: ['service_logs.view'] });
-    expect(visibleSearchKinds(limited)).toEqual(['vehicle', 'service', 'spec']);
+    const limited = makeUser({ permissions: ['service_logs.view', 'library.view'] });
+    expect(visibleSearchKinds(limited, 34)).toEqual(['vehicle', 'service', 'spec', 'library']);
+    expect(visibleSearchKinds(limited, 33)).toEqual(['vehicle', 'service', 'spec']);
   });
 
   it('translates known kinds and falls back safely for unknown kinds', () => {
     expect(searchKindLabel('service', t)).toBe('search.kinds.service');
+    expect(searchKindLabel('library', t)).toBe('search.kinds.library');
     expect(searchKindLabel('future_kind', t)).toBe('future_kind');
     expect(searchKindIcon('project')).toBe('construct-outline');
+    expect(searchKindIcon('library')).toBe('library-outline');
     expect(searchKindIcon('future_kind')).toBe('search-outline');
   });
 
@@ -56,6 +73,14 @@ describe('search helpers', () => {
     expect(searchHitRoute({ kind: 'spec', id: 99, vehicle })).toEqual({
       pathname: '/vehicles/[id]/specs',
       params: { id: '7' },
+    });
+    expect(searchHitRoute({ kind: 'library', id: 12, vehicle: null, page: 42 })).toEqual({
+      pathname: '/library/[id]',
+      params: { id: '12', page: '42' },
+    });
+    expect(searchHitRoute({ kind: 'library', id: 12, vehicle: null })).toEqual({
+      pathname: '/library/[id]',
+      params: { id: '12' },
     });
     expect(searchHitRoute({ kind: 'unknown', id: 1, vehicle })).toEqual({
       pathname: '/vehicles/[id]',

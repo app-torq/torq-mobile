@@ -55,6 +55,7 @@ export default function VehicleOverviewScreen() {
   const showTyres = canSeeArea(user, 'tyres.view');
   const showFuel = canSeeArea(user, 'fuel.view');
   const showAccessories = canSeeArea(user, 'accessories.view');
+  const showLibrary = canSeeArea(user, 'library.view');
 
   if (vehicleQuery.isPending && !v) {
     return (
@@ -288,6 +289,19 @@ export default function VehicleOverviewScreen() {
                       params: { id: String(v.id) },
                     })
                   }
+                />
+              ) : null}
+              {apiVersion >= 34 && showLibrary ? (
+                <ListRow
+                  title={t('vehicles.library')}
+                  subtitle={t('vehicles.librarySubtitle')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/library',
+                      params: { vehicleId: String(v.id) },
+                    })
+                  }
+                  testID="vehicle-library-row"
                 />
               ) : null}
               {showReminders ? (
