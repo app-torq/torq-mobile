@@ -46,11 +46,40 @@ describe('uploadAttachment', () => {
     );
   });
 
-  it('throws ApiError on server error responses', async () => {
+  it('throws ApiError with server code on JSON error responses', async () => {
     const fetchMock = jest.fn().mockResolvedValue(
-      new Response(JSON.stringify({ error: { code: 'attachment.too_large' } }), {
+      new Response(
+        JSON.stringify({ error: { code: 'attachment.too_large', params: { max_mb: 10 } } }),
+        {
+          status: 413,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
+    );
+
+    await expect(
+      uploadAttachment({
+        serverUrl: 'https://torq.example.com',
+        token: 'tok_secret',
+        userAgent: 'torq/0.1.0',
+        endpoint: '/repairs/3/attachments',
+        uri: 'file:///tmp/big.jpg',
+        fileName: 'big.jpg',
+        mimeType: 'image/jpeg',
+        fetch: fetchMock,
+      }),
+    ).rejects.toMatchObject({
+      status: 413,
+      code: 'attachment.too_large',
+      params: { max_mb: 10 },
+    });
+  });
+
+  it('maps a reverse-proxy 413 HTML response to request.too_large', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response('<html><body>413 Request Entity Too Large</body></html>', {
         status: 413,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/html' },
       }),
     );
 
@@ -65,7 +94,57 @@ describe('uploadAttachment', () => {
         mimeType: 'image/jpeg',
         fetch: fetchMock,
       }),
-    ).rejects.toThrow(ApiError);
+    ).rejects.toMatchObject({
+      status: 413,
+      code: 'request.too_large',
+    });
+  });
+
+  it('maps a reverse-proxy 502 HTML response to internal', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response('<html><body>502 Bad Gateway</body></html>', {
+        status: 502,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+
+    await expect(
+      uploadAttachment({
+        serverUrl: 'https://torq.example.com',
+        token: 'tok_secret',
+        userAgent: 'torq/0.1.0',
+        endpoint: '/repairs/3/attachments',
+        uri: 'file:///tmp/big.jpg',
+        fileName: 'big.jpg',
+        mimeType: 'image/jpeg',
+        fetch: fetchMock,
+      }),
+    ).rejects.toMatchObject({
+      status: 502,
+      code: 'internal',
+    });
+  });
+
+  it('throws ApiError when a 2xx response is non-JSON HTML', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response('<html><body>Sign in</body></html>', {
+        status: 200,
+        headers: { 'Content-Type': 'text/html' },
+      }),
+    );
+
+    await expect(
+      uploadAttachment({
+        serverUrl: 'https://torq.example.com',
+        token: 'tok_secret',
+        userAgent: 'torq/0.1.0',
+        endpoint: '/repairs/3/attachments',
+        uri: 'file:///tmp/big.jpg',
+        fileName: 'big.jpg',
+        mimeType: 'image/jpeg',
+        fetch: fetchMock,
+      }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it('appends work_log_entry_id before file when provided', async () => {

@@ -159,8 +159,11 @@ export default function GarageSearchScreen() {
                 <Pressable
                   key={`${hit.kind}-${hit.id}-${idx}`}
                   accessibilityRole="button"
-                  onPress={() => router.push(dest)}
-                  style={({ pressed }) => [pressed && styles.pressed]}
+                  disabled={!dest}
+                  onPress={() => {
+                    if (dest) router.push(dest);
+                  }}
+                  style={({ pressed }) => [pressed && dest && styles.pressed]}
                   testID={`search-hit-${hit.kind}-${hit.id}`}
                 >
                   <Card style={styles.hitCard}>

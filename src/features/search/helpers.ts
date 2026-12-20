@@ -55,9 +55,11 @@ export type SearchHitDestination =
 
 /**
  * Resolves a SearchHit to its target screen route, falling back safely to the
- * vehicle overview for unknown future hit kinds.
+ * vehicle overview for unknown future hit kinds (or null when no vehicle is attached).
  */
-export function searchHitRoute(hit: Pick<SearchHit, 'kind' | 'id' | 'vehicle'>): SearchHitDestination {
+export function searchHitRoute(
+  hit: Pick<SearchHit, 'kind' | 'id' | 'vehicle'>,
+): SearchHitDestination | null {
   switch (hit.kind) {
     case 'vehicle':
       return { pathname: '/vehicles/[id]', params: { id: String(hit.id) } };
@@ -68,8 +70,12 @@ export function searchHitRoute(hit: Pick<SearchHit, 'kind' | 'id' | 'vehicle'>):
     case 'accessory':
       return { pathname: '/accessories/[id]', params: { id: String(hit.id) } };
     case 'spec':
-      return { pathname: '/vehicles/[id]/specs', params: { id: String(hit.vehicle.id) } };
+      return hit.vehicle
+        ? { pathname: '/vehicles/[id]/specs', params: { id: String(hit.vehicle.id) } }
+        : null;
     default:
-      return { pathname: '/vehicles/[id]', params: { id: String(hit.vehicle.id) } };
+      return hit.vehicle
+        ? { pathname: '/vehicles/[id]', params: { id: String(hit.vehicle.id) } }
+        : null;
   }
 }

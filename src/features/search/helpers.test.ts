@@ -61,5 +61,6 @@ describe('search helpers', () => {
       pathname: '/vehicles/[id]',
       params: { id: '7' },
     });
+    expect(searchHitRoute({ kind: 'unknown', id: 1, vehicle: null })).toBeNull();
   });
 });

@@ -67,17 +67,24 @@ function parseListParams(raw: unknown): Record<string, string[]> {
   return out;
 }
 
+// Picks an error code from the HTTP status when no torq error body is present,
+// such as responses from a reverse proxy (413 body limit, 502/504 gateway errors).
+function fallbackErrorCode(status: number): string {
+  if (status === 413) return 'request.too_large';
+  if (status >= 500) return 'internal';
+  return 'request.failed';
+}
+
 export function parseApiError(status: number, body: unknown): ApiError {
   const errObj =
     body && typeof body === 'object' && 'error' in body
       ? (body as ApiErrorBody).error
       : undefined;
 
-  const fallbackCode = status >= 500 ? 'internal' : 'request.failed';
   const code =
     errObj && typeof errObj.code === 'string' && errObj.code.trim().length > 0
       ? errObj.code.trim()
-      : fallbackCode;
+      : fallbackErrorCode(status);
 
   return new ApiError({
     status,

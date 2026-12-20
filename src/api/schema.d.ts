@@ -70,9 +70,29 @@ export interface paths {
         };
         /**
          * The vehicle history of a share link as a PDF
-         * @description No sign-in needed; answers like GET /shared/{token} for invalid links. The history shows what the link allows (costs, license plate, VIN, accessories), never notes, repairs or attachments, in the garage's default formats and units. API level 19.
+         * @description No sign-in needed; answers like GET /shared/{token} for invalid links. The history shows what the link allows (costs, license plate, VIN, accessories, tyres, completed repair projects and the vehicle photo from API level 32), never notes or attachments, in the garage's default formats and units. API level 19.
          */
         get: operations["getSharedRecordPDF"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/shared/{token}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The vehicle photo of a share link
+         * @description No sign-in needed; answers like GET /shared/{token} for invalid links. The vehicle photo, re-encoded as a JPEG of at most 1600 px on its longer side without EXIF or other metadata. 404 when the link doesn't include the photo, the vehicle has none, or it can't be decoded (HEIC/HEIF); for a valid link that 404 doesn't count as a failed attempt. Use vehicle.photo_url of GET /shared/{token}. API level 32.
+         */
+        get: operations["getSharedPhoto"];
         put?: never;
         post?: never;
         delete?: never;
@@ -361,7 +381,7 @@ export interface paths {
         put?: never;
         /**
          * Sign the app in with a pairing code
-         * @description API level 30. Claims a code from POST /me/device-link (usually scanned as the torq://pair QR code) and signs in as its user, like POST /auth/login with token true: the response always carries a bearer token. Codes are valid 2 minutes and once. No second factor is asked: the session that created the code passed it, and the new session keeps its sign-in method (sign_in_method oidc after a single sign-on session). Failures count against the same per-IP throttle as password sign-in.
+         * @description API level 30. Claims a code from POST /me/device-link (usually scanned as the torq://pair QR code) and signs in as its user, like POST /auth/login with token true: the response always carries a bearer token. Codes are valid 2 minutes and once. No second factor is asked: the session that created the code passed it, and the new session keeps its sign-in method (sign_in_method oidc after a single sign-on session). Failures count against the same per-IP throttle as password sign-in. Since it never uses or sets the session cookie, the X-Torq-Request header is optional here.
          */
         post: operations["claimDeviceLink"];
         delete?: never;
@@ -381,7 +401,7 @@ export interface paths {
         put?: never;
         /**
          * Start a sign-in, link or invitation acceptance through the single sign-on provider
-         * @description Web app only (API level 20): answers where to send the browser and sets a short-lived cookie that ties the flow to this browser. The provider then sends the browser to GET /auth/oidc/callback. purpose is sign_in, link (needs the session cookie) or invitation (with the invitation link's token and the chosen username and display name). locale (en or de) is the language for an account created on sign-in.
+         * @description Web app only (API level 20): answers where to send the browser and sets a short-lived cookie that ties the flow to this browser. The provider then sends the browser to GET /auth/oidc/callback. purpose is sign_in, link (needs the session cookie) or invitation (with the invitation link's token and the chosen username and display name). locale (a language code, as the user's locale) is the language for an account created on sign-in.
          */
         post: operations["startOIDC"];
         delete?: never;
@@ -613,7 +633,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Change your password; other sessions end */
+        /**
+         * Change your password; other sessions end
+         * @description A wrong current_password counts towards the same failure limits as POST /auth/login. Once a limit is reached, or while too many password checks from the client's IP run at once, the answer is 429 auth.throttled.
+         */
         post: operations["changePassword"];
         delete?: never;
         options?: never;
@@ -737,6 +760,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/webdav": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your account on the WebDAV server for library imports
+         * @description Whether you stored credentials for the WebDAV import of the reference library, with the user name and when they were last verified. The password is never returned. 404 webdav.disabled when the integration is off (instance.webdav is null). API level 34.
+         */
+        get: operations["getMyWebDAV"];
+        /**
+         * Store your WebDAV credentials
+         * @description Checks the credentials with the configured WebDAV server first and stores them only when it accepts them; the password is stored encrypted. Rejected credentials answer 422 webdav.credentials_invalid, a server that can't be reached (network error, timeout, redirect, server error) 502 webdav.unreachable. Repeated failed checks answer 429 auth.throttled with params.retry_after_s. API level 34.
+         */
+        put: operations["putMyWebDAV"];
+        post?: never;
+        /**
+         * Remove your WebDAV credentials
+         * @description Idempotent: 204 whether or not credentials were stored. Works also while the integration is off, so stored credentials can always be removed. API level 34.
+         */
+        delete: operations["deleteMyWebDAV"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/email": {
         parameters: {
             query?: never;
@@ -772,7 +823,7 @@ export interface paths {
         put?: never;
         /**
          * Send the confirmation mail for your address again
-         * @description A confirmed address can be used to reset your password. 202 when a mail was queued, 204 when the address is confirmed already. At most 3 per hour. API level 17.
+         * @description A confirmed address gets reminder and summary mail (API level 33) and can be used to reset your password. Works whenever email_confirmation in the instance info is true (email on and TORQ_BASE_URL set), independent of the password-reset switch since API level 33; otherwise email.reset_unavailable. 202 when a mail was queued, 204 when the address is confirmed already. At most 3 per hour. API level 17.
          */
         post: operations["resendEmailConfirmation"];
         delete?: never;
@@ -1248,7 +1299,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record an odometer reading */
+        /**
+         * Record an odometer reading
+         * @description With an API token, reminders is empty and vehicle.reminder_counts is zero unless the token has reminders:read, and without vehicles:read the vehicle's identifiers and technical data are null or "" (only id, vehicle_type, make, model, archived, current_odometer_km, has_odometer, hour_meters, odometer_unit, permissions and the timestamps are kept).
+         */
         post: operations["quickUpdateOdometer"];
         delete?: never;
         options?: never;
@@ -1323,7 +1377,7 @@ export interface paths {
         put?: never;
         /**
          * Record an hour meter reading
-         * @description Same rules as the odometer quick update. A lower value or a jump of more than double the current value or more than 5,000 h needs the matching confirm flag.
+         * @description Same rules as the odometer quick update. A lower value or a jump of more than double the current value or more than 5,000 h needs the matching confirm flag. With an API token, reminders is empty and vehicle.reminder_counts is zero unless the token has reminders:read, and without vehicles:read the vehicle's identifiers and technical data are null or "" (only id, vehicle_type, make, model, archived, current_odometer_km, has_odometer, hour_meters, odometer_unit, permissions and the timestamps are kept).
          */
         post: operations["quickUpdateHours"];
         delete?: never;
@@ -1385,7 +1439,7 @@ export interface paths {
         put?: never;
         /**
          * Look up spec sheet values on the web (optional feature)
-         * @description fields has one entry per looked-up key: the fluid, wheel and tyre pressure fields; tire_size_front, tire_size_rear, spark_plug_type, spark_plug_gap_min_mm (value_max is the upper end), spark_plug_count and oil_filter_part_number (API level 22); for motorcycles also final_drive, sprocket_front_teeth, sprocket_rear_teeth, chain_size, chain_links, fork_oil_spec, fork_oil_capacity_ml and valve_clearance_intake_min_mm / valve_clearance_exhaust_min_mm (value_max is the upper end; API level 22). Capacities other than fork oil are in litres (*_capacity_l).
+         * @description fields has one entry per looked-up key: the fluid, wheel and tyre pressure fields; tire_size_front, tire_size_rear, spark_plug_type, spark_plug_gap_min_mm (value_max is the upper end), spark_plug_count and oil_filter_part_number (API level 22); for motorcycles also final_drive, sprocket_front_teeth, sprocket_rear_teeth, chain_size, chain_links, fork_oil_spec, fork_oil_capacity_ml and valve_clearance_intake_min_mm / valve_clearance_exhaust_min_mm (value_max is the upper end; API level 22). Capacities other than fork oil are in litres (*_capacity_l). Lookups are limited per user and per instance (429 auth.throttled).
          */
         post: operations["autofillSpecs"];
         delete?: never;
@@ -1543,7 +1597,10 @@ export interface paths {
         };
         /** Get a service logbook entry */
         get: operations["getServiceLog"];
-        /** Replace a service logbook entry */
+        /**
+         * Replace a service logbook entry
+         * @description Items may keep an archived category the entry already has (API level 38), so entries logged with a since-archived category stay editable; other archived categories answer service_log.category_archived.
+         */
         put: operations["replaceServiceLog"];
         post?: never;
         /** Delete a service logbook entry */
@@ -1633,7 +1690,7 @@ export interface paths {
         };
         /**
          * Values to fill a new service entry item with (API level 25)
-         * @description Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included.
+         * @description Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. last_by_axle (API level 38) holds the most recent item per axle, for filling front and rear items separately. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included.
          */
         get: operations["getServiceItemDefaults"];
         put?: never;
@@ -1679,7 +1736,7 @@ export interface paths {
         put?: never;
         /**
          * Look up service plan intervals on the web (optional feature, API level 22)
-         * @description Looks up the manufacturer's intervals for the service categories that apply to the vehicle's type, as the spec auto-fill does (TAVILY_API_KEY and GEMINI_API_KEY). It saves nothing. Sends the vehicle's make, model, generation, model year, engine data and the category names.
+         * @description Looks up the manufacturer's intervals for the service categories that apply to the vehicle's type, as the spec auto-fill does (TAVILY_API_KEY and GEMINI_API_KEY). It saves nothing. Sends the vehicle's make, model, generation, model year, engine data and the category names. Lookups are limited per user and per instance (429 auth.throttled).
          */
         post: operations["autofillServicePlan"];
         delete?: never;
@@ -1751,7 +1808,7 @@ export interface paths {
         };
         /**
          * Search across visible vehicles and their records
-         * @description Searches vehicles, service logs, repair projects, accessories and vehicle specifications visible to the caller, excluding fields the caller's role cannot see (costs, notes, VIN/license plate). API level 24.
+         * @description Searches vehicles, service logs, repair projects, accessories and vehicle specifications visible to the caller, excluding fields the caller's role cannot see (costs, notes, VIN/license plate). Since API level 34 it also searches the pages of reference library documents (kind library), but only when `kinds` names it. API level 24.
          */
         get: operations["searchGarage"];
         put?: never;
@@ -1843,6 +1900,26 @@ export interface paths {
         get?: never;
         /** Reorder a repair project's parts */
         put: operations["reorderParts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/repairs/{id}/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the inventory tools a repair project needs
+         * @description Replaces the list, in the given order; duplicates are dropped. Needs tools.view besides repairs.write on the vehicle (otherwise 403 auth.forbidden). An unknown tool id is validation.invalid_choice on tool_ids. API level 36.
+         */
+        put: operations["putRepairTools"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2057,7 +2134,7 @@ export interface paths {
         };
         /**
          * The vehicle's public link
-         * @description A link always shows the vehicle's services and reminders, plus the options turned on. A user whose role doesn't see all of that (service_logs.view, reminders.view, and costs.view, vehicle_ids.view or accessories.view for the options) gets 403 auth.forbidden when the vehicle has a link.
+         * @description A link always shows the vehicle's services and reminders, plus the options turned on. A user whose role doesn't see all of that (service_logs.view, reminders.view, and costs.view, vehicle_ids.view, accessories.view, tyres.view or repairs.view for the options) gets 403 auth.forbidden when the vehicle has a link.
          */
         get: operations["getShare"];
         /**
@@ -2123,16 +2200,22 @@ export interface paths {
         };
         /**
          * Download an attachment
-         * @description Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view, accessories.view or (since API level 31) tyres.view. Otherwise 403 auth.forbidden. JPEG, PNG, WebP and PDF are served inline; HEIC/HEIF and ZIP archives always as a download (Content-Disposition: attachment).
+         * @description Needs attachments.view (except for the vehicle photo) and the view permission of the record the file belongs to: service_logs.view, repairs.view, accessories.view, (since API level 31) tyres.view, or (API level 37) condition_reports.view or inspections.view. Otherwise 403 auth.forbidden. JPEG, PNG, WebP and PDF are served inline; HEIC/HEIF and ZIP archives always as a download (Content-Disposition: attachment).
          */
         get: operations["getAttachment"];
         put?: never;
         post?: never;
-        /** Delete an attachment */
+        /**
+         * Delete an attachment
+         * @description Needs the change permission of the record the file belongs to; for condition report files condition_reports.delete, for inspection files inspections.delete (API level 37). Inspection files can't be deleted while the vehicle's inspection tracking is off (409 inspections.tracking_off).
+         */
         delete: operations["deleteAttachment"];
         options?: never;
         head?: never;
-        /** Change an attachment's caption */
+        /**
+         * Change an attachment's caption
+         * @description Needs the change permission of the record the file belongs to (for condition reports condition_reports.write, for inspections inspections.write). A body without phase sets the caption (a missing caption clears it); with phase, only the fields sent change. Inspection files can't be changed while the vehicle's inspection tracking is off (409 inspections.tracking_off).
+         */
         patch: operations["patchAttachment"];
         trace?: never;
     };
@@ -2282,6 +2365,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{id}/spare-wheel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a vehicle's spare wheel
+         * @description The vehicle's spare wheel, or null when none is recorded. Since API level 38.
+         */
+        get: operations["getTyreSpareWheel"];
+        /**
+         * Record or replace a vehicle's spare wheel
+         * @description Creates the vehicle's spare wheel (201) or replaces all its fields (200). Kind none clears the tyre and wheel details and keeps cost, check date and notes; max_speed_kmh is kept only for a space_saver. Purchase cost and notes that the caller's role doesn't see keep their stored values. Since API level 38.
+         */
+        put: operations["putTyreSpareWheel"];
+        post?: never;
+        /**
+         * Delete a vehicle's spare wheel
+         * @description Answers not_found when none is recorded. Since API level 38.
+         */
+        delete: operations["deleteTyreSpareWheel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/vehicles/{id}/tyre-swaps": {
         parameters: {
             query?: never;
@@ -2364,6 +2475,1022 @@ export interface paths {
         post?: never;
         /** Delete a tread depth measurement */
         delete: operations["deleteTyreTread"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/fill-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's fuel fill-ups
+         * @description Newest first (fill_date, then id, descending), with the summary over all of them. Works also while the vehicle's fuel_logging is off. API level 35.
+         */
+        get: operations["listFillUps"];
+        put?: never;
+        /**
+         * Record a fuel fill-up
+         * @description A fill-up with an odometer value records an odometer reading (source fuel_fill_up) and raises the vehicle's odometer when it is higher. 409 fuel.logging_off while the vehicle's fuel_logging is off. Vehicles without an odometer ignore odometer_km. API level 35.
+         */
+        post: operations["createFillUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fill-ups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a fuel fill-up
+         * @description The economy fields are filled as in the list. API level 35.
+         */
+        get: operations["getFillUp"];
+        /**
+         * Replace a fuel fill-up
+         * @description Replaces its odometer reading. Price, total and notes that the caller's role doesn't see keep their stored values. 409 fuel.logging_off while the vehicle's fuel_logging is off. API level 35.
+         */
+        put: operations["replaceFillUp"];
+        post?: never;
+        /**
+         * Delete a fuel fill-up
+         * @description Deletes its odometer reading too; the vehicle's current odometer is not lowered. 409 fuel.logging_off while the vehicle's fuel_logging is off. API level 35.
+         */
+        delete: operations["deleteFillUp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/fuel-logging": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch fuel logging for a vehicle
+         * @description Fuel logging is off for every vehicle until it is switched on. Switching it off keeps the fill-ups: they are still listed and counted, but can't be added, changed or deleted until it is switched on again. API level 35.
+         */
+        put: operations["setFuelLogging"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/condition-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's condition reports
+         * @description Newest first (report_date, then id, descending), each with its measurements, its six areas' ratings and counts. API level 37.
+         */
+        get: operations["listConditionReports"];
+        put?: never;
+        /**
+         * Record a condition report
+         * @description Creates the report with all six areas; areas not listed start as not_checked. A report with an odometer value records an odometer reading (source condition_report) and raises the vehicle's odometer when it is higher. Vehicles without an odometer ignore odometer_km. API level 37.
+         */
+        post: operations["createConditionReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-reports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a condition report
+         * @description With its six areas in display order, their photos and findings. API level 37.
+         */
+        get: operations["getConditionReport"];
+        /**
+         * Replace a condition report
+         * @description Replaces the date, odometer, title, notes and measurements, and the rating and note of the areas listed; areas not listed, findings and photos stay. Replaces its odometer reading. Notes the caller's role doesn't see keep their stored value. API level 37.
+         */
+        put: operations["replaceConditionReport"];
+        post?: never;
+        /**
+         * Delete a condition report
+         * @description Deletes its areas, findings, photos and odometer reading; repair projects made from its findings stay. The vehicle's current odometer is not lowered. API level 37.
+         */
+        delete: operations["deleteConditionReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-reports/{id}/areas/{area}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a photo to an area of a condition report
+         * @description Images only (415 attachment.not_image). Needs attachments.view as well. The photo is listed in the area's attachments and deleted with the report. 404 not_found for an unknown area. API level 37.
+         */
+        post: operations["uploadConditionAreaPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-reports/{id}/areas/{area}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a finding to an area of a condition report
+         * @description Findings are listed in the order they were added. 404 not_found for an unknown area. API level 37.
+         */
+        post: operations["createConditionFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-findings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a finding
+         * @description Changes the description and the fixed state (unchanged when fixed is omitted); its photos and repair project stay as they are. API level 37.
+         */
+        put: operations["updateConditionFinding"];
+        post?: never;
+        /**
+         * Delete a finding
+         * @description Deletes its photos; a repair project made from it stays, with its own copies of the photos. API level 37.
+         */
+        delete: operations["deleteConditionFinding"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-findings/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a before or after photo to a finding
+         * @description Images only (415 attachment.not_image). Needs attachments.view as well. The optional phase field, sent before the file, is before or after (validation.failed for other values); without it, photos are before while the finding is open and after once it is fixed. API level 37.
+         */
+        post: operations["uploadConditionFindingPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/condition-findings/{id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a repair project from a finding
+         * @description Creates a planned repair project on the finding's vehicle with the garage's default priority: the description, shortened to 120 characters at a word boundary, is its title, and the full description its symptom. Copies of every finding photo are attached to it, and the finding links to it. Needs repairs.write on the vehicle as well (403 auth.forbidden). 409 condition.finding_has_repair when the finding already has a project. The response's repair is the same as GET /repairs/{id}. API level 37.
+         */
+        post: operations["createRepairFromFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/condition-findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the findings of a vehicle's condition reports
+         * @description Every finding of the vehicle's condition reports with its report and area, for linking a damage mark: newest report first (report_date, then id, descending), then in area display order, then in the order the findings were added. API level 38.
+         */
+        get: operations["listConditionFindingRefs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/damage-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's damage marks
+         * @description The marks of the vehicle's damage map, newest first, with their linked findings and photos. API level 38.
+         */
+        get: operations["listDamageMarks"];
+        put?: never;
+        /**
+         * Add a mark to a vehicle's damage map
+         * @description A vehicle has at most 500 marks (409 damage_marks.limit_reached). API level 38.
+         */
+        post: operations["createDamageMark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/damage-marks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a damage mark
+         * @description With its linked finding and photos. API level 38.
+         */
+        get: operations["getDamageMark"];
+        /**
+         * Replace a damage mark
+         * @description Replaces the view, position, kind, note, fixed state and linked finding; omitted optional fields take their defaults. Photos stay. API level 38.
+         */
+        put: operations["replaceDamageMark"];
+        post?: never;
+        /**
+         * Delete a damage mark
+         * @description Deletes its photos; a linked finding stays. API level 38.
+         */
+        delete: operations["deleteDamageMark"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/damage-marks/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a photo to a damage mark
+         * @description Images only (415 attachment.not_image). Needs attachments.view as well. The photo is listed in the mark's attachments and deleted with the mark. API level 38.
+         */
+        post: operations["uploadDamageMarkPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/inspection-tracking": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch inspections for a vehicle
+         * @description Inspections are off for every vehicle until they are switched on. Switching them off keeps the inspection types and inspections: they can still be read, but not added, changed or deleted, and their reminders are hidden and don't notify until inspections are switched on again. API level 37.
+         */
+        put: operations["setInspectionTracking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/inspection-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's inspection types
+         * @description By name, each with its latest inspection and that inspection's next due date. Works also while inspections are off. API level 37.
+         */
+        get: operations["listInspectionTypes"];
+        put?: never;
+        /**
+         * Add an inspection type
+         * @description Types are the user's own (for example TÜV/HU, MOT or §57a); torq knows no national rules. 409 inspections.type_name_taken when the vehicle has a type of that name (compared case-insensitively). 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        post: operations["createInspectionType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inspection-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update an inspection type
+         * @description Changes the name, interval and lead time (unchanged when lead_days is omitted). Recorded next due dates stay; the type's reminder takes the new name and lead time. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        put: operations["updateInspectionType"];
+        post?: never;
+        /**
+         * Delete an inspection type
+         * @description Deletes its inspections with their defects, files and odometer readings, and its reminder; repair projects made from its defects stay. The vehicle's current odometer is not lowered. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        delete: operations["deleteInspectionType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/inspections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a vehicle's inspections
+         * @description Inspections of all types, newest first (inspection_date, then id, descending), with their defects and files. Works also while inspections are off. API level 37.
+         */
+        get: operations["listInspections"];
+        put?: never;
+        /**
+         * Record an inspection
+         * @description An inspection with an odometer value records an odometer reading (source inspection) and raises the vehicle's odometer when it is higher; vehicles without an odometer ignore odometer_km. Without next_due_date the next due date is the inspection date plus the type's interval. The type's reminder follows its latest inspection (by inspection_date, then id): it has that inspection's next due date, and there is none when that inspection has no next due date. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        post: operations["createInspection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inspections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an inspection
+         * @description With its defects and files. API level 37.
+         */
+        get: operations["getInspection"];
+        /**
+         * Replace an inspection
+         * @description Replaces every field; next_due_date is stored as sent (null or omitted: none). Defects listed with their id keep it and their repair project, defects not listed are deleted, and those without an id are added. Replaces its odometer reading and moves the reminders of its type (and of its former type). Notes the caller's role doesn't see keep their stored value. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        put: operations["replaceInspection"];
+        post?: never;
+        /**
+         * Delete an inspection
+         * @description Deletes its defects, files and odometer reading; repair projects made from its defects stay, and the type's reminder follows the inspection before it. The vehicle's current odometer is not lowered. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        delete: operations["deleteInspection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inspections/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a file to an inspection
+         * @description PDFs and images, such as the inspection report. Needs attachments.view as well. The file is listed in the inspection's attachments and deleted with it. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. API level 37.
+         */
+        post: operations["uploadInspectionAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inspection-defects/{id}/repair": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a repair project from a defect
+         * @description Creates a planned repair project on the defect's vehicle with the garage's default priority: the description, shortened to 120 characters at a word boundary, is its title, and the full description its symptom; the defect links to it. Needs repairs.write on the vehicle as well (403 auth.forbidden). 409 inspections.defect_has_repair when the defect already has a project. 409 inspections.tracking_off while the vehicle's inspection_tracking is off. The response's repair is the same as GET /repairs/{id}. API level 37.
+         */
+        post: operations["createRepairFromDefect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tool inventory's storage tree
+         * @description Every storage location in order with its units (in order) and their compartments (by row, then column), each with its tool_count, and the number of tools without a place. API level 36.
+         */
+        get: operations["getToolStorage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a tool storage location
+         * @description The new location goes last. API level 36.
+         */
+        post: operations["createToolLocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-locations/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder the tool storage locations
+         * @description ids must list every location exactly once; otherwise validation.failed with validation.invalid_choice on ids. API level 36.
+         */
+        put: operations["reorderToolLocations"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a tool storage location with its units
+         * @description Units in order. API level 36.
+         */
+        get: operations["getToolLocation"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a tool storage location
+         * @description Deletes its units and compartments too; the tools stored there are kept without a place (GET /tools?stored=false). API level 36.
+         */
+        delete: operations["deleteToolLocation"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename or describe a tool storage location
+         * @description Omitted fields stay as they are. API level 36.
+         */
+        patch: operations["updateToolLocation"];
+        trace?: never;
+    };
+    "/tool-locations/{id}/units/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder the units of a tool storage location
+         * @description ids must list every unit of the location exactly once; otherwise validation.failed with validation.invalid_choice on ids. API level 36.
+         */
+        put: operations["reorderToolUnits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a storage unit to a location
+         * @description The new unit goes last in its location. An unknown location_id is validation.invalid_choice on location_id. API level 36.
+         */
+        post: operations["createToolUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-units/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a storage unit with its compartments and tools
+         * @description tools lists only the tools stored directly on the unit, not those in its compartments, by name. API level 36.
+         */
+        get: operations["getToolUnit"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a storage unit
+         * @description Deletes its compartments too; the tools stored there are kept without a place. API level 36.
+         */
+        delete: operations["deleteToolUnit"];
+        options?: never;
+        head?: never;
+        /**
+         * Change or move a storage unit
+         * @description Omitted fields stay as they are. A new location_id moves the unit with its compartments and tools, last in the new location. A grid too small for the unit's compartments answers 409 tools.layout_too_small with params.compartments listing the names of the compartments in the way. API level 36.
+         */
+        patch: operations["updateToolUnit"];
+        trace?: never;
+    };
+    "/tool-compartments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a compartment to a unit's grid
+         * @description The compartment must lie within the unit's grid (otherwise validation.out_of_bounds on col or row) and must not overlap another compartment of the unit (otherwise tools.cells_taken on col). An unknown unit_id is validation.invalid_choice on unit_id. API level 36.
+         */
+        post: operations["createToolCompartment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-compartments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a compartment with its tools
+         * @description Tools by name. API level 36.
+         */
+        get: operations["getToolCompartment"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a compartment
+         * @description Its tools are kept without a place. API level 36.
+         */
+        delete: operations["deleteToolCompartment"];
+        options?: never;
+        head?: never;
+        /**
+         * Change or move a compartment
+         * @description Omitted fields stay as they are. A new unit_id moves the compartment with its tools. Bounds and overlaps are checked as on create. API level 36.
+         */
+        patch: operations["updateToolCompartment"];
+        trace?: never;
+    };
+    "/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the tool inventory
+         * @description By name, then ID; at most 500 tools. API level 36.
+         */
+        get: operations["listTools"];
+        put?: never;
+        /**
+         * Add a tool to the inventory
+         * @description API level 36.
+         */
+        post: operations["createTool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tools/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a tool with the repair projects that need it
+         * @description repairs lists the projects of the vehicles the caller sees, most recently updated first; it is empty without repairs.view. API level 36.
+         */
+        get: operations["getTool"];
+        /**
+         * Replace a tool
+         * @description The full tool as on create; omitted optional fields are cleared. API level 36.
+         */
+        put: operations["replaceTool"];
+        post?: never;
+        /**
+         * Delete a tool
+         * @description Also removes it from the repair projects that need it. API level 36.
+         */
+        delete: operations["deleteTool"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tool-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The tool categories in use
+         * @description Distinct, sorted ignoring case; for suggestions when entering a tool. API level 36.
+         */
+        get: operations["listToolCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Documents of the reference library
+         * @description The PDFs of the vehicles the caller sees plus the general documents (for all vehicles), sorted by title (case-insensitive), then ID. API level 34.
+         */
+        get: operations["listLibraryDocuments"];
+        put?: never;
+        /**
+         * Upload a PDF to the reference library
+         * @description Multipart form. The fields title, note and vehicle_id must come before the file part; parts after the file are ignored. A document of a vehicle needs library.write on it; a general document (no vehicle_id) needs library.manage. The file is checked for the PDF header (otherwise 415 library.not_pdf) and may be at most library_max_upload_mb (otherwise 413 library.too_large with params.max_mb). The document starts with status queued; its pages are indexed in the background. API level 34.
+         */
+        post: operations["uploadLibraryDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A document of the reference library
+         * @description General documents need only library.view; a vehicle's documents also need the vehicle to be visible. API level 34.
+         */
+        get: operations["getLibraryDocument"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a document with its pages, bookmarks and file
+         * @description Needs library.delete on the vehicle, or library.manage for a general document. API level 34.
+         */
+        delete: operations["deleteLibraryDocument"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a document's title, note or vehicle
+         * @description Omitted fields stay as they are. vehicle_id moves the document to another vehicle, or with null to the general documents; moving needs the right to change documents on both sides (library.write on a vehicle, library.manage for general documents). Changing a general document needs library.manage. API level 34.
+         */
+        patch: operations["updateLibraryDocument"];
+        trace?: never;
+    };
+    "/library/documents/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The document's PDF
+         * @description Served inline (Content-Disposition: inline with the original file name) unless download=1. Supports Range requests (206), so viewers can load large files in parts. Cache-Control: private, no-store. 404 not_found when the file is missing from the data directory. API level 34.
+         */
+        get: operations["getLibraryFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents/{id}/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Index a document's pages again
+         * @description Puts a ready or failed document back into the queue (status queued): its text is extracted again and, where available, pages without text are recognised (OCR). Captions are kept. A document that is queued or being indexed is returned unchanged. Needs library.write on the vehicle, or library.manage for a general document. API level 34.
+         */
+        post: operations["reindexLibraryDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents/{id}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The pages of a document, without their text
+         * @description Empty until the document has been indexed. API level 34.
+         */
+        get: operations["listLibraryPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents/{id}/pages/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page of a document with its text
+         * @description 404 not_found for a page the index doesn't have (beyond page_count, or before indexing). API level 34.
+         */
+        get: operations["getLibraryPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents/{id}/pages/{page}/caption": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set or clear a page's caption
+         * @description An empty caption clears it. The caption is searchable at once (GET /library/search, match caption). The page must be within the document's page_count: 404 not_found otherwise, 409 library.not_indexed while the document hasn't been indexed yet (page_count 0). Needs library.write on the vehicle, or library.manage for a general document. API level 34.
+         */
+        put: operations["putLibraryPageCaption"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/documents/{id}/bookmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bookmarks of a document
+         * @description Sorted by page, then id. Bookmarks are shared by everyone who sees the document. API level 34.
+         */
+        get: operations["listLibraryBookmarks"];
+        put?: never;
+        /**
+         * Bookmark a page of a document
+         * @description Needs library.write on the vehicle, or library.manage for a general document. API level 34.
+         */
+        post: operations["createLibraryBookmark"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/bookmarks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a bookmark
+         * @description Needs library.write on the document's vehicle, or library.manage for a general document. API level 34.
+         */
+        delete: operations["deleteLibraryBookmark"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a bookmark's page or label
+         * @description Omitted fields stay as they are. Needs library.write on the document's vehicle, or library.manage for a general document. API level 34.
+         */
+        patch: operations["updateLibraryBookmark"];
+        trace?: never;
+    };
+    "/library/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search the pages of the reference library
+         * @description Searches page texts and captions of the documents of the vehicles the caller sees and of the general documents, with the query rules of GET /search: words are matched as prefixes, all must match, a quoted phrase matches its words in order; case and accents are ignored. Best matches first; captions weigh double. API level 34.
+         */
+        get: operations["searchLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/webdav/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Browse your WebDAV account for PDFs to import
+         * @description Lists the folders and PDFs (by name or content type) directly inside path, folders first, then by name, using the caller's stored credentials. Errors: 404 webdav.disabled (integration off), 409 webdav.not_configured (no stored credentials, or they must be entered again), 422 webdav.credentials_invalid (the server rejects them), 422 webdav.path_invalid, 404 not_found (no such folder), 502 webdav.unreachable and 502 webdav.listing_too_large. API level 34.
+         */
+        get: operations["listWebDAVFiles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/library/webdav/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a PDF from your WebDAV account into the library
+         * @description Downloads one file with the caller's stored credentials and adds it like an upload: a document of a vehicle needs library.write on it, a general document (no vehicle_id) library.manage. The file is checked for the PDF header (otherwise 415 library.not_pdf) and may be at most library_max_upload_mb (otherwise 413 library.too_large with params.max_mb). The document has source webdav and source_path set to path, and starts with status queued. Other errors as for GET /library/webdav/files. API level 34.
+         */
+        post: operations["importWebDAVFile"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2849,6 +3976,8 @@ export interface components {
             retired: boolean;
             notes: string;
             mounted: boolean;
+            /** @description all, front or rear (API level 38): the axles the set is mounted on, all for both; null when not mounted. */
+            mounted_axle: string | null;
             /** @description Total distance driven while mounted in km; null for vehicles without an odometer. */
             distance_km: number | null;
             /** @description Most recent tread depth measurement for this set, or null. */
@@ -2899,6 +4028,88 @@ export interface components {
         TyreSetList: {
             items: components["schemas"]["TyreSet"][];
         };
+        /** @description A vehicle's spare wheel (API level 38): one per vehicle, not a tyre set (no axles, swaps or tread history). */
+        TyreSpareWheel: {
+            id: number;
+            vehicle_id: number;
+            /** @description full_size, space_saver or none (no spare: repair kit or run-flat tyres). Since API level 38. */
+            kind: string;
+            brand: string;
+            model: string;
+            /** @description Tyre size; empty for kind none. */
+            size: string;
+            /** @description 4-digit WWYY DOT production code or empty. */
+            dot: string;
+            /** @description Tread depth in mm. */
+            tread_mm: number | null;
+            /** @description steel, alloy or other; null when not recorded. */
+            wheel_type: string | null;
+            /** @description Free text such as 6.5Jx16 ET42. */
+            wheel_size: string;
+            /** @description Where it is stowed: trunk, underneath, tailgate, roof or other; null when not recorded. */
+            location: string | null;
+            /** @description Inflation pressure in bar. */
+            pressure_bar: number | null;
+            /** @description Speed limit of a space saver in km/h; null for other kinds. */
+            max_speed_kmh: number | null;
+            /** Format: date */
+            purchase_date: string | null;
+            /** @description Purchase cost in minor currency units, counted as tyres in the cost report; null without costs.view. */
+            purchase_cost_cents: number | null;
+            /**
+             * Format: date
+             * @description When the spare (or repair kit) was last checked.
+             */
+            last_checked_on: string | null;
+            /** @description Empty without notes.view. */
+            notes: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        TyreSpareWheelResponse: {
+            spare_wheel: components["schemas"]["TyreSpareWheel"];
+        };
+        /** @description The complete spare wheel (PUT semantics): omitted fields are cleared. Since API level 38. */
+        TyreSpareWheelInput: {
+            /** @description full_size, space_saver or none (no spare: repair kit or run-flat tyres); validation.invalid_choice otherwise. */
+            kind: string;
+            /** @description Up to 120 characters; cleared for kind none. */
+            brand?: string;
+            /** @description Up to 120 characters; cleared for kind none. */
+            model?: string;
+            /** @description Up to 64 characters; cleared for kind none. */
+            size?: string;
+            /** @description Empty or 4-digit WWYY code with week 01–53 (tyres.dot_invalid); cleared for kind none. */
+            dot?: string;
+            /** @description 0–50 mm (validation.range); cleared for kind none. */
+            tread_mm?: number | null;
+            /** @description steel, alloy or other (validation.invalid_choice); cleared for kind none. */
+            wheel_type?: string | null;
+            /** @description Up to 60 characters; cleared for kind none. */
+            wheel_size?: string;
+            /** @description trunk, underneath, tailgate, roof or other (validation.invalid_choice); cleared for kind none. */
+            location?: string | null;
+            /** @description Above 0 and up to 10 bar (validation.range); cleared for kind none. */
+            pressure_bar?: number | null;
+            /** @description 1–400 km/h (validation.range); kept only for kind space_saver. */
+            max_speed_kmh?: number | null;
+            /**
+             * Format: date
+             * @description Not in the future.
+             */
+            purchase_date?: string | null;
+            /** @description 0 or more (validation.non_negative); kept as stored without costs.view. */
+            purchase_cost_cents?: number | null;
+            /**
+             * Format: date
+             * @description Not in the future.
+             */
+            last_checked_on?: string | null;
+            /** @description Up to 10000 characters; kept as stored without notes.view. */
+            notes?: string;
+        };
         /** @description A tyre mount, swap, or unmount event for a vehicle (API level 27). */
         TyreSwap: {
             id: number;
@@ -2907,6 +4118,8 @@ export interface components {
             mounted_set_name: string;
             unmounted_set_id: number | null;
             unmounted_set_name: string;
+            /** @description all, front or rear (API level 38): the axle the set was mounted on or unmounted from; all for both axles. Swaps recorded before API level 38 are all. */
+            axle: string;
             /** Format: date */
             swapped_on: string;
             /** @description Odometer reading at swap in km; null for vehicles without an odometer. */
@@ -2923,7 +4136,10 @@ export interface components {
         };
         TyreSwapInput: {
             mounted_set_id?: number | null;
+            /** @description Omitted or null on create fills it in from what is mounted when swapped_on is on or after the latest recorded swap; see axle. */
             unmounted_set_id?: number | null;
+            /** @description all, front or rear (API level 38): the axle the set is mounted on or unmounted from; omitted or empty means all (both axles), other values answer validation.invalid_choice. Several sets can be mounted at once, one per axle, and each accrues distance while it is on any axle. On create without unmounted_set_id and with swapped_on on or after the latest recorded swap: mounting a set fills unmounted_set_id with the set it displaces on those axles (tyres.already_mounted when it is already on all of them); when mounting on all displaces two sets (different sets front and rear), an unmount of the rear set on the rear axle is recorded first with the same date, readings and service entry, then the requested swap with unmounted_set_id set to the front set, and only the requested swap is returned. On create, an unmount without mounted_set_id and with axle all narrows axle to the one axle the unmounted set is on, if it is on only one. PUT stores the axle as given, keeps the stored axle when axle is omitted, and fills nothing in. */
+            axle?: string;
             /**
              * Format: date
              * @description Not in the future.
@@ -2994,6 +4210,649 @@ export interface components {
         TyreTreadList: {
             items: components["schemas"]["TyreTreadMeasurement"][];
         };
+        /** @description Tyre tread depth per wheel and brake pad and disc thickness per axle, in mm (API level 37). Each is null when not measured. Cars use the four tread_*_left/right values, motorcycles tread_front_mm and tread_rear_mm; the server accepts any of them. */
+        ConditionMeasurements: {
+            tread_front_left_mm: number | null;
+            tread_front_right_mm: number | null;
+            tread_rear_left_mm: number | null;
+            tread_rear_right_mm: number | null;
+            tread_front_mm: number | null;
+            tread_rear_mm: number | null;
+            pad_front_mm: number | null;
+            pad_rear_mm: number | null;
+            disc_front_mm: number | null;
+            disc_rear_mm: number | null;
+        };
+        /** @description API level 37. In mm; omitted or null is not measured. Tread and pad values 0 to 50, disc values 0 to 100 (validation.range on measurements.<name>). */
+        ConditionMeasurementsInput: {
+            tread_front_left_mm?: number | null;
+            tread_front_right_mm?: number | null;
+            tread_rear_left_mm?: number | null;
+            tread_rear_right_mm?: number | null;
+            tread_front_mm?: number | null;
+            tread_rear_mm?: number | null;
+            pad_front_mm?: number | null;
+            pad_rear_mm?: number | null;
+            disc_front_mm?: number | null;
+            disc_rear_mm?: number | null;
+        };
+        /** @description How many of the report's six areas have each rating (API level 37). */
+        ConditionRatings: {
+            good: number;
+            fair: number;
+            poor: number;
+            not_checked: number;
+        };
+        /** @description A condition report in the list (API level 37). */
+        ConditionReportSummary: {
+            id: number;
+            vehicle_id: number;
+            /** Format: date */
+            report_date: string;
+            /** @description Odometer at the report; null when not given and for vehicles without an odometer. */
+            odometer_km: number | null;
+            title: string;
+            /** @description Empty without notes.view. */
+            notes: string;
+            measurements: components["schemas"]["ConditionMeasurements"];
+            /** @description All six areas in display order: body_paint, interior, underbody_rust, leaks, tyres, brakes. */
+            areas: {
+                /** @description body_paint, interior, underbody_rust, leaks, tyres or brakes. */
+                area: string;
+                /** @description good, fair, poor or not_checked. */
+                rating: string;
+            }[];
+            ratings: components["schemas"]["ConditionRatings"];
+            /** @description Number of findings in all areas. */
+            findings: number;
+            /** @description Number of findings not marked fixed. */
+            open_findings: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A condition report with its six areas, their photos and findings (API level 37). */
+        ConditionReport: {
+            id: number;
+            vehicle_id: number;
+            /** Format: date */
+            report_date: string;
+            /** @description Odometer at the report; null when not given and for vehicles without an odometer. */
+            odometer_km: number | null;
+            title: string;
+            /** @description Empty without notes.view. */
+            notes: string;
+            measurements: components["schemas"]["ConditionMeasurements"];
+            /** @description Always all six areas, in display order: body_paint, interior, underbody_rust, leaks, tyres, brakes. */
+            areas: components["schemas"]["ConditionArea"][];
+            ratings: components["schemas"]["ConditionRatings"];
+            /** @description Number of findings in all areas. */
+            findings: number;
+            /** @description Number of findings not marked fixed. */
+            open_findings: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description One of a condition report's six areas (API level 37). */
+        ConditionArea: {
+            id: number;
+            /** @description body_paint, interior, underbody_rust, leaks, tyres or brakes. */
+            area: string;
+            /** @description good, fair, poor or not_checked. */
+            rating: string;
+            note: string;
+            /** @description The area's photos; empty without attachments.view. */
+            attachments: components["schemas"]["Attachment"][];
+            /** @description In the order they were added. */
+            findings: components["schemas"]["ConditionFinding"][];
+        };
+        /** @description A finding in an area of a condition report (API level 37). */
+        ConditionFinding: {
+            id: number;
+            /** @description body_paint, interior, underbody_rust, leaks, tyres or brakes. */
+            area: string;
+            description: string;
+            fixed: boolean;
+            /** @description The repair project made from the finding (POST /condition-findings/{id}/repair); null when there is none or it was deleted. */
+            repair_id: number | null;
+            /** @description The project's title and current status; null when there is none or without repairs.view. */
+            repair: {
+                id: number;
+                title: string;
+                /** @description planned, in_progress, waiting_on_parts or completed. */
+                status: string;
+            } | null;
+            /** @description The finding's photos, each with its phase (before or after); empty without attachments.view. */
+            attachments: components["schemas"]["Attachment"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 37. Field errors: report_date, odometer_km, title, notes, measurements.<name>, areas (unknown or repeated area: validation.invalid), areas.<area>.rating (validation.invalid) and areas.<area>.note. */
+        ConditionReportInput: {
+            /**
+             * Format: date
+             * @description Not in the future (validation.required, validation.date, validation.future_date).
+             */
+            report_date: string;
+            /** @description 0 or more (validation.non_negative). Ignored for vehicles without an odometer. */
+            odometer_km?: number | null;
+            /** @description Up to 120 characters (validation.length). */
+            title?: string;
+            /** @description Up to 5000 characters (validation.length); kept as stored on PUT without notes.view. */
+            notes?: string;
+            /** @description Ratings and notes of the areas to set. Areas not listed start as not_checked on create and stay unchanged on PUT. */
+            areas?: {
+                /** @description body_paint, interior, underbody_rust, leaks, tyres or brakes; each at most once. */
+                area: string;
+                /** @description good, fair, poor or not_checked (the default). */
+                rating?: string;
+                /** @description Up to 2000 characters (validation.length). */
+                note?: string;
+            }[];
+            measurements?: components["schemas"]["ConditionMeasurementsInput"];
+        };
+        /** @description API level 37. */
+        ConditionFindingInput: {
+            /** @description 1 to 500 characters (validation.required, validation.length). */
+            description: string;
+            /** @description Defaults to false on create; unchanged when omitted on PUT. */
+            fixed?: boolean;
+        };
+        /** @description A condition report finding with its report and area, as the damage map links it (API level 38). */
+        ConditionFindingRef: {
+            id: number;
+            report_id: number;
+            /** Format: date */
+            report_date: string;
+            /** @description May be empty. */
+            report_title: string;
+            /** @description body_paint, interior, underbody_rust, leaks, tyres or brakes. */
+            area: string;
+            description: string;
+            /** @description The finding's own fixed state. */
+            fixed: boolean;
+            /** @description The repair project made from the finding; null when there is none or it was deleted. */
+            repair_log_id: number | null;
+        };
+        /** @description A mark on a vehicle's damage map (API level 38). */
+        DamageMark: {
+            id: number;
+            vehicle_id: number;
+            /** @description The outline view the mark is on: top, left, right, front or rear. */
+            view: string;
+            /** @description Horizontal position on the view's drawing, 0 (left edge) to 1 (right edge). */
+            x: number;
+            /** @description Vertical position on the view's drawing, 0 (top edge) to 1 (bottom edge). */
+            y: number;
+            /** @description damage, rust or leak. */
+            kind: string;
+            note: string;
+            /** @description The mark's own fixed state, independent of a linked finding's. */
+            fixed: boolean;
+            /** @description The linked condition report finding; null when there is none or it (or its report) was deleted. */
+            finding_id: number | null;
+            /** @description The linked finding; null when there is none. */
+            finding: components["schemas"]["ConditionFindingRef"] | null;
+            /** @description The mark's photos; empty without attachments.view. */
+            attachments: components["schemas"]["Attachment"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 38. Field errors: view, x, y, kind, note and finding_id. */
+        DamageMarkInput: {
+            /** @description top, left, right, front or rear (validation.invalid_choice). */
+            view: string;
+            /** @description 0 to 1 (validation.required, validation.range). */
+            x: number;
+            /** @description 0 to 1 (validation.required, validation.range). */
+            y: number;
+            /** @description damage, rust or leak (validation.invalid_choice). */
+            kind: string;
+            /** @description Up to 2000 characters (validation.length); default empty. */
+            note?: string;
+            /** @description Defaults to false. */
+            fixed?: boolean;
+            /** @description A finding of one of this vehicle's condition reports (validation.invalid otherwise); null or omitted for none. */
+            finding_id?: number | null;
+        };
+        /** @description The record a repair project was made from (API level 37). kind is condition_finding (with condition_report_id, report_date and area) or inspection_defect (with inspection_id, inspection_date and inspection_type_name); further kinds may follow. */
+        RepairOrigin: {
+            /** @description condition_finding or inspection_defect. */
+            kind: string;
+            inspection_id?: number;
+            /** Format: date */
+            inspection_date?: string;
+            inspection_type_name?: string;
+            condition_report_id?: number;
+            /** Format: date */
+            report_date?: string;
+            /** @description body_paint, interior, underbody_rust, leaks, tyres or brakes. */
+            area?: string;
+        };
+        /** @description API level 37. */
+        InspectionTrackingInput: {
+            enabled: boolean;
+        };
+        /** @description A user-defined periodic inspection of a vehicle, such as TÜV/HU or MOT (API level 37). */
+        InspectionType: {
+            id: number;
+            vehicle_id: number;
+            name: string;
+            /** @description Months between inspections, 1 to 120. */
+            interval_months: number;
+            /** @description Days before the next due date the reminder is due soon, 0 to 365. */
+            lead_days: number;
+            /** @description The latest inspection of the type (by inspection_date, then id); null without one. */
+            latest_inspection_id: number | null;
+            /**
+             * Format: date
+             * @description The latest inspection's next due date; null without one.
+             */
+            next_due_date: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 37. Field errors: name, interval_months, lead_days. */
+        InspectionTypeInput: {
+            /** @description 1 to 60 characters, unique per vehicle regardless of case (validation.required, validation.length; 409 inspections.type_name_taken). */
+            name: string;
+            /** @description 1 to 120 (validation.required, validation.range). */
+            interval_months: number;
+            /** @description 0 to 365 (validation.range). Defaults to 30 on create; unchanged when omitted on PUT. */
+            lead_days?: number;
+        };
+        /** @description A defect found at an inspection (API level 37). */
+        InspectionDefect: {
+            id: number;
+            description: string;
+            /** @description The repair project made from the defect (POST /inspection-defects/{id}/repair); null when there is none or it was deleted. */
+            repair_id: number | null;
+            /** @description The project's title and current status; null when there is none or without repairs.view. */
+            repair: {
+                id: number;
+                title: string;
+                /** @description planned, in_progress, waiting_on_parts or completed. */
+                status: string;
+            } | null;
+        };
+        /** @description A recorded inspection of a vehicle (API level 37). Technical data only: no fees or other non-technical data. */
+        Inspection: {
+            id: number;
+            vehicle_id: number;
+            inspection_type_id: number;
+            inspection_type_name: string;
+            /** Format: date */
+            inspection_date: string;
+            odometer_km: number | null;
+            /** @description passed, passed_with_defects or failed. */
+            result: string;
+            /** Format: date */
+            next_due_date: string | null;
+            /** @description Empty without notes.view. */
+            notes: string;
+            /** @description In order. */
+            defects: components["schemas"]["InspectionDefect"][];
+            /** @description The inspection's files; empty without attachments.view. */
+            attachments: components["schemas"]["Attachment"][];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 37. Field errors: inspection_type_id, inspection_date, odometer_km, result, notes, next_due_date, defects (more than 50: validation.length), defects.<index>.id and defects.<index>.description. */
+        InspectionInput: {
+            /** @description An inspection type of the vehicle (validation.required, validation.invalid_choice). */
+            inspection_type_id: number;
+            /**
+             * Format: date
+             * @description Not in the future (validation.required, validation.date, validation.future_date).
+             */
+            inspection_date: string;
+            /** @description 0 or more (validation.non_negative). Ignored for vehicles without an odometer. */
+            odometer_km?: number | null;
+            /** @description passed, passed_with_defects or failed (validation.required, validation.invalid_choice). */
+            result: string;
+            /** @description Up to 5000 characters (validation.length); kept as stored on PUT without notes.view. */
+            notes?: string;
+            /**
+             * Format: date
+             * @description Not before inspection_date (validation.date, inspections.next_due_before_inspection). Omitted or null: on create the inspection date plus the type's interval, on PUT none.
+             */
+            next_due_date?: string | null;
+            /** @description Up to 50. On PUT, defects with an id (one of this inspection's, each at most once, else validation.invalid) are kept with their repair project; the others are deleted. */
+            defects?: {
+                id?: number;
+                /** @description 1 to 300 characters (validation.required, validation.length). */
+                description: string;
+            }[];
+        };
+        /** @description A fuel fill-up of a vehicle (API level 35). Amounts are in mL, distances in km and money in minor currency units. */
+        FillUp: {
+            id: number;
+            vehicle_id: number;
+            /** Format: date */
+            fill_date: string;
+            /** @description Odometer at the fill-up; null when not given and for vehicles without an odometer. */
+            odometer_km: number | null;
+            /** @description Amount filled in mL. */
+            volume_ml: number;
+            /** @description Price per litre in minor currency units, may have decimals; null when not given or without costs.view. */
+            price_per_l_cents: number | null;
+            /** @description Amount paid in minor currency units; null when not given or without costs.view. */
+            total_cost_cents: number | null;
+            /** @description The tank was filled up completely. */
+            full_tank: boolean;
+            /** @description A fill-up before this one wasn't recorded, so no economy is measured up to this one. */
+            missed_previous: boolean;
+            /** @description Empty without notes.view. */
+            notes: string;
+            /** @description Set only on a full fill-up that closes a measured segment: the distance in km since the previous full fill-up. Economy is economy_volume_ml over this distance; clients convert it to their unit. */
+            economy_distance_km: number | null;
+            /** @description Set together with economy_distance_km: the fuel in mL used over that distance. */
+            economy_volume_ml: number | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 35. Given only one of price_per_l_cents and total_cost_cents, the server derives the other; given both, both are stored as sent. */
+        FillUpInput: {
+            /**
+             * Format: date
+             * @description Not in the future (validation.required, validation.date, validation.future_date).
+             */
+            fill_date: string;
+            /** @description 0 or more (validation.non_negative). Ignored for vehicles without an odometer. */
+            odometer_km?: number | null;
+            /** @description In mL, 1 to 2000000 (validation.positive, validation.range). */
+            volume_ml: number;
+            /** @description Price per litre in minor currency units, 0 to 100000, decimals allowed (validation.non_negative, validation.range); kept as stored on PUT without costs.view. */
+            price_per_l_cents?: number | null;
+            /** @description 0 to 100000000 (validation.non_negative, validation.range); kept as stored on PUT without costs.view. */
+            total_cost_cents?: number | null;
+            /** @description Defaults to true. */
+            full_tank?: boolean;
+            /** @description Defaults to false. */
+            missed_previous?: boolean;
+            /** @description Up to 2000 characters (validation.length); kept as stored on PUT without notes.view. */
+            notes?: string;
+        };
+        /** @description Totals over all of a vehicle's fill-ups (API level 35). The average economy is measured_volume_ml over measured_distance_km. */
+        FillUpSummary: {
+            count: number;
+            total_volume_ml: number;
+            /** @description Sum of the totals that are set; 0 without costs.view. */
+            total_cost_cents: number;
+            /** @description Sum of economy_distance_km over the fill-ups; 0 for vehicles without an odometer. */
+            measured_distance_km: number;
+            /** @description Sum of economy_volume_ml over the fill-ups. */
+            measured_volume_ml: number;
+        };
+        FillUpList: {
+            items: components["schemas"]["FillUp"][];
+            summary: components["schemas"]["FillUpSummary"];
+        };
+        FuelLoggingInput: {
+            /** @description API level 35. Missing: validation.failed with validation.required. */
+            enabled: boolean;
+        };
+        FuelLoggingResult: {
+            /** @description API level 35. The vehicle's switch after the change. */
+            fuel_logging: boolean;
+        };
+        /** @description A tool storage location by name (API level 36). */
+        ToolRef: {
+            id: number;
+            name: string;
+        };
+        /** @description A storage unit or compartment by name and kind (API level 36). */
+        ToolKindRef: {
+            id: number;
+            /** @description For a unit toolbox, cabinet, shelving, wall or other; for a compartment drawer, shelf, bin or other. */
+            kind: string;
+            name: string;
+        };
+        /** @description Where a tool is stored (API level 36): all null for a tool without a place; compartment null for a tool stored directly on a unit. */
+        ToolPlace: {
+            location: components["schemas"]["ToolRef"] | null;
+            unit: components["schemas"]["ToolKindRef"] | null;
+            compartment: components["schemas"]["ToolKindRef"] | null;
+        };
+        /** @description A place tools are stored, such as a garage or a shed (API level 36). */
+        ToolLocation: {
+            id: number;
+            name: string;
+            notes: string;
+            /** @description Sort order among the locations. */
+            position: number;
+            unit_count: number;
+            /** @description The tools stored anywhere in the location. */
+            tool_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 36. */
+        ToolLocationInput: {
+            /** @description 1 to 200 characters. */
+            name: string;
+            /** @description Up to 2000 characters. */
+            notes?: string;
+        };
+        /** @description API level 36. Omitted fields stay as they are. */
+        ToolLocationPatch: {
+            /** @description 1 to 200 characters. */
+            name?: string;
+            /** @description Up to 2000 characters. */
+            notes?: string;
+        };
+        /** @description A storage unit in a location, such as a toolbox or a cabinet, with a grid of columns × rows cells for its compartments (API level 36). */
+        ToolUnit: {
+            id: number;
+            location_id: number;
+            /** @description toolbox, cabinet, shelving, wall or other. */
+            kind: string;
+            name: string;
+            notes: string;
+            /** @description 1 to 50. */
+            columns: number;
+            /** @description 1 to 50. */
+            rows: number;
+            /** @description Sort order within the location. */
+            position: number;
+            compartment_count: number;
+            /** @description The tools stored on the unit or in its compartments. */
+            tool_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A unit with its compartments, by row and column (API level 36). */
+        ToolUnitWithCompartments: components["schemas"]["ToolUnit"] & {
+            compartments: components["schemas"]["ToolCompartment"][];
+        };
+        /** @description A location with its units in order (API level 36). */
+        ToolLocationTree: components["schemas"]["ToolLocation"] & {
+            units: components["schemas"]["ToolUnitWithCompartments"][];
+        };
+        /** @description The whole storage tree of the tool inventory (API level 36). */
+        ToolStorage: {
+            locations: components["schemas"]["ToolLocationTree"][];
+            /** @description The tools without a place. */
+            unstored_count: number;
+        };
+        /** @description API level 36. */
+        ToolUnitInput: {
+            location_id: number;
+            /** @description toolbox, cabinet, shelving, wall or other. */
+            kind: string;
+            /** @description 1 to 200 characters. */
+            name: string;
+            /** @description Up to 2000 characters. */
+            notes?: string;
+            /** @description 1 to 50, otherwise validation.range. */
+            columns: number;
+            /** @description 1 to 50, otherwise validation.range. */
+            rows: number;
+        };
+        /** @description API level 36. Omitted fields stay as they are; see ToolUnitInput. */
+        ToolUnitPatch: {
+            /** @description Moves the unit, last in its new location. */
+            location_id?: number;
+            /** @description toolbox, cabinet, shelving, wall or other. */
+            kind?: string;
+            name?: string;
+            notes?: string;
+            columns?: number;
+            rows?: number;
+        };
+        /** @description A drawer, shelf or bin of a unit, covering col_span × row_span cells of the unit's grid from (col, row), 0-based (API level 36). */
+        ToolCompartment: {
+            id: number;
+            unit_id: number;
+            /** @description drawer, shelf, bin or other. */
+            kind: string;
+            name: string;
+            notes: string;
+            col: number;
+            row: number;
+            col_span: number;
+            row_span: number;
+            tool_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description API level 36. */
+        ToolCompartmentInput: {
+            unit_id: number;
+            /** @description drawer, shelf, bin or other. */
+            kind: string;
+            /** @description 1 to 200 characters. */
+            name: string;
+            /** @description Up to 2000 characters. */
+            notes?: string;
+            /** @description 0-based column of the top-left cell. */
+            col: number;
+            /** @description 0-based row of the top-left cell. */
+            row: number;
+            /** @description Columns covered, default 1. */
+            col_span?: number;
+            /** @description Rows covered, default 1. */
+            row_span?: number;
+        };
+        /** @description API level 36. Omitted fields stay as they are; see ToolCompartmentInput. */
+        ToolCompartmentPatch: {
+            /** @description Moves the compartment with its tools. */
+            unit_id?: number;
+            /** @description drawer, shelf, bin or other. */
+            kind?: string;
+            name?: string;
+            notes?: string;
+            col?: number;
+            row?: number;
+            col_span?: number;
+            row_span?: number;
+        };
+        /** @description A tool of the garage's inventory (API level 36). Sizes are in mm and voltages in V; standard says how to show the size. */
+        Tool: {
+            id: number;
+            name: string;
+            /** @description Free text, e.g. socket; see GET /tool-categories. */
+            category: string;
+            /** @description manual, battery, corded, air, hydraulic, or empty when not set. */
+            power_source: string;
+            size_mm: number | null;
+            /** @description metric, sae, or empty when not set. An sae tool's size is shown in inches. */
+            standard: string;
+            brand: string;
+            model_number: string;
+            voltage_v: number | null;
+            material: string;
+            notes: string;
+            /** @description The unit the tool is stored on directly. */
+            unit_id: number | null;
+            /** @description The compartment the tool is stored in. */
+            compartment_id: number | null;
+            place: components["schemas"]["ToolPlace"];
+            /** @description available, lent, borrowed or missing. */
+            status: string;
+            /** @description Who the tool is lent to or borrowed from; empty for available and missing. */
+            status_person: string;
+            /**
+             * Format: date
+             * @description Since when it is lent or borrowed; null for available and missing.
+             */
+            status_date: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        /** @description A complete tool (API level 36). At most one of unit_id and compartment_id (both: validation.invalid_choice on compartment_id); neither leaves the tool without a place. Unknown ids are validation.invalid_choice on the field. */
+        ToolInput: {
+            /** @description 1 to 200 characters. */
+            name: string;
+            /** @description Up to 100 characters. */
+            category?: string;
+            /** @description manual, battery, corded, air, hydraulic, or empty. */
+            power_source?: string;
+            /** @description Greater than 0, at most 100000. */
+            size_mm?: number | null;
+            /** @description metric, sae, or empty. */
+            standard?: string;
+            brand?: string;
+            model_number?: string;
+            /** @description Greater than 0, at most 1000. */
+            voltage_v?: number | null;
+            material?: string;
+            /** @description Up to 2000 characters. */
+            notes?: string;
+            unit_id?: number | null;
+            compartment_id?: number | null;
+            /** @description available (default), lent, borrowed or missing. */
+            status?: string;
+            /** @description Required for lent and borrowed (validation.required), cleared otherwise. */
+            status_person?: string;
+            /**
+             * Format: date
+             * @description Optional for lent and borrowed, cleared otherwise.
+             */
+            status_date?: string | null;
+        };
+        /** @description A tool in the lists of storage pages and repair projects (API level 36). */
+        ToolSummary: {
+            id: number;
+            name: string;
+            category: string;
+            size_mm: number | null;
+            /** @description metric, sae, or empty. */
+            standard: string;
+            /** @description available, lent, borrowed or missing. */
+            status: string;
+            status_person: string;
+            place: components["schemas"]["ToolPlace"];
+        };
+        /** @description A repair project that needs a tool (API level 36). */
+        ToolRepair: {
+            id: number;
+            title: string;
+            /** @description planned, in_progress, waiting_on_parts or completed. */
+            status: string;
+            vehicle_id: number;
+        };
         Attachment: {
             caption: string;
             created_at: string;
@@ -3005,6 +4864,8 @@ export interface components {
             url: string;
             /** @description Optional ID of the work log entry on the repair project this attachment belongs to. */
             work_log_entry_id?: number | null;
+            /** @description before or after; only on condition report finding photos. API level 37. */
+            phase?: string | null;
         };
         AutofillValue: {
             source_name: string | null;
@@ -3171,7 +5032,7 @@ export interface components {
             by_cost_type: {
                 [key: string]: number;
             };
-            /** @description routine_service_cents, self_repair_cents, since API level 15 accessories_cents (since API level 21 less accessory_refunds_cents), and since API level 27 tyres_cents. */
+            /** @description routine_service_cents, self_repair_cents, since API level 15 accessories_cents (since API level 21 less accessory_refunds_cents), since API level 27 tyres_cents (since API level 38 including the spare wheel), and since API level 35 fuel_cents (fill-ups' total cost, also counted in by_cost_type.other_cents). */
             by_source: {
                 [key: string]: number;
             };
@@ -3292,6 +5153,8 @@ export interface components {
             tyre_sets?: components["schemas"]["HistoryTyreSet"][];
             /** @description Seasonal tyre swap history for the vehicle (API level 27); omitted when empty or without tyres.view. */
             tyre_swaps?: components["schemas"]["HistoryTyreSwap"][];
+            /** @description The vehicle's spare wheel. Since API level 38; omitted when none is recorded or without tyres.view. */
+            spare_wheel?: components["schemas"]["HistorySpareWheel"];
             vehicle: components["schemas"]["HistoryVehicle"];
         };
         HistoryPlanItem: {
@@ -3365,6 +5228,8 @@ export interface components {
             total_cents?: number;
             retired: boolean;
             mounted: boolean;
+            /** @description all, front or rear (API level 38): the axles the set is mounted on, all for both; null when not mounted. */
+            mounted_axle: string | null;
             distance_km: number | null;
             latest_tread: components["schemas"]["HistoryTyreTread"] | null;
             /** @description Only when notes are included. */
@@ -3372,12 +5237,44 @@ export interface components {
             /** @description API level 31. The set's photos and PDFs; empty when attachments are left out. */
             attachments: components["schemas"]["HistoryAttachment"][];
         };
+        /** @description The vehicle's spare wheel (API level 38). Values are metric. */
+        HistorySpareWheel: {
+            /** @description full_size, space_saver or none (no spare: repair kit or run-flat tyres). */
+            kind: string;
+            brand: string;
+            model: string;
+            /** @description Tyre size; empty for kind none. */
+            size: string;
+            /** @description 4-digit WWYY DOT production code or empty. */
+            dot: string;
+            /** @description Tread depth in mm. */
+            tread_mm: number | null;
+            /** @description steel, alloy or other; null when not recorded. */
+            wheel_type: string | null;
+            wheel_size: string;
+            /** @description Where it is stowed: trunk, underneath, tailgate, roof or other; null when not recorded. */
+            location: string | null;
+            /** @description Inflation pressure in bar. */
+            pressure_bar: number | null;
+            /** @description Speed limit of a space saver in km/h; null for other kinds. */
+            max_speed_kmh: number | null;
+            /** Format: date */
+            purchase_date: string | null;
+            /** @description Only when costs are included. */
+            purchase_cost_cents?: number | null;
+            /** Format: date */
+            last_checked_on: string | null;
+            /** @description Only when notes are included. */
+            notes?: string;
+        };
         HistoryTyreSwap: {
             id: number;
             mounted_set_id: number | null;
             mounted_set_name: string;
             unmounted_set_id: number | null;
             unmounted_set_name: string;
+            /** @description all, front or rear (API level 38): the axle the set was mounted on or unmounted from; all for both axles. Swaps recorded before API level 38 are all. */
+            axle: string;
             swapped_on: string;
             odometer_km: number | null;
             meter_readings: components["schemas"]["MeterReading"][];
@@ -3483,6 +5380,8 @@ export interface components {
             displacement_unit: string;
             /** @description API level 22. mm or in: the unit valve clearance, spark plug gap and sag are shown and typed in. They are always sent in mm. */
             length_unit: string;
+            /** @description API level 35. l_per_100km, km_per_l, mpg_us or mpg_uk: the unit fuel economy is shown in (#184). Economy values are always sent as metric distance and volume. */
+            fuel_economy_unit: string;
             /** @description km or mi. Used for new vehicles and distances not tied to a vehicle; a vehicle's distances use its odometer_unit. Distances are always sent in km. */
             distance_unit: string;
             /** @description point or comma: the decimal separator. */
@@ -3507,6 +5406,8 @@ export interface components {
             displacement_unit?: string;
             /** @description API level 22. mm or in: the unit valve clearance, spark plug gap and sag are shown and typed in. They are always sent in mm. */
             length_unit?: string;
+            /** @description API level 35. l_per_100km, km_per_l, mpg_us or mpg_uk: the unit fuel economy is shown in (#184). Economy values are always sent as metric distance and volume. */
+            fuel_economy_unit?: string;
             /** @description km or mi. Used for new vehicles and distances not tied to a vehicle; a vehicle's distances use its odometer_unit. Distances are always sent in km. */
             distance_unit?: string;
             /** @description point or comma: the decimal separator. */
@@ -3667,7 +5568,7 @@ export interface components {
             weekly: boolean;
             /** @description A monthly summary, as weekly. */
             monthly: boolean;
-            /** @description The address was confirmed by link (or set by an administrator for you) and can be used to reset your password; ignored in requests. API level 17. */
+            /** @description The address was confirmed by link (or set by an administrator for you) and can be used to reset your password; ignored in requests. Reminder (due_soon, overdue) and summary (weekly, monthly) mail goes only to a confirmed address (API level 33). API level 17. */
             readonly confirmed?: boolean;
         };
         ImportResult: {
@@ -3697,12 +5598,22 @@ export interface components {
             password_reset?: boolean;
             /** @description Administrators can invite users by email (POST /users/invitations): email is on and TORQ_BASE_URL is set. API level 18. */
             invitations?: boolean;
+            /** @description Users can confirm their own email address by link: email on and TORQ_BASE_URL set. Reminder and digest emails go only to confirmed addresses (API level 33). */
+            email_confirmation?: boolean;
             /** @description The single sign-on provider for the web app's sign-in button, or null when none is configured. API level 20. */
             oidc?: components["schemas"]["OIDCInfo"] | null;
             /** @description False when only administrators may sign in with a password or passkey; everyone else signs in through the provider. API level 20. */
             local_sign_in?: boolean;
             /** @description The optional spec-sheet auto-fill is configured on this server. */
             spec_autofill: boolean;
+            /** @description Upload limit per reference library PDF in MB (TORQ_LIBRARY_MAX_UPLOAD_MB); 0 when uploads are off. API level 34. */
+            library_max_upload_mb?: number;
+            /** @description Pages without text in reference library documents get text recognition (OCR) on this server. API level 34. */
+            ocr?: boolean;
+            /** @description The WebDAV import of the reference library, or null when it is off. label names the service for the import button. API level 34. */
+            webdav?: {
+                label: string;
+            } | null;
             /** @description Sign-in can return a bearer token. */
             token_auth: boolean;
             /** @description torq version of the server. */
@@ -3752,6 +5663,140 @@ export interface components {
             /** @description Empty when not set; otherwise a full http(s) address. */
             privacy_policy_url: string;
             links: components["schemas"]["LegalLink"][];
+        };
+        /** @description A bookmarked page of a library document (API level 34). */
+        LibraryBookmark: {
+            id: number;
+            page: number;
+            /** @description Empty when none. */
+            label: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        LibraryBookmarkInput: {
+            /** @description Page number, from 1; at most the document's page_count once it has been indexed. */
+            page?: number;
+            /** @description At most 200 characters after trimming. */
+            label?: string;
+        };
+        LibraryBookmarkList: {
+            items: components["schemas"]["LibraryBookmark"][];
+        };
+        LibraryCaptionInput: {
+            /** @description At most 500 characters after trimming; empty clears the caption. */
+            caption: string;
+        };
+        /** @description A PDF in the reference library (API level 34). */
+        LibraryDocument: {
+            id: number;
+            /** @description The vehicle the document belongs to; null for a general document (all vehicles). */
+            vehicle_id: number | null;
+            title: string;
+            note: string;
+            /** @description The original file name. */
+            file_name: string;
+            size_bytes: number;
+            /** @description Pages found by indexing; 0 before. */
+            page_count: number;
+            /** @description Pages without extractable or recognised text (scans without OCR). */
+            pages_without_text: number;
+            /** @description Where the file came from: upload or webdav. */
+            source: string;
+            /** @description The path on the WebDAV server for imported files; empty for uploads. */
+            source_path: string;
+            /** @description Indexing state: queued, indexing, ocr (text recognition running), ready or failed. */
+            status: string;
+            /** @description Why indexing failed, an error code (library.unreadable, library.encrypted, library.timeout, library.file_missing); empty otherwise. */
+            failure: string;
+            bookmark_count: number;
+            /** @description The user who added the document; null when unknown or deleted. */
+            created_by_id: number | null;
+            created_at: string;
+            updated_at: string;
+            /** @description When the document last became ready. */
+            indexed_at: string | null;
+            /** @description The caller may change the document (library.write on its vehicle, library.manage for a general document). */
+            can_edit: boolean;
+            /** @description The caller may delete the document (library.delete on its vehicle, library.manage for a general document). */
+            can_delete: boolean;
+        };
+        LibraryDocumentList: {
+            items: components["schemas"]["LibraryDocument"][];
+        };
+        LibraryPage: {
+            /** @description Page number, from 1. */
+            page: number;
+            has_text: boolean;
+            /** @description Where the text came from: pdf (in the file), ocr (recognised) or none (page without text). */
+            text_source: string;
+            /** @description A caption users gave the page; empty when none. */
+            caption: string;
+        };
+        LibraryPageList: {
+            items: components["schemas"]["LibraryPage"][];
+        };
+        LibraryPageText: components["schemas"]["LibraryPage"] & {
+            /** @description The page's normalised text (whitespace collapsed); empty for a page without text. */
+            text: string;
+        };
+        LibrarySearchHit: {
+            document_id: number;
+            document_title: string;
+            /** @description The document's vehicle; null for a general document. */
+            vehicle_id: number | null;
+            page: number;
+            /** @description Plain text around the match from the page text or caption, like the excerpts of GET /search; … marks cut text. */
+            excerpt: string;
+            /** @description Which part matched: text or caption. */
+            match: string;
+        };
+        LibrarySearchResponse: {
+            items: components["schemas"]["LibrarySearchHit"][];
+            /** @description There were more matches than the limit. */
+            truncated: boolean;
+        };
+        /** @description The caller's WebDAV account. username and verified_at are present only when configured is true; the password is never returned. API level 34. */
+        WebDAVCredentials: {
+            configured: boolean;
+            username?: string;
+            /**
+             * Format: date-time
+             * @description When the WebDAV server last accepted the credentials.
+             */
+            verified_at?: string;
+        };
+        WebDAVCredentialsInput: {
+            /** @description 1–200 characters after trimming. */
+            username: string;
+            /** @description 1–1000 characters; an app password where the server offers them. */
+            password: string;
+        };
+        WebDAVEntry: {
+            name: string;
+            /** @description Relative to the account's root, without leading slash; pass it as path to list a folder or import a file. */
+            path: string;
+            /** @description folder or file (files are PDFs). */
+            type: string;
+            /** @description Files only. */
+            size_bytes?: number;
+            /**
+             * Format: date-time
+             * @description Present when the server reports it.
+             */
+            modified_at?: string;
+        };
+        WebDAVListing: {
+            /** @description The listed folder, cleaned; empty for the root. */
+            path: string;
+            items: components["schemas"]["WebDAVEntry"][];
+        };
+        WebDAVImportInput: {
+            /** @description The file, relative to the account's root (as in WebDAVEntry.path). */
+            path: string;
+            /** @description 1–200 characters after trimming; defaults to the file name without .pdf. */
+            title?: string;
+            /** @description The vehicle's ID; null or omitted for a general document. */
+            vehicle_id?: number | null;
         };
         KbaVariant: {
             body_code: string;
@@ -3900,7 +5945,7 @@ export interface components {
             id: number;
             odometer_km: number;
             reading_date: string;
-            /** @description initial, quick_update, service_log, reminder_done or repair_completion. */
+            /** @description initial, quick_update, service_log, reminder_done, repair_completion, (API level 35) fuel_fill_up, (API level 37) condition_report or inspection. */
             source: string;
             /** @description API level 21. Note on the reading; left out when empty or without notes.view. */
             note?: string;
@@ -3916,6 +5961,12 @@ export interface components {
             corrected_at?: string;
             /** @description API level 21. Set on deleted readings, which are listed only while mark_reading_corrections is on. */
             deleted_at?: string;
+            /** @description API level 35. The fuel fill-up this reading belongs to; correct it there. */
+            fuel_fill_up_id?: number;
+            /** @description API level 37. The condition report this reading belongs to; correct it there. */
+            condition_report_id?: number;
+            /** @description API level 37. The inspection this reading belongs to; correct it there. */
+            inspection_id?: number;
         };
         PublicReading: {
             hour_meter_id: number;
@@ -3978,6 +6029,8 @@ export interface components {
             model: string;
             model_year: number | null;
             odometer_unit: string;
+            /** @description Path of GET /shared/{token}/photo; null unless the owner included the photo and the vehicle has one that can be shown (not HEIC/HEIF). API level 32. */
+            photo_url: string | null;
             power_kw: number | null;
             power_unit: string | null;
             power_w: number | null;
@@ -4033,20 +6086,77 @@ export interface components {
             purchase_date: string | null;
             retired: boolean;
             mounted: boolean;
+            /** @description all, front or rear (API level 38): the axles the set is mounted on, all for both; null when not mounted. */
+            mounted_axle: string | null;
             distance_km: number | null;
             latest_tread: components["schemas"]["PublicTyreTread"] | null;
+        };
+        /** @description The vehicle's spare wheel on a public link (API level 38): never purchase cost or notes. */
+        PublicTyreSpareWheel: {
+            /** @description full_size, space_saver or none (no spare: repair kit or run-flat tyres). */
+            kind: string;
+            brand: string;
+            model: string;
+            /** @description Tyre size; empty for kind none. */
+            size: string;
+            /** @description 4-digit WWYY DOT production code or empty. */
+            dot: string;
+            /** @description Tread depth in mm. */
+            tread_mm: number | null;
+            /** @description steel, alloy or other; null when not recorded. */
+            wheel_type: string | null;
+            wheel_size: string;
+            /** @description Where it is stowed: trunk, underneath, tailgate, roof or other; null when not recorded. */
+            location: string | null;
+            /** @description Inflation pressure in bar. */
+            pressure_bar: number | null;
+            /** @description Speed limit of a space saver in km/h; null for other kinds. */
+            max_speed_kmh: number | null;
+            /** Format: date */
+            purchase_date: string | null;
+            /** Format: date */
+            last_checked_on: string | null;
         };
         PublicTyreSwap: {
             mounted_set_id: number | null;
             mounted_set_name: string;
             unmounted_set_id: number | null;
             unmounted_set_name: string;
+            /** @description all, front or rear (API level 38): the axle the set was mounted on or unmounted from; all for both axles. Swaps recorded before API level 38 are all. */
+            axle: string;
             /** Format: date */
             swapped_on: string;
             odometer_km: number | null;
             hours: components["schemas"]["MeterReading"] | null;
         };
-        /** @description The read-only record a share link shows. It never contains notes, attachments, repairs or user data. */
+        PublicRepairPart: {
+            name: string;
+            oem_part_number: string;
+            aftermarket_brand: string;
+            aftermarket_part_number: string;
+            quantity: number;
+            /** @description Null unless the owner included costs. */
+            unit_cost_cents: number | null;
+        };
+        /** @description A completed repair project on a share link (API level 32). Never procedure notes, special tools, torque specs, work log, attachments or fault codes. */
+        PublicRepair: {
+            title: string;
+            /** Format: date */
+            completed_on: string;
+            /** @description The odometer at completion. */
+            odometer_km: number;
+            odometer_recorded: boolean;
+            /** @description The hour meter readings at completion. */
+            meter_readings: components["schemas"]["MeterReading"][];
+            /** @description Null unless the owner included the diagnosis. */
+            symptom: string | null;
+            /** @description Null unless the owner included the diagnosis. */
+            root_cause: string | null;
+            parts: components["schemas"]["PublicRepairPart"][];
+            /** @description Null unless the owner included costs. */
+            parts_total_cents: number | null;
+        };
+        /** @description The read-only record a share link shows. It never contains notes, attachments or user data, and repair projects only when the owner included them. */
         PublicVehicleRecord: {
             branding: {
                 logo_url: string | null;
@@ -4058,9 +6168,13 @@ export interface components {
             tyre_sets: components["schemas"]["PublicTyreSet"][];
             /** @description Empty unless the owner included tyres; never notes. API level 27. */
             tyre_swaps: components["schemas"]["PublicTyreSwap"][];
+            /** @description The vehicle's spare wheel; null unless the owner included tyres and one is recorded. Since API level 38. */
+            spare_wheel?: components["schemas"]["PublicTyreSpareWheel"] | null;
             /** @description The instance defaults, for showing values to a visitor. */
             formats: components["schemas"]["Formats"];
             reminders: components["schemas"]["PublicReminder"][];
+            /** @description Completed repair projects; empty unless the owner included repairs. API level 32. */
+            repairs: components["schemas"]["PublicRepair"][];
             service_logs: components["schemas"]["PublicService"][];
             spec_entries: {
                 label: string;
@@ -4101,6 +6215,8 @@ export interface components {
             remaining_hours: number | null;
             remaining_km: number | null;
             service_category_id: number | null;
+            /** @description API level 37. The inspection type whose latest inspection the reminder follows; such reminders can't be changed, deleted or marked done (409 reminders.inspection_managed), only paused, and are hidden while the vehicle's inspections are off. */
+            inspection_type_id: number | null;
             start_date: string;
             start_hours: number | null;
             start_odometer_km: number;
@@ -4116,7 +6232,7 @@ export interface components {
             /** @description Hours of the reminder's hour meter at the baseline; null for reminders without one. */
             hours: number | null;
             odometer_km: number;
-            /** @description start, unknown, service_log or mark_done. */
+            /** @description start, unknown, service_log, mark_done or inspection (API level 37). */
             source: string;
         };
         ReminderCounts: {
@@ -4173,11 +6289,15 @@ export interface components {
             /** @description Tag names, sorted by name. */
             tags: string[];
             title: string;
+            /** @description API level 36. The inventory tools the project needs, in order (set with PUT /repairs/{id}/tools); empty without tools.view. */
+            tools: components["schemas"]["ToolSummary"][];
             torque_specs: components["schemas"]["TorqueSpec"][];
             total_minutes: number;
             updated_at: string;
             vehicle_id: number;
             work_log: components["schemas"]["RepairWorkLogEntry"][];
+            /** @description API level 37. The record the project was made from (POST /condition-findings/{id}/repair or POST /inspection-defects/{id}/repair); null when there is none or the caller may not see it (condition_reports.view or inspections.view). */
+            origin?: components["schemas"]["RepairOrigin"] | null;
         };
         RepairInput: {
             /** @description The project's priority, or null for none. Omitted on create: the garage's default priority. Omitted on update: unchanged. */
@@ -4404,15 +6524,19 @@ export interface components {
         };
         /** @description A single matching record from whole-garage search (API level 24). */
         SearchHit: {
-            /** @description Record kind: vehicle, service, project, accessory or spec. */
+            /** @description Record kind: vehicle, service, project, accessory, spec or library. library (API level 34) is a page of a reference library document and is returned only when requested in `kinds`; its id is the document id and its title the document title. */
             kind: string;
             id: number;
-            vehicle: components["schemas"]["SearchVehicleRef"];
+            /** @description null only for kind library (general documents). */
+            vehicle: components["schemas"]["SearchVehicleRef"] | null;
             /** Format: date */
             date: string | null;
             title: string;
+            /** @description The field that matched; for kind library text or caption. */
             matched_field: string;
             excerpt: string;
+            /** @description Page number of the matching page; library hits only (API level 34). */
+            page?: number;
         };
         /** @description Whole-garage search results (API level 24). */
         SearchResponse: {
@@ -4453,6 +6577,12 @@ export interface components {
                 plan: components["schemas"]["ServiceItemParts"] | null;
                 /** @description The most recent other service entry item with this category, or null. */
                 last: components["schemas"]["ServiceItemLast"] | null;
+                /** @description API level 38. The most recent other service entry item with this category per axle, latest as for last. front and rear count items for that axle, for both axles or without an axle; both counts items for both axles or without an axle. Each is null without such an item. */
+                last_by_axle: {
+                    front: components["schemas"]["ServiceItemLast"] | null;
+                    rear: components["schemas"]["ServiceItemLast"] | null;
+                    both: components["schemas"]["ServiceItemLast"] | null;
+                };
             }[];
         };
         /** @description What was used for a service item: brand, specification, amount and part numbers. API level 25. */
@@ -4468,6 +6598,8 @@ export interface components {
         /** @description The parts of a service entry item with the entry it belongs to. API level 25. */
         ServiceItemLast: {
             aftermarket_part_number: string;
+            /** @description both, front or rear (API level 38): which axle the item applies to, or null. */
+            axle: string | null;
             brand: string;
             oem_part_number: string;
             odometer_km: number;
@@ -4590,6 +6722,7 @@ export interface components {
         };
         ServiceCategory: {
             archived: boolean;
+            /** @description Key of a built-in category (show its translated name), null for custom ones. Since API level 38 brake_pads and brake_rotors replace brake_pads_rotors, which is archived: items logged with it keep it. */
             builtin_key: string | null;
             custom_name: string | null;
             default_interval_km: number | null;
@@ -4691,6 +6824,12 @@ export interface components {
             include_accessories: boolean;
             /** @description Tyre sets and swap history are shown on the link (API level 27). */
             include_tyres: boolean;
+            /** @description Completed repair projects are shown on the link (API level 32). */
+            include_repairs: boolean;
+            /** @description Symptom and root cause of the shared repair projects are shown; only has an effect while include_repairs is on (API level 32). */
+            include_repair_diagnosis: boolean;
+            /** @description The vehicle photo is shown on the link (API level 32). */
+            include_photo: boolean;
             last_opened_at: string | null;
             /** @description /s/<token>; prefix the server address to get the link. */
             path: string;
@@ -4727,6 +6866,8 @@ export interface components {
             title?: string;
             subtitle?: string;
             entity_id?: number;
+            /** @description Since API level 38, tyre_swap only: the axle the swap mounted or unmounted the set on: all (both axles), front or rear. */
+            axle?: string;
             /** @description False for entries of a vehicle without an odometer, and for accessory entries without a reading; odometer_km is then 0. */
             odometer_recorded: boolean;
             total_cents: number;
@@ -4775,11 +6916,13 @@ export interface components {
             displacement_unit: string;
             /** @description API level 22. mm or in: the unit valve clearance, spark plug gap and sag are shown and typed in. They are always sent in mm. */
             length_unit: string;
+            /** @description API level 35. l_per_100km, km_per_l, mpg_us or mpg_uk: the unit fuel economy is shown in (#184). Economy values are always sent as metric distance and volume. */
+            fuel_economy_unit: string;
             display_name: string;
             /** @description km or mi. Used for new vehicles and distances not tied to a vehicle; a vehicle's distances use its odometer_unit. Distances are always sent in km. */
             distance_unit: string;
             id: number;
-            /** @description en or de. */
+            /** @description Language code of the user's interface, webhook and email text. Every server has en and de and can ship more (for example ca); the list grows without a new API level. Show a code you don't know as en. */
             locale: string;
             /** @description point or comma: the decimal separator. */
             number_format: string;
@@ -4829,6 +6972,7 @@ export interface components {
             /** @description Empty for a pending invitation (see invitation). */
             username: string;
         };
+        /** @description With an API token without vehicles:read (for example in the answer to a reading), vin, license_plate, hsn, tsn, model_year, displacement_cc, displacement_unit, power_kw, power_w, power_unit, fuel_type, avatar_url and shared_by are null and chassis_code and engine_code "". */
         Vehicle: {
             /** @description The caller's per-vehicle permissions on this vehicle (see x-torq-permission). Empty when they may only read it. */
             permissions: string[];
@@ -4865,7 +7009,12 @@ export interface components {
             power_w: number | null;
             /** @description kw, ps or hp: the unit this vehicle's power is shown in. Null means the user's power_unit. */
             power_unit: string | null;
+            /** @description Zero for viewers who may not see reminders and for API tokens without reminders:read. */
             reminder_counts: components["schemas"]["ReminderCounts"];
+            /** @description API level 35. Whether fuel logging is on for the vehicle. Read-only here: switch it with PUT /vehicles/{id}/fuel-logging. */
+            fuel_logging?: boolean;
+            /** @description API level 37. Whether inspections are on for the vehicle. Read-only here: switch them with PUT /vehicles/{id}/inspection-tracking. */
+            inspection_tracking?: boolean;
             tsn: string | null;
             updated_at: string;
             /** @description car or motorcycle. More types may follow; treat unknown values like car. */
@@ -5051,6 +7200,8 @@ export interface components {
     };
     parameters: {
         id: number;
+        /** @description A condition report area: body_paint, interior, underbody_rust, leaks, tyres or brakes; 404 not_found for others (API level 37). */
+        conditionArea: string;
     };
     requestBodies: never;
     headers: never;
@@ -5151,6 +7302,30 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getSharedPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The token of the link (43 characters). */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The photo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     setupStatus: {
         parameters: {
             query?: never;
@@ -5196,6 +7371,8 @@ export interface operations {
                     displacement_unit?: string;
                     /** @description API level 22. mm or in: the unit valve clearance, spark plug gap and sag are shown and typed in. They are always sent in mm. */
                     length_unit?: string;
+                    /** @description API level 35. l_per_100km, km_per_l, mpg_us or mpg_uk: the unit fuel economy is shown in (#184). Economy values are always sent as metric distance and volume. */
+                    fuel_economy_unit?: string;
                     /** @description km or mi. Used for new vehicles and distances not tied to a vehicle; a vehicle's distances use its odometer_unit. Distances are always sent in km. */
                     distance_unit?: string;
                     /** @description point or comma: the decimal separator. */
@@ -6036,6 +8213,8 @@ export interface operations {
                     displacement_unit?: string | null;
                     /** @description API level 22. mm or in: the unit valve clearance, spark plug gap and sag are shown and typed in. They are always sent in mm. */
                     length_unit?: string | null;
+                    /** @description API level 35. l_per_100km, km_per_l, mpg_us or mpg_uk: the unit fuel economy is shown in (#184). Economy values are always sent as metric distance and volume. */
+                    fuel_economy_unit?: string | null;
                     display_name?: string | null;
                     /** @description km or mi. Used for new vehicles and distances not tied to a vehicle; a vehicle's distances use its odometer_unit. Distances are always sent in km. */
                     distance_unit?: string | null;
@@ -6234,6 +8413,71 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getMyWebDAV: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebDAVCredentials"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putMyWebDAV: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebDAVCredentialsInput"];
+            };
+        };
+        responses: {
+            /** @description Stored; the same answer as GET. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebDAVCredentials"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteMyWebDAV: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed; no body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     getMyEmail: {
         parameters: {
             query?: never;
@@ -6408,7 +8652,7 @@ export interface operations {
                     role_id?: number;
                     /** @description Require a second factor for this user. */
                     mfa_required?: boolean;
-                    /** @description Language of the account and the invitation mail: en or de. Defaults to the administrator's. */
+                    /** @description Language of the account and the invitation mail, as the user's locale. Defaults to the administrator's. */
                     locale?: string;
                     /** @description Vehicles to assign, as in PUT /users/{id}/vehicle-access. */
                     vehicles?: components["schemas"]["VehicleAssignment"][];
@@ -6633,7 +8877,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["Role"][];
-                        /** @description Every permission in display order; the list can grow. */
+                        /** @description Every permission in display order; the list can grow. API level 37 adds condition_reports.view, condition_reports.write, condition_reports.delete, inspections.view, inspections.write, inspections.delete and inspection_tracking.manage. */
                         permissions: {
                             key: string;
                             /** @description vehicle (applies to vehicles the user may edit), garage, or view (API level 12: what the user sees on every visible vehicle). */
@@ -8450,9 +10694,9 @@ export interface operations {
             query: {
                 /** @description Search text (2–200 characters after trimming). */
                 q: string;
-                /** @description Restrict search to this visible vehicle. */
+                /** @description Restrict search to this visible vehicle. Library hits then come from this vehicle's documents and the general ones. */
                 vehicle_id?: number;
-                /** @description Comma-separated subset of vehicle, service, project, accessory, spec. Omitted searches all allowed kinds. */
+                /** @description Comma-separated subset of vehicle, service, project, accessory, spec, library. Omitted searches all allowed kinds except library, which is searched only when named here (API level 34) and needs library.view; like other kinds the caller may not see, it is then left out silently. */
                 kinds?: string;
                 /** @description Per-kind result cap (1–100, default 20). */
                 limit?: number;
@@ -8711,6 +10955,37 @@ export interface operations {
                 content: {
                     "application/json": {
                         parts: components["schemas"]["RepairPart"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putRepairTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    tool_ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tools: components["schemas"]["ToolSummary"][];
                     };
                 };
             };
@@ -9203,6 +11478,12 @@ export interface operations {
                     include_accessories?: boolean;
                     /** @description Show the vehicle's tyre sets and swap history (without purchase cost or notes). Needs tyres.view. API level 27. */
                     include_tyres?: boolean;
+                    /** @description Show the vehicle's completed repair projects: title, completion, readings and parts (costs only with include_costs), never procedure notes, special tools, torque specs, work log, attachments or fault codes. Off by default. Needs repairs.view. API level 32. */
+                    include_repairs?: boolean;
+                    /** @description Show the symptom and root cause of the shared repair projects. Only has an effect while include_repairs is on. Off by default. Needs repairs.view. API level 32. */
+                    include_repair_diagnosis?: boolean;
+                    /** @description Show the vehicle photo on the public page and its PDF, re-encoded without metadata. HEIC/HEIF photos can't be shown. Off by default. API level 32. */
+                    include_photo?: boolean;
                 };
             };
         };
@@ -9391,6 +11672,8 @@ export interface operations {
             content: {
                 "application/json": {
                     caption?: string;
+                    /** @description API level 37. before or after; only on condition report finding photos, otherwise validation.failed with validation.invalid on phase. */
+                    phase?: string;
                 };
             };
         };
@@ -9761,6 +12044,88 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getTyreSpareWheel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        spare_wheel: components["schemas"]["TyreSpareWheel"] | null;
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putTyreSpareWheel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TyreSpareWheelInput"];
+            };
+        };
+        responses: {
+            /** @description Replaced. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TyreSpareWheelResponse"];
+                };
+            };
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TyreSpareWheelResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTyreSpareWheel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listTyreSwaps: {
         parameters: {
             query?: never;
@@ -9961,6 +12326,1986 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listFillUps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FillUpList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createFillUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FillUpInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fill_up: components["schemas"]["FillUp"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getFillUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fill_up: components["schemas"]["FillUp"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceFillUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FillUpInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        fill_up: components["schemas"]["FillUp"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteFillUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setFuelLogging: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FuelLoggingInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FuelLoggingResult"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listConditionReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        condition_reports: components["schemas"]["ConditionReportSummary"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createConditionReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionReportInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        condition_report: components["schemas"]["ConditionReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getConditionReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        condition_report: components["schemas"]["ConditionReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceConditionReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionReportInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        condition_report: components["schemas"]["ConditionReport"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteConditionReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadConditionAreaPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+                /** @description A condition report area: body_paint, interior, underbody_rust, leaks, tyres or brakes; 404 not_found for others (API level 37). */
+                area: components["parameters"]["conditionArea"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    caption?: string;
+                    /** @description JPEG, PNG, WebP or HEIC; at most max_upload_mb. */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachment: components["schemas"]["Attachment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createConditionFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+                /** @description A condition report area: body_paint, interior, underbody_rust, leaks, tyres or brakes; 404 not_found for others (API level 37). */
+                area: components["parameters"]["conditionArea"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionFindingInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        finding: components["schemas"]["ConditionFinding"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateConditionFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConditionFindingInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        finding: components["schemas"]["ConditionFinding"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteConditionFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadConditionFindingPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    caption?: string;
+                    /** @description before or after; must come before the file part. */
+                    phase?: string;
+                    /** @description JPEG, PNG, WebP or HEIC; at most max_upload_mb. */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachment: components["schemas"]["Attachment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createRepairFromFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        repair: components["schemas"]["Repair"];
+                        finding: components["schemas"]["ConditionFinding"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listConditionFindingRefs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ConditionFindingRef"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listDamageMarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["DamageMark"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createDamageMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DamageMarkInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        damage_mark: components["schemas"]["DamageMark"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getDamageMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        damage_mark: components["schemas"]["DamageMark"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceDamageMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DamageMarkInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        damage_mark: components["schemas"]["DamageMark"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteDamageMark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadDamageMarkPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    caption?: string;
+                    /** @description JPEG, PNG, WebP or HEIC; at most max_upload_mb. */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachment: components["schemas"]["Attachment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    setInspectionTracking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionTrackingInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        vehicle: components["schemas"]["Vehicle"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listInspectionTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspection_types: components["schemas"]["InspectionType"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createInspectionType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionTypeInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspection_type: components["schemas"]["InspectionType"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateInspectionType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionTypeInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspection_type: components["schemas"]["InspectionType"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteInspectionType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listInspections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspections: components["schemas"]["Inspection"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createInspection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspection: components["schemas"]["Inspection"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getInspection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspection: components["schemas"]["Inspection"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceInspection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        inspection: components["schemas"]["Inspection"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteInspection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadInspectionAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    caption?: string;
+                    /** @description PDF, JPEG, PNG, WebP or HEIC; at most max_upload_mb. */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        attachment: components["schemas"]["Attachment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createRepairFromDefect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        repair: components["schemas"]["Repair"];
+                        inspection: components["schemas"]["Inspection"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getToolStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolStorage"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createToolLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolLocationInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        location: components["schemas"]["ToolLocation"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reorderToolLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getToolLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        location: components["schemas"]["ToolLocation"];
+                        units: components["schemas"]["ToolUnit"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteToolLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateToolLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolLocationPatch"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        location: components["schemas"]["ToolLocation"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reorderToolUnits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createToolUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolUnitInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        unit: components["schemas"]["ToolUnit"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getToolUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        unit: components["schemas"]["ToolUnit"];
+                        location: components["schemas"]["ToolRef"];
+                        compartments: components["schemas"]["ToolCompartment"][];
+                        tools: components["schemas"]["ToolSummary"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteToolUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateToolUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolUnitPatch"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        unit: components["schemas"]["ToolUnit"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createToolCompartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolCompartmentInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        compartment: components["schemas"]["ToolCompartment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getToolCompartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        compartment: components["schemas"]["ToolCompartment"];
+                        location: components["schemas"]["ToolRef"];
+                        unit: components["schemas"]["ToolKindRef"];
+                        tools: components["schemas"]["ToolSummary"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteToolCompartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateToolCompartment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolCompartmentPatch"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        compartment: components["schemas"]["ToolCompartment"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listTools: {
+        parameters: {
+            query?: {
+                /** @description Matches name, category, brand, model_number, material and notes (case-insensitive), or the size when q reads as one: 10mm, 10 mm, 1.5 cm, 3/8, 3/8", 3/8 in, 0.375in (within 0.05 mm). */
+                q?: string;
+                /** @description available, lent, borrowed or missing; other values answer validation.failed. */
+                status?: string;
+                /** @description false lists only the tools without a place. */
+                stored?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tools: components["schemas"]["Tool"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createTool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tool: components["schemas"]["Tool"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getTool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tool: components["schemas"]["Tool"];
+                        repairs: components["schemas"]["ToolRepair"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    replaceTool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        tool: components["schemas"]["Tool"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteTool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listToolCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        categories: string[];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listLibraryDocuments: {
+        parameters: {
+            query?: {
+                /** @description Only this vehicle's documents, plus the general ones. A vehicle the caller can't see leaves only the general documents. */
+                vehicle_id?: number;
+                /** @description true returns only the general documents (and wins over vehicle_id). */
+                general?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryDocumentList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uploadLibraryDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description 1–200 characters after trimming; defaults to the file name without .pdf. */
+                    title?: string;
+                    /** @description At most 2000 characters. */
+                    note?: string;
+                    /** @description The vehicle's ID; empty or omitted for a general document. */
+                    vehicle_id?: string;
+                    /** @description A PDF; at most library_max_upload_mb. */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        document: components["schemas"]["LibraryDocument"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getLibraryDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        document: components["schemas"]["LibraryDocument"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteLibraryDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateLibraryDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description 1–200 characters after trimming. */
+                    title?: string;
+                    /** @description At most 2000 characters. */
+                    note?: string;
+                    /** @description The new vehicle; null moves the document to the general documents. */
+                    vehicle_id?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        document: components["schemas"]["LibraryDocument"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getLibraryFile: {
+        parameters: {
+            query?: {
+                /** @description 1 serves the file as a download (Content-Disposition: attachment). */
+                download?: "1";
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description The requested range of the PDF. */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    reindexLibraryDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted; the document as queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        document: components["schemas"]["LibraryDocument"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listLibraryPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryPageList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getLibraryPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+                /** @description Page number, from 1. */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        page: components["schemas"]["LibraryPageText"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    putLibraryPageCaption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+                /** @description Page number, from 1. */
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryCaptionInput"];
+            };
+        };
+        responses: {
+            /** @description The page without its text. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        page: components["schemas"]["LibraryPage"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listLibraryBookmarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryBookmarkList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createLibraryBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryBookmarkInput"] & unknown;
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bookmark: components["schemas"]["LibraryBookmark"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteLibraryBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateLibraryBookmark: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryBookmarkInput"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bookmark: components["schemas"]["LibraryBookmark"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    searchLibrary: {
+        parameters: {
+            query: {
+                /** @description Search text (2–200 characters after trimming). */
+                q: string;
+                /** @description Only this vehicle's documents, plus the general ones. A vehicle the caller can't see leaves only the general documents. */
+                vehicle_id?: number;
+                /** @description Result cap (1–100, default 20). */
+                limit?: number;
+                /** @description Only pages of these documents; repeat for several (at most 50). Documents that don't exist or that the caller can't see match nothing. */
+                document_id?: number[];
+                /** @description true: only general documents (no vehicle). Values: true, false, 1, 0 (default false). Combined with vehicle_id and document_id, every filter applies. */
+                general?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarySearchResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listWebDAVFiles: {
+        parameters: {
+            query?: {
+                /** @description Folder relative to the account's root, without leading slash; empty or omitted for the root. */
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebDAVListing"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    importWebDAVFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebDAVImportInput"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        document: components["schemas"]["LibraryDocument"];
+                    };
+                };
             };
             default: components["responses"]["Error"];
         };
@@ -10460,6 +14805,8 @@ export interface operations {
                 include_costs?: "true" | "false" | "1" | "0";
                 /** @description Include notes (default true). */
                 include_notes?: "true" | "false" | "1" | "0";
+                /** @description Show the vehicle photo in the header of the PDF (default false; ignored for json and csv). HEIC/HEIF photos are left out. API level 32. */
+                include_photo?: "true" | "false" | "1" | "0";
                 /** @description 0 shows JSON inline instead of as a download. */
                 download?: "0" | "1";
             };
@@ -10501,6 +14848,8 @@ export interface operations {
                     include_costs?: boolean;
                     /** @description Include notes (default true; only if the role sees them). */
                     include_notes?: boolean;
+                    /** @description Show the vehicle photo in the header of the PDF (default false). HEIC/HEIF photos are left out. API level 32. */
+                    include_photo?: boolean;
                 };
             };
         };

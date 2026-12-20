@@ -6,6 +6,7 @@ function makeReminder(overrides: Partial<Reminder> = {}): Reminder {
     vehicle_id: 10,
     title: 'Oil change',
     service_category_id: 1,
+    inspection_type_id: null,
     interval_km: 15000,
     interval_months: 12,
     interval_days: null,
