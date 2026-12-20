@@ -31,7 +31,8 @@
     "scanQr": "QR Scanner",
     "logService": "Log service",
     "newRepair": "New repair",
-    "library": "Library"
+    "library": "Library",
+    "tools": "Tools"
   },
   "search": {
     "title": "Search",
@@ -827,7 +828,10 @@
     "ps": "PS",
     "hp": "hp",
     "mm": "mm",
+    "cm": "cm",
+    "m": "m",
     "in": "in",
+    "ft": "ft",
     "l_per_100km": "L/100 km",
     "km_per_l": "km/L",
     "mpg": "mpg"
@@ -1027,6 +1031,169 @@
         "importing": "Importing…",
         "done": "Imported"
       }
+    }
+  },
+  "tools": {
+    "title": "Tools",
+    "intro": "Where each tool lives: locations, toolboxes and drawers.",
+    "notStored": "Not stored",
+    "notStoredIntro": "Tools without a place in a location, unit or compartment.",
+    "notStoredCount_one": "{{count}} tool not stored",
+    "notStoredCount_other": "{{count}} tools not stored",
+    "toolCount_one": "{{count}} tool",
+    "toolCount_other": "{{count}} tools",
+    "unitCount_one": "{{count}} unit",
+    "unitCount_other": "{{count}} units",
+    "compartmentCount_one": "{{count}} compartment",
+    "compartmentCount_other": "{{count}} compartments",
+    "layout": "{{columns}} × {{rows}}",
+    "empty": "No tools or storage yet. Start with a location such as your garage.",
+    "emptyReadOnly": "The tool inventory is empty.",
+    "noTools": "No tools here yet.",
+    "noUnits": "No units in this location yet.",
+    "noCompartments": "No compartments in this unit yet.",
+    "search": {
+      "label": "Search tools",
+      "placeholder": "Search by name, category, brand, size…",
+      "clear": "Clear search",
+      "none": "No tools match.",
+      "results_one": "{{count}} tool",
+      "results_other": "{{count}} tools"
+    },
+    "filter": {
+      "label": "Filter by status",
+      "all": "All",
+      "available": "Available",
+      "lent": "Lent",
+      "borrowed": "Borrowed",
+      "missing": "Missing"
+    },
+    "actions": {
+      "addLocation": "Add location",
+      "addUnit": "Add unit",
+      "addCompartment": "Add compartment",
+      "addTool": "Add tool",
+      "addToolHere": "Add tool here",
+      "editLocation": "Edit location",
+      "editUnit": "Edit unit",
+      "editCompartment": "Edit compartment",
+      "editTool": "Edit tool",
+      "moveUp": "Move {{name}} up",
+      "moveDown": "Move {{name}} down",
+      "addCompartmentAt": "Add compartment at column {{col}}, row {{row}}",
+      "viewUnstored": "Show unstored tools"
+    },
+    "delete": {
+      "location": "Delete location?",
+      "unit": "Delete unit?",
+      "compartment": "Delete compartment?",
+      "tool": "Delete tool?",
+      "locationBody": "“{{name}}” and every unit and compartment in it will be deleted.",
+      "unitBody": "“{{name}}” and its compartments will be deleted.",
+      "compartmentBody": "“{{name}}” will be deleted.",
+      "keptTools_one": "{{count}} tool inside will be kept as Not stored.",
+      "keptTools_other": "{{count}} tools inside will be kept as Not stored.",
+      "toolBody": "“{{name}}” will be deleted and removed from any repair project that needs it."
+    },
+    "unitKinds": {
+      "toolbox": "Toolbox",
+      "cabinet": "Cabinet",
+      "shelving": "Shelving",
+      "wall": "Wall / pegboard",
+      "other": "Other"
+    },
+    "compartmentKinds": {
+      "drawer": "Drawer",
+      "shelf": "Shelf",
+      "bin": "Bin",
+      "other": "Other"
+    },
+    "powerSources": {
+      "none": "None",
+      "manual": "Manual",
+      "battery": "Battery",
+      "corded": "Corded",
+      "air": "Air",
+      "hydraulic": "Hydraulic"
+    },
+    "standards": {
+      "none": "None",
+      "metric": "Metric",
+      "sae": "SAE (inch)"
+    },
+    "statuses": {
+      "available": "Available",
+      "lent": "Lent",
+      "borrowed": "Borrowed",
+      "missing": "Missing"
+    },
+    "status": {
+      "lentTo": "Lent to {{person}}",
+      "borrowedFrom": "Borrowed from {{person}}",
+      "since": "since {{date}}"
+    },
+    "fields": {
+      "name": "Name",
+      "notes": "Notes",
+      "kind": "Kind",
+      "columns": "Columns",
+      "rows": "Rows",
+      "layoutHint": "The unit's grid, 1 to 50 cells each way.",
+      "location": "Location",
+      "unit": "Unit",
+      "compartment": "Compartment",
+      "column": "Column",
+      "row": "Row",
+      "width": "Width (cells)",
+      "height": "Height (cells)",
+      "positionHint": "Columns count from the left (1), rows from the top (1).",
+      "category": "Category",
+      "powerSource": "Power source",
+      "standard": "Standard",
+      "size": "Size",
+      "sizeUnit": "Size unit",
+      "sizeHint": "Inches also as fractions, e.g. 3/8 or 1 1/4.",
+      "brand": "Brand",
+      "modelNumber": "Model number",
+      "voltage": "Voltage (V)",
+      "material": "Material",
+      "place": "Place",
+      "status": "Status",
+      "statusPerson": "Person",
+      "statusDate": "Date",
+      "onUnit": "On the unit itself",
+      "notStored": "Not stored"
+    },
+    "validation": {
+      "nameRequired": "Enter a name.",
+      "invalidSize": "Enter a valid positive size.",
+      "invalidVoltage": "Enter a valid voltage between 0 and 1000 V.",
+      "invalidGrid": "Enter whole numbers between 1 and 50.",
+      "invalidPosition": "Enter valid grid coordinates and span.",
+      "personRequired": "Enter who the tool is lent to or borrowed from."
+    },
+    "units": {
+      "volt": "V"
+    },
+    "sections": {
+      "storage": "Storage",
+      "locations": "Locations",
+      "units": "Units",
+      "details": "Details",
+      "grid": "Layout",
+      "onUnit": "Tools on the unit",
+      "tools": "Tools",
+      "repairs": "Repair projects"
+    },
+    "repairsIntro": "Projects that need this tool.",
+    "inventoryTools": {
+      "title": "From your tool inventory",
+      "empty": "No inventory tools linked yet.",
+      "add": "Add from inventory",
+      "addTool": "Add {{name}}",
+      "searchPlaceholder": "Search by name or size",
+      "noMatches": "No matching tools.",
+      "remove": "Remove {{name}}"
     }
   }
 }

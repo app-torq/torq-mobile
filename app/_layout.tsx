@@ -238,6 +238,55 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="tools/index"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="tools/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="tools/form"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="tools/locations/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="tools/units/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="tools/compartments/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="webdav"
                   options={{
                     headerShown: true,

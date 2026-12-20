@@ -13,6 +13,8 @@ import {
   repairStatusTone,
 } from '@/features/read/labels';
 import { parseWorkLogDuration, workLogEntryImages } from '@/features/repairs/workLogHelpers';
+import { TOOLS_MIN_API_VERSION } from '@/features/tools/helpers';
+import { RepairToolsSection } from '@/features/tools/RepairToolsSection';
 import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
 import {
   todayIsoDate,
@@ -76,6 +78,7 @@ export default function RepairDetailScreen() {
   const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const showAttachments = canSeeArea(user, 'attachments.view');
   const showNotes = canSeeArea(user, 'notes.view');
+  const showTools = apiVersion >= TOOLS_MIN_API_VERSION && canSeeArea(user, 'tools.view');
   const canWrite = hasUserPermission(user, 'repairs.write', vehicleQuery.data);
   const canAddWorkLog = apiVersion >= 23 && canWrite && showNotes;
   const canEditWorkLog = apiVersion >= 23 && canWrite;
@@ -529,6 +532,15 @@ export default function RepairDetailScreen() {
                 ))}
               </Card>
             </View>
+          ) : null}
+
+          {showTools ? (
+            <RepairToolsSection
+              repairId={rep.id}
+              tools={rep.tools ?? []}
+              canEdit={canWrite}
+              isOffline={isOffline}
+            />
           ) : null}
 
           <View style={styles.section}>

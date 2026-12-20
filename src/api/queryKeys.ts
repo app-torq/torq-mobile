@@ -57,4 +57,12 @@ export const queryKeys = {
     ] as const,
   webdavCredentials: ['me', 'webdav'] as const,
   webdavFiles: (path: string) => ['library', 'webdav', 'files', path] as const,
+  toolStorage: ['tools', 'storage'] as const,
+  toolLocation: (id: string) => ['tools', 'locations', id] as const,
+  toolUnit: (id: string) => ['tools', 'units', id] as const,
+  toolCompartment: (id: string) => ['tools', 'compartments', id] as const,
+  toolsList: (params?: { q?: string; status?: string; stored?: 'false' }) =>
+    ['tools', 'list', params?.q ?? '', params?.status ?? '', params?.stored ?? ''] as const,
+  toolDetail: (id: string) => ['tools', 'detail', id] as const,
+  toolCategories: ['tools', 'categories'] as const,
 };
