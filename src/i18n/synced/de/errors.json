@@ -67,6 +67,7 @@
     "password_too_long": "Zu lang.",
     "length": "Zu kurz oder zu lang.",
     "invalid_choice": "Wähle eine der Optionen.",
+    "invalid": "Ungültiger Wert.",
     "currency_code": "Dreistelliger Code wie EUR.",
     "number": "Gib eine gültige Zahl ein.",
     "positive": "Muss größer als null sein.",
@@ -80,7 +81,8 @@
     "duplicate": "Doppelter Eintrag.",
     "header_value": "Header-Werte dürfen keine Zeilenumbrüche enthalten.",
     "email": "Gib eine E-Mail-Adresse wie name@example.com ein (ohne Namen, ohne Sonderzeichen).",
-    "requires_tls": "Eine Anmeldung braucht SSL/TLS oder STARTTLS."
+    "requires_tls": "Eine Anmeldung braucht SSL/TLS oder STARTTLS.",
+    "out_of_bounds": "Liegt außerhalb des Rasters der Einheit."
   },
   "vehicle": {
     "confirm_name_mismatch": "Der Name stimmt nicht überein.",
@@ -121,7 +123,8 @@
     "too_large": "Die Datei ist größer als {{max_mb}} MB.",
     "type_not_allowed": "Erlaubt sind nur JPEG-, PNG-, WebP-, HEIC-Bilder und PDF-Dateien, bei Datenblatt-Einträgen auch ZIP-Archive.",
     "empty": "Die Datei ist leer.",
-    "missing_file": "Es wurde keine Datei gesendet."
+    "missing_file": "Es wurde keine Datei gesendet.",
+    "not_image": "Hier sind nur JPEG-, PNG-, WebP- und HEIC-Bilder erlaubt."
   },
   "repair": {
     "completed_before_started": "Der Abschluss darf nicht vor dem Beginn liegen.",
@@ -202,7 +205,7 @@
     "failed": "Senden fehlgeschlagen.",
     "not_configured": "E-Mail ist nicht eingerichtet oder ausgeschaltet.",
     "managed_by_environment": "Der Mailserver ist über Umgebungsvariablen festgelegt.",
-    "reset_unavailable": "Passwort zurücksetzen per E-Mail ist auf diesem Server nicht verfügbar.",
+    "reset_unavailable": "Auf diesem Server können keine E-Mail-Links verschickt werden: Bitte deinen Administrator, E-Mail und die öffentliche Adresse einzurichten.",
     "link_expired": "Der Link ist abgelaufen, bevor die E-Mail gesendet werden konnte.",
     "recipient_changed": "Nicht gesendet: Der Empfänger wurde deaktiviert oder gelöscht, hat seine Adresse geändert oder vor dem Versand den Zugriff verloren.",
     "invitations_unavailable": "Einladungen brauchen eingeschaltete E-Mail und TORQ_BASE_URL.",
@@ -222,5 +225,44 @@
     "cannot_retire_mounted": "Demontiere diesen Reifensatz, bevor du ihn ausmusterst.",
     "cannot_mount_retired": "Ein ausgemusterter Reifensatz kann nicht montiert werden.",
     "already_mounted": "Dieser Reifensatz ist bereits montiert."
+  },
+  "fuel": {
+    "logging_off": "Die Kraftstofferfassung ist für dieses Fahrzeug ausgeschaltet. Schalte sie unter „Fahrzeug bearbeiten“ ein, um Tankvorgänge zu ändern."
+  },
+  "condition": {
+    "finding_has_repair": "Aus diesem Befund wurde bereits ein Reparaturprojekt erstellt."
+  },
+  "damage_marks": {
+    "limit_reached": "Dieses Fahrzeug hat bereits die Höchstzahl von 500 Schadensmarkierungen."
+  },
+  "inspections": {
+    "tracking_off": "Prüfungen sind für dieses Fahrzeug ausgeschaltet.",
+    "type_name_taken": "Für dieses Fahrzeug gibt es schon eine Prüfung mit diesem Namen.",
+    "defect_has_repair": "Aus diesem Mangel wurde bereits ein Reparaturprojekt erstellt.",
+    "next_due_before_inspection": "Die nächste Fälligkeit darf nicht vor dem Prüfdatum liegen."
+  },
+  "reminders": {
+    "inspection_managed": "Diese Erinnerung folgt den Prüfungen des Fahrzeugs. Erfasse eine Prüfung, um sie zu aktualisieren."
+  },
+  "tools": {
+    "cells_taken": "Diese Felder belegt schon ein anderes Fach.",
+    "layout_too_small": "Einige Fächer passen dann nicht mehr: {{compartments}}. Verschiebe sie oder ändere zuerst ihre Größe."
+  },
+  "library": {
+    "not_pdf": "Zur Bibliothek können nur PDF-Dateien hinzugefügt werden.",
+    "too_large": "Das PDF ist größer als {{max_mb}} MB.",
+    "not_indexed": "Die Seiten des Dokuments sind noch nicht indiziert.",
+    "unreadable": "Das PDF kann nicht gelesen werden.",
+    "encrypted": "Das PDF ist passwortgeschützt. Entferne das Passwort und lade es erneut hoch.",
+    "timeout": "Das Lesen des PDFs hat zu lange gedauert.",
+    "file_missing": "Die Datei fehlt im Datenverzeichnis des Servers."
+  },
+  "webdav": {
+    "disabled": "Der WebDAV-Import ist auf diesem Server nicht aktiviert.",
+    "not_configured": "Verbinde zuerst dein WebDAV-Konto.",
+    "credentials_invalid": "Der WebDAV-Server hat Benutzername oder Passwort abgelehnt.",
+    "unreachable": "Der WebDAV-Server ist nicht erreichbar. Versuche es später erneut.",
+    "path_invalid": "Dieser Pfad ist ungültig.",
+    "listing_too_large": "Dieser Ordner hat zu viele Einträge, um sie anzuzeigen."
   }
 }

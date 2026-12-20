@@ -68,6 +68,10 @@ export async function uploadAttachment(params: UploadAttachmentParams): Promise<
     throw parseApiError(response.status, body);
   }
 
+  if (!body || typeof body !== 'object' || !('attachment' in body)) {
+    throw parseApiError(response.status, body);
+  }
+
   const parsed = body as { attachment: Attachment };
   return parsed.attachment;
 }

@@ -27,6 +27,7 @@ function makeUser(overrides: Partial<User> = {}): User {
     displacement_unit: 'cc',
     power_unit: 'kw',
     length_unit: 'mm',
+    fuel_economy_unit: 'l_per_100km',
     priority_display: 'both',
     card_tag_limit: 3,
     mfa_enabled: false,

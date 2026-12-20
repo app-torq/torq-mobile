@@ -67,6 +67,7 @@
     "password_too_long": "Too long.",
     "length": "Too short or too long.",
     "invalid_choice": "Choose one of the options.",
+    "invalid": "Invalid value.",
     "currency_code": "Use a three-letter code such as EUR.",
     "number": "Enter a valid number.",
     "positive": "Must be greater than zero.",
@@ -80,7 +81,8 @@
     "duplicate": "Duplicate entry.",
     "header_value": "Header values must not contain line breaks.",
     "email": "Enter an email address like name@example.com (no name, no special characters).",
-    "requires_tls": "Signing in needs SSL/TLS or STARTTLS."
+    "requires_tls": "Signing in needs SSL/TLS or STARTTLS.",
+    "out_of_bounds": "Outside the unit's grid."
   },
   "vehicle": {
     "confirm_name_mismatch": "The name does not match.",
@@ -121,7 +123,8 @@
     "too_large": "The file is larger than {{max_mb}} MB.",
     "type_not_allowed": "Only JPEG, PNG, WebP, HEIC images and PDF files are allowed, and ZIP archives on spec entries.",
     "empty": "The file is empty.",
-    "missing_file": "No file was sent."
+    "missing_file": "No file was sent.",
+    "not_image": "Only JPEG, PNG, WebP and HEIC images are allowed here."
   },
   "repair": {
     "completed_before_started": "Completion cannot be before the start date.",
@@ -202,7 +205,7 @@
     "failed": "Sending failed.",
     "not_configured": "Email isn't set up or is switched off.",
     "managed_by_environment": "The mail server is set by environment variables.",
-    "reset_unavailable": "Password reset by email isn't available on this server.",
+    "reset_unavailable": "Email links can't be sent on this server: ask your administrator to set up email and the public address.",
     "link_expired": "The link expired before the email could be sent.",
     "recipient_changed": "Not sent: the recipient was disabled or deleted, changed their address or lost access before it could be sent.",
     "invitations_unavailable": "Invitations need email switched on and TORQ_BASE_URL set.",
@@ -222,5 +225,44 @@
     "cannot_retire_mounted": "Unmount this tyre set before retiring it.",
     "cannot_mount_retired": "A retired tyre set cannot be mounted.",
     "already_mounted": "This tyre set is already mounted."
+  },
+  "fuel": {
+    "logging_off": "Fuel logging is switched off for this vehicle. Switch it on in Edit vehicle to change fill-ups."
+  },
+  "condition": {
+    "finding_has_repair": "A repair project has already been created from this finding."
+  },
+  "damage_marks": {
+    "limit_reached": "This vehicle already has the maximum of 500 damage marks."
+  },
+  "inspections": {
+    "tracking_off": "Inspections are switched off for this vehicle.",
+    "type_name_taken": "An inspection with this name already exists for this vehicle.",
+    "defect_has_repair": "A repair project has already been created from this defect.",
+    "next_due_before_inspection": "The next due date cannot be before the inspection date."
+  },
+  "reminders": {
+    "inspection_managed": "This reminder follows the vehicle's inspections. Record an inspection to update it."
+  },
+  "tools": {
+    "cells_taken": "Another compartment already uses these cells.",
+    "layout_too_small": "Some compartments no longer fit: {{compartments}}. Move or resize them first."
+  },
+  "library": {
+    "not_pdf": "Only PDF files can be added to the library.",
+    "too_large": "The PDF is larger than {{max_mb}} MB.",
+    "not_indexed": "The document's pages haven't been indexed yet.",
+    "unreadable": "The PDF can't be read.",
+    "encrypted": "The PDF is password-protected. Remove the password and upload it again.",
+    "timeout": "Reading the PDF took too long.",
+    "file_missing": "The file is missing from the server's data directory."
+  },
+  "webdav": {
+    "disabled": "The WebDAV import is not enabled on this server.",
+    "not_configured": "Connect your WebDAV account first.",
+    "credentials_invalid": "The WebDAV server rejected the user name or password.",
+    "unreachable": "The WebDAV server can't be reached. Try again later.",
+    "path_invalid": "This path is not valid.",
+    "listing_too_large": "This folder has too many entries to show."
   }
 }

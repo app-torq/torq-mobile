@@ -35,6 +35,7 @@ function makeSet(overrides: Partial<TyreSet>): TyreSet {
     retired: false,
     notes: '',
     mounted: false,
+    mounted_axle: null,
     distance_km: 0,
     latest_tread: null,
     tread_count: 0,
