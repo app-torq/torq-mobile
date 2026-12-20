@@ -101,13 +101,13 @@ export function useServiceCategories() {
   });
 }
 
-export function useServiceItemDefaults(vehicleId: number) {
+export function useServiceItemDefaults(vehicleId: number, excludeServiceLogId?: number) {
   const { client, status, instance, serverInfo } = useAuth();
   const track = useTrackedFetch();
   const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
 
   return useQuery({
-    queryKey: queryKeys.serviceItemDefaults(String(vehicleId)),
+    queryKey: queryKeys.serviceItemDefaults(String(vehicleId), excludeServiceLogId),
     enabled:
       status === 'authenticated' &&
       Boolean(client) &&
@@ -116,7 +116,12 @@ export function useServiceItemDefaults(vehicleId: number) {
     queryFn: async () => {
       const res = await track(
         client!.GET('/vehicles/{id}/service-item-defaults', {
-          params: { path: { id: vehicleId } },
+          params: {
+            path: { id: vehicleId },
+            ...(excludeServiceLogId !== undefined
+              ? { query: { exclude_service_log_id: excludeServiceLogId } }
+              : {}),
+          },
         }),
       );
       return res.items;

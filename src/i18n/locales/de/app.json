@@ -560,6 +560,9 @@
     "air_filter": "Luftfilter",
     "cabin_filter": "Innenraumfilter",
     "spark_plugs": "Zündkerzen",
+    "brake_pads_rotors": "Bremsbeläge/-scheiben",
+    "brake_pads": "Bremsbeläge",
+    "brake_rotors": "Bremsscheiben",
     "brakes": "Bremsen",
     "tires": "Reifen",
     "battery": "Batterie",
@@ -584,6 +587,7 @@
     },
     "serviceLog": {
       "newTitle": "Wartung eintragen",
+      "editTitle": "Wartungseintrag bearbeiten",
       "addButton": "Wartung eintragen",
       "dateLabel": "Wartungsdatum",
       "odometerLabel": "Kilometerstand ({{unit}})",

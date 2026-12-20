@@ -75,6 +75,44 @@ export function useCreateServiceLog() {
   });
 }
 
+export function useUpdateServiceLog(logId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['ServiceLogInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PUT('/service-logs/{id}', {
+          params: { path: { id: logId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.serviceLog(String(logId)) });
+      if (variables.vehicle_id) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.vehicle(String(variables.vehicle_id)),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.serviceLogs(String(variables.vehicle_id)),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.serviceItemDefaults(String(variables.vehicle_id)),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.reminders(String(variables.vehicle_id)),
+        });
+      }
+      void queryClient.invalidateQueries({ queryKey: queryKeys.serviceLogs() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders() });
+    },
+  });
+}
+
 export function useCreateRepair() {
   const { client } = useAuth();
   const queryClient = useQueryClient();

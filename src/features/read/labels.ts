@@ -81,7 +81,7 @@ export function fuelTypeLabel(fuelType: string | null | undefined, t: TFunction)
 
 export function categoryName(
   categoryId: number,
-  categories: ServiceCategory[] | undefined,
+  categories: readonly ServiceCategory[] | undefined,
   t: TFunction,
 ): string {
   const cat = categories?.find((c) => c.id === categoryId);

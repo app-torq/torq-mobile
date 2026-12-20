@@ -1,8 +1,9 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useServiceCategories, useServiceLog, useVehicle } from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
@@ -12,6 +13,7 @@ import { safeQuantityUnit, useFormatter, vehicleDistanceUnit } from '@/lib/useFo
 import {
   AuthenticatedImage,
   Badge,
+  Button,
   Card,
   colors,
   ErrorState,
@@ -26,7 +28,9 @@ import {
 
 export default function ServiceLogDetailScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { user } = useAuth();
+  const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
   const logId = Number(params.id);
@@ -73,6 +77,21 @@ export default function ServiceLogDetailScreen() {
 
       {log ? (
         <>
+          {hasUserPermission(user, 'service_logs.write', vehicleQuery.data) ? (
+            <Button
+              label={t('common.edit')}
+              variant="secondary"
+              disabled={isOffline}
+              onPress={() =>
+                router.push({
+                  pathname: '/service-logs/edit',
+                  params: { id: String(log.id) },
+                })
+              }
+              testID="service-log-edit-button"
+            />
+          ) : null}
+
           <Card style={styles.listCard}>
             <ListRow title={t('logbook.entryTitle')} subtitle={fmt.date(log.service_date)} />
             {log.odometer_recorded ? (

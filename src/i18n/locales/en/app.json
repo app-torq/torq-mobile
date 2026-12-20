@@ -560,6 +560,9 @@
     "air_filter": "Air filter",
     "cabin_filter": "Cabin filter",
     "spark_plugs": "Spark plugs",
+    "brake_pads_rotors": "Brake Pads/Rotors",
+    "brake_pads": "Brake Pads",
+    "brake_rotors": "Brake Rotors",
     "brakes": "Brakes",
     "tires": "Tyres",
     "battery": "Battery",
@@ -584,6 +587,7 @@
     },
     "serviceLog": {
       "newTitle": "Log service",
+      "editTitle": "Edit service entry",
       "addButton": "Log service",
       "dateLabel": "Service date",
       "odometerLabel": "Odometer ({{unit}})",

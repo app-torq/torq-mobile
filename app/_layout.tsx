@@ -205,6 +205,15 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="service-logs/edit"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="service-logs/[id]"
                   options={{
                     headerShown: true,
