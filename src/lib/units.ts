@@ -119,9 +119,10 @@ export const POWER: Record<PowerUnit, UnitSpec> = {
 
 /**
  * Small lengths, stored in mm, per kind: "fine" for valve clearance and spark
- * plug gap (shown with all decimals), "sag" for suspension sag.
+ * plug gap (shown with all decimals), "sag" for suspension sag, "tread" for
+ * tyre tread depth, and "wear" for brake pad and disc thicknesses.
  */
-export type LengthKind = 'fine' | 'sag';
+export type LengthKind = 'fine' | 'sag' | 'tread' | 'wear';
 export const LENGTH: Record<LengthKind, Record<LengthUnit, UnitSpec>> = {
   fine: {
     mm: { factor: 1, decimals: 2, label: 'mm' },
@@ -130,6 +131,14 @@ export const LENGTH: Record<LengthKind, Record<LengthUnit, UnitSpec>> = {
   sag: {
     mm: { factor: 1, decimals: 1, label: 'mm' },
     in: { factor: 25.4, decimals: 2, label: 'in' },
+  },
+  tread: {
+    mm: { factor: 1, decimals: 1, label: 'mm' },
+    in: { factor: 25.4, decimals: 2, label: 'in' },
+  },
+  wear: {
+    mm: { factor: 1, decimals: 1, label: 'mm' },
+    in: { factor: 25.4, decimals: 3, label: 'in' },
   },
 };
 

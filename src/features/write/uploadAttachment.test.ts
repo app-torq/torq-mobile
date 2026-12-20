@@ -194,4 +194,52 @@ describe('uploadAttachment', () => {
       spy.mockRestore();
     }
   });
+
+  it('appends phase before file when uploading a condition finding photo', async () => {
+    const appendedKeys: string[] = [];
+    const origAppend = FormData.prototype.append;
+    const spy = jest.spyOn(FormData.prototype, 'append').mockImplementation(function (
+      this: FormData,
+      ...args: Parameters<FormData['append']>
+    ) {
+      appendedKeys.push(args[0]);
+      return origAppend.apply(this, args);
+    });
+
+    const fetchMock = jest.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          attachment: {
+            id: 88,
+            caption: '',
+            created_at: '2026-12-21T00:00:00Z',
+            mime_type: 'image/jpeg',
+            original_name: 'after.jpg',
+            size_bytes: 1000,
+            url: '/api/v1/attachments/88',
+            phase: 'after',
+          },
+        }),
+        { status: 201, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    try {
+      await uploadAttachment({
+        serverUrl: 'https://torq.example.com',
+        token: 'tok_secret',
+        userAgent: 'torq/0.1.0',
+        endpoint: '/condition-findings/42/attachments',
+        uri: 'file:///tmp/after.jpg',
+        fileName: 'after.jpg',
+        mimeType: 'image/jpeg',
+        phase: 'after',
+        fetch: fetchMock,
+      });
+      expect(appendedKeys.indexOf('phase')).toBe(0);
+      expect(appendedKeys.indexOf('file')).toBeGreaterThan(0);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'reac
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
+import { CONDITION_REPORTS_MIN_API_VERSION } from '@/features/condition/helpers';
 import {
   type ExportFormat,
   exportVehicleHistory,
@@ -56,6 +57,7 @@ export default function VehicleOverviewScreen() {
   const showFuel = canSeeArea(user, 'fuel.view');
   const showAccessories = canSeeArea(user, 'accessories.view');
   const showLibrary = canSeeArea(user, 'library.view');
+  const showCondition = canSeeArea(user, 'condition_reports.view');
 
   if (vehicleQuery.isPending && !v) {
     return (
@@ -302,6 +304,19 @@ export default function VehicleOverviewScreen() {
                     })
                   }
                   testID="vehicle-library-row"
+                />
+              ) : null}
+              {apiVersion >= CONDITION_REPORTS_MIN_API_VERSION && showCondition ? (
+                <ListRow
+                  title={t('vehicles.conditionReports')}
+                  subtitle={t('vehicles.conditionReportsSubtitle')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vehicles/[id]/condition',
+                      params: { id: String(v.id) },
+                    })
+                  }
+                  testID="vehicle-condition-row"
                 />
               ) : null}
               {showReminders ? (

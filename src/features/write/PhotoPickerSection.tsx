@@ -8,20 +8,23 @@ import { useAuth } from '@/auth';
 import { translateError } from '@/i18n/translateError';
 import { Button, Card, colors, spacing, typography } from '@/theme';
 
-import { uploadAttachment } from './uploadAttachment';
+import { type AttachmentEndpoint, uploadAttachment } from './uploadAttachment';
 
 export interface PhotoPickerSectionProps {
-  endpoint:
-    | `/service-logs/${number}/attachments`
-    | `/repairs/${number}/attachments`
-    | `/tyre-sets/${number}/attachments`;
+  endpoint: AttachmentEndpoint;
   workLogEntryId?: number;
+  phase?: 'before' | 'after';
+  title?: string;
+  testIdPrefix?: string;
   onUploaded: () => void;
 }
 
 export function PhotoPickerSection({
   endpoint,
   workLogEntryId,
+  phase,
+  title,
+  testIdPrefix = 'photo',
   onUploaded,
 }: PhotoPickerSectionProps) {
   const { t } = useTranslation();
@@ -75,6 +78,7 @@ export function PhotoPickerSection({
         fileName,
         mimeType,
         workLogEntryId,
+        phase,
       });
       onUploaded();
     } catch (err) {
@@ -86,7 +90,7 @@ export function PhotoPickerSection({
 
   return (
     <Card style={styles.card}>
-      <Text style={styles.title}>{t('write.photos.addTitle')}</Text>
+      <Text style={styles.title}>{title ?? t('write.photos.addTitle')}</Text>
       {isOffline ? (
         <Text style={styles.muted}>{t('offline.writeDisabled')}</Text>
       ) : null}
@@ -103,7 +107,7 @@ export function PhotoPickerSection({
           loading={uploading}
           onPress={() => void pickAndUpload('camera')}
           style={styles.button}
-          testID="photo-camera-button"
+          testID={`${testIdPrefix}-camera-button`}
         />
         <Button
           label={t('write.photos.chooseLibrary')}
@@ -111,7 +115,7 @@ export function PhotoPickerSection({
           disabled={isOffline || uploading}
           onPress={() => void pickAndUpload('library')}
           style={styles.button}
-          testID="photo-library-button"
+          testID={`${testIdPrefix}-library-button`}
         />
       </View>
     </Card>
