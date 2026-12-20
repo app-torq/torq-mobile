@@ -9,13 +9,17 @@ import {
 import {
   DISPLACEMENT,
   DISTANCE,
+  FUEL_VOLUME,
   LENGTH,
   POWER,
   PRESSURE,
   QUANTITY,
   TORQUE,
   UNIT_PRESETS,
+  economyIn,
   fromMetric,
+  fuelPriceSpec,
+  fuelVolumeUnit,
   kmIn,
   presetOf,
   toMetric,
@@ -86,5 +90,37 @@ describe('small lengths', () => {
     expect(UNIT_PRESETS.us.length_unit).toBe('in');
     expect(UNIT_PRESETS.metric.length_unit).toBe('mm');
     expect(UNIT_PRESETS.uk.length_unit).toBe('mm');
+  });
+});
+
+describe('fuel units and economy', () => {
+  it('maps volume preference to litres or US gallons', () => {
+    expect(fuelVolumeUnit('l')).toBe('l');
+    expect(fuelVolumeUnit(undefined)).toBe('l');
+    expect(fuelVolumeUnit('qt')).toBe('gal');
+  });
+
+  it('converts fuel economy across all four units', () => {
+    // 42 L over 600 km = 7.0 L/100 km
+    expect(economyIn(600, 42000, 'l_per_100km')).toBeCloseTo(7.0, 5);
+    expect(economyIn(600, 42000, 'km_per_l')).toBeCloseTo(600 / 42, 5);
+    expect(economyIn(600, 42000, 'mpg_us')).toBeCloseTo(33.602, 2);
+    expect(economyIn(600, 42000, 'mpg_uk')).toBeCloseTo(40.354, 2);
+    expect(economyIn(0, 42000, 'l_per_100km')).toBeNull();
+    expect(economyIn(600, 0, 'l_per_100km')).toBeNull();
+    expect(economyIn(-10, 42000, 'l_per_100km')).toBeNull();
+  });
+
+  it('converts fuel volume and price per unit to and from metric', () => {
+    expect(toMetric(42.15, FUEL_VOLUME.l, true)).toBe(42150);
+    expect(toMetric(10, FUEL_VOLUME.gal, true)).toBe(37854);
+
+    const perLitre = fuelPriceSpec('l');
+    expect(fromMetric(179.9, perLitre)).toBeCloseTo(1.799, 4);
+    expect(toMetric(1.799, perLitre, false)).toBeCloseTo(179.9, 4);
+
+    const perGallon = fuelPriceSpec('gal');
+    expect(fromMetric(100, perGallon)).toBeCloseTo(3.7854, 3);
+    expect(toMetric(3.785, perGallon, false)).toBeCloseTo(99.9891, 3);
   });
 });

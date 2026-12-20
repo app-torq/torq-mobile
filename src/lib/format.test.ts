@@ -32,6 +32,9 @@ const units = (u: string) =>
     min: 'min',
     mm: 'mm',
     in: 'in',
+    l_per_100km: 'L/100 km',
+    km_per_l: 'km/L',
+    mpg: 'mpg',
   })[u] ?? u;
 const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
@@ -103,6 +106,28 @@ describe('createFormatter', () => {
   it('replaces the currency part with a custom symbol', () => {
     const f = createFormatter({ ...comma, currencyCode: 'CHF', currencySymbol: 'CHF' }, units);
     expect(nbsp(f.money(12345))).toBe('123,45 CHF');
+  });
+
+  it('formats fuel volume, price per unit, and economy', () => {
+    const de = createFormatter({ ...comma, fuelEconomyUnit: 'l_per_100km' }, units);
+    expect(nbsp(de.fuelVolume(42150))).toBe('42,15 L');
+    expect(nbsp(de.fuelPrice(179.9))).toBe('1,799 €/L');
+    expect(nbsp(de.economy(600, 42000) ?? '')).toBe('7,0 L/100 km');
+    expect(de.economy(0, 42000)).toBeNull();
+
+    const us = createFormatter(
+      { ...point, volumeUnit: 'qt', fuelEconomyUnit: 'mpg_us' },
+      units,
+    );
+    expect(nbsp(us.fuelVolume(37854))).toBe('10 gal');
+    expect(nbsp(us.fuelPrice(100))).toBe('$3.785/gal');
+    expect(nbsp(us.economy(600, 42000) ?? '')).toBe('33.6 mpg');
+
+    const kmPerL = createFormatter({ ...point, fuelEconomyUnit: 'km_per_l' }, units);
+    expect(nbsp(kmPerL.economy(600, 42000) ?? '')).toBe('14.3 km/L');
+
+    const uk = createFormatter({ ...point, fuelEconomyUnit: 'mpg_uk' }, units);
+    expect(nbsp(uk.economy(600, 42000) ?? '')).toBe('40.4 mpg');
   });
 
   it('formats power with derived PS and displacement in cm³', () => {

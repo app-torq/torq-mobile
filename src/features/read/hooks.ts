@@ -378,6 +378,54 @@ export function useTyreTread(tyreSetId: number) {
   });
 }
 
+export function useVehicleFillUps(vehicleId: number, options?: { enabled?: boolean }) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.fillUps(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 35 &&
+      canSeeArea(user, 'fuel.view') &&
+      (options?.enabled ?? true),
+    queryFn: () =>
+      track(
+        client!.GET('/vehicles/{id}/fill-ups', {
+          params: { path: { id: vehicleId } },
+        }),
+      ),
+  });
+}
+
+export function useFillUp(fillUpId: number, options?: { enabled?: boolean }) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.fillUp(String(fillUpId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(fillUpId) &&
+      apiVersion >= 35 &&
+      canSeeArea(user, 'fuel.view') &&
+      (options?.enabled ?? true),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/fill-ups/{id}', {
+          params: { path: { id: fillUpId } },
+        }),
+      );
+      return res.fill_up;
+    },
+  });
+}
+
 export function useVehicleAccessories(vehicleId: number) {
   const { client, status, user, instance, serverInfo } = useAuth();
   const track = useTrackedFetch();

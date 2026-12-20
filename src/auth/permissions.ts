@@ -10,6 +10,7 @@ export type SeeArea =
   | 'attachments.view'
   | 'accessories.view'
   | 'tyres.view'
+  | 'fuel.view'
   | 'reports.view'
   | 'costs.view'
   | 'notes.view';
@@ -28,6 +29,9 @@ export type WritePermission =
   | 'accessories.delete'
   | 'tyres.write'
   | 'tyres.delete'
+  | 'fuel.write'
+  | 'fuel.delete'
+  | 'fuel_logging.manage'
   | 'categories.manage'
   | 'repair_lists.manage'
   | 'shares.manage'

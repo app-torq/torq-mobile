@@ -180,6 +180,13 @@
     "presetMetric": "Metrisch (km, L, Nm, bar)",
     "presetUs": "US (mi, qt, lb-ft, psi)",
     "presetUk": "UK (mi, L, Nm, psi)",
+    "fuelEconomyUnit": "Verbrauch",
+    "fuelEconomyOptions": {
+      "l_per_100km": "l/100 km",
+      "km_per_l": "km/l",
+      "mpg_us": "mpg (US)",
+      "mpg_uk": "mpg (UK)"
+    },
     "aboutSection": "Über",
     "aboutAndLicenses": "Über & Lizenzen",
     "aboutSubtitle": "App-Version, Open-Source-Lizenzen & Katalognachweise"
@@ -284,6 +291,9 @@
     "logbookSubtitle": "Wartungshistorie & Teile",
     "tyres": "Reifen & Räder",
     "tyresSubtitle": "Sätze, Saisonwechsel & Profiltiefe",
+    "fuelLog": "Kraftstoff",
+    "fuelLogSubtitle": "Tankvorgänge, Kraftstoffkosten & Verbrauch",
+    "fuelLogSubtitleOff": "Kraftstofferfassung ist aus",
     "accessories": "Zubehör",
     "accessoriesSubtitle": "Verbaute & ausgebaute Teile und Erweiterungen",
     "reminders": "Erinnerungen",
@@ -797,6 +807,72 @@
     "ps": "PS",
     "hp": "hp",
     "mm": "mm",
-    "in": "in"
+    "in": "in",
+    "l_per_100km": "L/100 km",
+    "km_per_l": "km/L",
+    "mpg": "mpg"
+  },
+  "fuel": {
+    "title": "Kraftstoff",
+    "intro": "Tankvorgänge, Kraftstoffkosten und Verbrauch zwischen Volltankungen.",
+    "add": "Tankvorgang erfassen",
+    "edit": "Tankvorgang bearbeiten",
+    "saving": "Wird gespeichert…",
+    "empty": "Noch keine Tankvorgänge. Erfasse einen an der Zapfsäule, damit der Kilometerstand aktuell bleibt und du deinen Verbrauch siehst.",
+    "emptyOff": "Die Kraftstofferfassung ist für dieses Fahrzeug ausgeschaltet. Schalte sie oben ein, um Tankvorgänge zu erfassen.",
+    "loggingToggle": "Kraftstofferfassung",
+    "loggingToggleHint": "Tankvorgänge, Kraftstoffkosten und Verbrauch für dieses Fahrzeug erfassen.",
+    "loggingOffNotice": "Die Kraftstofferfassung ist ausgeschaltet. Bestehende Tankvorgänge bleiben lesbar, aber Hinzufügen, Bearbeiten und Löschen sind deaktiviert.",
+    "deleteTitle": "Diesen Tankvorgang löschen?",
+    "deleteBody": "Damit werden der Tankvorgang vom {{date}} und der dabei erfasste Kilometerstand gelöscht.",
+    "summary": {
+      "label": "Kraftstoff-Übersicht",
+      "economy": "Durchschnittsverbrauch",
+      "cost": "Kraftstoffkosten",
+      "volume": "Getankt",
+      "distance": "Gemessene Strecke",
+      "count_one": "{{count}} Tankvorgang",
+      "count_other": "{{count}} Tankvorgänge",
+      "needsTwoFull": "Für den Verbrauch braucht es zwei Volltankungen mit Kilometerstand."
+    },
+    "list": {
+      "label": "Tankvorgänge",
+      "date": "Datum",
+      "odometer": "Kilometerstand",
+      "volume": "Menge",
+      "price": "Preis",
+      "total": "Gesamt",
+      "economy": "Verbrauch",
+      "notes": "Notizen",
+      "none": "—"
+    },
+    "markers": {
+      "partial": "Teilfüllung",
+      "missedPrevious": "Vorherige Tankfüllung nicht erfasst"
+    },
+    "fields": {
+      "date": "Datum",
+      "datePlaceholder": "JJJJ-MM-TT",
+      "odometer": "Kilometerstand ({{unit}})",
+      "odometerHint": "Aktueller Kilometerstand: {{value}}",
+      "volume": "Menge ({{unit}})",
+      "price": "Preis pro {{unit}} ({{currency}})",
+      "total": "Gesamtbetrag ({{currency}})",
+      "totalHint": "Wird aus Preis und Menge berechnet. Gib stattdessen den Gesamtbetrag ein, wenn du nur weißt, was du bezahlt hast.",
+      "fullTank": "Volltank",
+      "fullTankHint": "Der Verbrauch wird von einer Volltankung zur nächsten gemessen.",
+      "missedPrevious": "Vorherige Tankfüllung nicht erfasst",
+      "missedPreviousHint": "Über die Lücke hinweg wird kein Verbrauch berechnet.",
+      "notes": "Notizen",
+      "notesPlaceholder": "z. B. Tankstelle, Sorte, Fahrt"
+    },
+    "validation": {
+      "dateRequired": "Gib ein Datum im Format JJJJ-MM-TT ein.",
+      "odometerInvalid": "Gib einen ganzen, nicht-negativen Kilometerstand ein.",
+      "volumeRequired": "Gib eine Kraftstoffmenge größer als null ein.",
+      "volumeInvalid": "Gib eine gültige Kraftstoffmenge ein.",
+      "priceInvalid": "Gib einen gültigen Preis pro Einheit ein.",
+      "totalInvalid": "Gib einen gültigen Gesamtbetrag ein."
+    }
   }
 }

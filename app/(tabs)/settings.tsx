@@ -12,7 +12,12 @@ import {
   useUpdatePreferences,
 } from '@/features/settings/hooks';
 import { translateError } from '@/i18n/translateError';
-import { presetOf, UNIT_PRESETS, type UnitPreset } from '@/lib/units';
+import {
+  FUEL_ECONOMY_UNITS,
+  presetOf,
+  UNIT_PRESETS,
+  type UnitPreset,
+} from '@/lib/units';
 import { prefsFromUser } from '@/lib/useFormatter';
 import {
   cancelAllReminderNotifications,
@@ -53,6 +58,7 @@ export default function SettingsTabScreen() {
   const prefsDisabled = isDemo || isOffline || updatePreferences.isPending;
   const showChangePassword = canChangePassword(user, isDemo);
   const showPasskeys = !isDemo && canUsePasskeys({ apiVersion: apiLevel, serverUrl });
+  const showFuelEconomyUnit = (apiLevel ?? 0) >= 35;
 
   const userPrefs = prefsFromUser(user);
   const activeUnitPreset = presetOf({
@@ -275,6 +281,32 @@ export default function SettingsTabScreen() {
               })}
             </View>
           </View>
+
+          {showFuelEconomyUnit ? (
+            <View style={styles.prefGroup}>
+              <Text style={styles.rowSubtitle}>{t('settings.fuelEconomyUnit')}</Text>
+              <View style={styles.chipRow}>
+                {FUEL_ECONOMY_UNITS.map((unit) => {
+                  const selected = (userPrefs.fuelEconomyUnit ?? 'l_per_100km') === unit;
+                  return (
+                    <Pressable
+                      key={unit}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected, disabled: prefsDisabled }}
+                      disabled={prefsDisabled}
+                      onPress={() => void patchPrefs({ fuel_economy_unit: unit })}
+                      style={[styles.chip, selected && styles.chipActive]}
+                      testID={`settings-fuel-economy-${unit}`}
+                    >
+                      <Text style={[styles.chipText, selected && styles.chipTextActive]}>
+                        {t(`settings.fuelEconomyOptions.${unit}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
         </Card>
       </View>
 

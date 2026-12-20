@@ -11,7 +11,8 @@ import {
   HISTORY_PDF_PHOTO_MIN_API_VERSION,
   slugifyVehicleName,
 } from '@/features/export/exportHistory';
-import { useVehicle } from '@/features/read/hooks';
+import { shouldShowFuelEntry } from '@/features/fuel/helpers';
+import { useVehicle, useVehicleFillUps } from '@/features/read/hooks';
 import { fuelTypeLabel } from '@/features/read/labels';
 import { translateError } from '@/i18n/translateError';
 import { powerW } from '@/lib/format';
@@ -45,12 +46,14 @@ export default function VehicleOverviewScreen() {
   const [includePhoto, setIncludePhoto] = useState(false);
 
   const vehicleQuery = useVehicle(vehicleId);
+  const fillUpsQuery = useVehicleFillUps(vehicleId);
   const v = vehicleQuery.data;
 
   const showLogbook = canSeeArea(user, 'service_logs.view');
   const showReminders = canSeeArea(user, 'reminders.view');
   const showRepairs = canSeeArea(user, 'repairs.view');
   const showTyres = canSeeArea(user, 'tyres.view');
+  const showFuel = canSeeArea(user, 'fuel.view');
   const showAccessories = canSeeArea(user, 'accessories.view');
 
   if (vehicleQuery.isPending && !v) {
@@ -68,6 +71,14 @@ export default function VehicleOverviewScreen() {
   const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const canEditVehicle = hasUserPermission(user, 'vehicles.edit', v);
   const canExport = hasUserPermission(user, 'history.export', v);
+  const canManageFuelLogging = hasUserPermission(user, 'fuel_logging.manage', v);
+  const showFuelRow = shouldShowFuelEntry({
+    apiVersion,
+    canViewFuel: showFuel,
+    canManageFuelLogging,
+    fuelLogging: v?.fuel_logging,
+    fillUpCount: fillUpsQuery.data?.summary.count ?? 0,
+  });
   const canIncludePhotoInPdf =
     apiVersion >= HISTORY_PDF_PHOTO_MIN_API_VERSION && Boolean(v?.avatar_url);
 
@@ -248,6 +259,23 @@ export default function VehicleOverviewScreen() {
                       params: { id: String(v.id) },
                     })
                   }
+                />
+              ) : null}
+              {showFuelRow ? (
+                <ListRow
+                  title={t('vehicles.fuelLog')}
+                  subtitle={
+                    v.fuel_logging
+                      ? t('vehicles.fuelLogSubtitle')
+                      : t('vehicles.fuelLogSubtitleOff')
+                  }
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vehicles/[id]/fuel',
+                      params: { id: String(v.id) },
+                    })
+                  }
+                  testID="vehicle-fuel-row"
                 />
               ) : null}
               {apiVersion >= 15 && showAccessories ? (
