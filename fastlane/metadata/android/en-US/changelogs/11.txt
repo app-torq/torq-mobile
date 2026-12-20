@@ -1,0 +1,6 @@
+- Synced API contract to torq v1.36.0 (API level 38) and improved proxy upload error handling
+- Technical reference library: browse, search, PDF reader, bookmarks, uploads & WebDAV import
+- Per-vehicle fuel logging and fuel economy tracking
+- Tyres & wheels: single-axle swaps, mounted storage UX, and spare wheel
+- Service logbook: separate brake pads & rotors categories with per-axle defaults
+- History PDF export: optional vehicle photo toggle

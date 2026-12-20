@@ -4,14 +4,14 @@ const config: ExpoConfig = {
   name: 'torq',
   slug: 'torq-mobile',
   scheme: 'torq',
-  version: '1.6.2',
+  version: '1.7.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'dark',
   backgroundColor: '#09090b',
   android: {
     package: 'tech.torqapp.mobile',
-    versionCode: 10,
+    versionCode: 11,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#09090b',
