@@ -67,4 +67,7 @@ export const queryKeys = {
   toolCategories: ['tools', 'categories'] as const,
   conditionReports: (vehicleId: string) => ['vehicles', vehicleId, 'condition-reports'] as const,
   conditionReport: (id: string) => ['condition-reports', 'detail', id] as const,
+  inspectionTypes: (vehicleId: string) => ['vehicles', vehicleId, 'inspection-types'] as const,
+  inspections: (vehicleId: string) => ['vehicles', vehicleId, 'inspections'] as const,
+  inspection: (id: string) => ['inspections', 'detail', id] as const,
 };

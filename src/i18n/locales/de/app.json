@@ -333,7 +333,10 @@
     "library": "Bibliothek",
     "librarySubtitle": "Handbücher, Schaltpläne & Lesezeichen",
     "conditionReports": "Zustandsberichte",
-    "conditionReportsSubtitle": "Rundgang-Bewertungen, Messwerte & Befunde"
+    "conditionReportsSubtitle": "Rundgang-Bewertungen, Messwerte & Befunde",
+    "inspections": "Prüfungen",
+    "inspectionsSubtitle": "Wiederkehrende Prüfungen, Mängel & Erinnerungen",
+    "inspectionsSubtitleOff": "Prüfungsverfolgung ist aus"
   },
   "accessories": {
     "title": "Zubehör",
@@ -581,6 +584,8 @@
     "inDays": "in {{days}} T",
     "overdueDistance": "{{distance}} überfällig",
     "inDistance": "in {{distance}}",
+    "inspectionManaged": "Prüfung",
+    "recordInspection": "Prüfung erfassen",
     "state": {
       "upcoming": "Anstehend",
       "due_soon": "Bald fällig",
@@ -765,6 +770,7 @@
       "addTitle": "Foto hinzufügen",
       "takePhoto": "Foto aufnehmen",
       "chooseLibrary": "Mediathek",
+      "choosePdf": "PDF wählen",
       "uploading": "Wird hochgeladen…",
       "uploadsDisabled": "Foto-Uploads sind auf diesem Server deaktiviert.",
       "permissionDenied": "Zugriff auf Kamera oder Mediathek wurde verweigert."
@@ -1305,6 +1311,85 @@
       },
       "value": "{{position}} {{value}}",
       "rangeHint": "Von 0 bis {{range}}"
+    }
+  },
+  "inspections": {
+    "title": "Prüfungen",
+    "noAccess": "Du hast keinen Zugriff auf Prüfungen.",
+    "trackingToggle": "Prüfungsverfolgung",
+    "trackingToggleHint": "Wiederkehrende technische Prüfungen und Erinnerungen für dieses Fahrzeug erfassen.",
+    "trackingOffNotice": "Die Prüfungsverfolgung ist für dieses Fahrzeug ausgeschaltet. Bestehende Einträge bleiben lesbar, Änderungen sind deaktiviert.",
+    "emptyOff": "Die Prüfungsverfolgung ist für dieses Fahrzeug ausgeschaltet.",
+    "record": "Prüfung erfassen",
+    "nextDue": "Nächste fällig",
+    "latest": "Letzte",
+    "never": "Noch keine erfasst",
+    "none": "Keine",
+    "files": "Berichte und Fotos",
+    "noFiles": "Noch keine Dateien angehängt.",
+    "addFileTitle": "Bericht oder Foto hinzufügen",
+    "detailTitle": "{{type}} vom {{date}}",
+    "deleteTitle": "Prüfung löschen?",
+    "deleteBody": "Die Prüfung {{type}} vom {{date}} wird mit ihren Mängeln, Dateien und dem Kilometerstand gelöscht. Daraus erstellte Reparaturprojekte bleiben.",
+    "deleteAttachmentTitle": "Datei löschen?",
+    "deleteAttachmentBody": "Dieser Anhang wird dauerhaft gelöscht.",
+    "due": {
+      "dueSoon": "Bald fällig",
+      "overdue": "Überfällig"
+    },
+    "results": {
+      "passed": "Bestanden",
+      "passed_with_defects": "Mit Mängeln bestanden",
+      "failed": "Nicht bestanden"
+    },
+    "types": {
+      "label": "Prüfungsarten",
+      "empty": "Lege zuerst eine Prüfungsart an, mit Namen und Intervall der Prüfung, die dein Fahrzeug braucht.",
+      "add": "Prüfungsart hinzufügen",
+      "edit": "Prüfungsart bearbeiten",
+      "name": "Name",
+      "nameHint": "Der Name, den die Prüfung bei dir hat.",
+      "interval": "Intervall (Monate)",
+      "intervalHint": "1 bis 120 Monate.",
+      "leadDays": "Tage vorher erinnern",
+      "leadDaysHint": "So viele Tage vor der nächsten Fälligkeit ist die Erinnerung bald fällig (0 bis 365).",
+      "every_one": "Jeden Monat",
+      "every_other": "Alle {{count}} Monate",
+      "deleteTitle": "Prüfungsart löschen?",
+      "deleteBody": "{{name}} und die zugehörige Erinnerung werden gelöscht.",
+      "deleteBodyInspections_one": "{{name}} wird mit der Erinnerung und {{count}} Prüfung gelöscht, samt Mängeln, Dateien und Kilometerständen. Aus Mängeln erstellte Reparaturprojekte bleiben.",
+      "deleteBodyInspections_other": "{{name}} wird mit der Erinnerung und {{count}} Prüfungen gelöscht, samt Mängeln, Dateien und Kilometerständen. Aus Mängeln erstellte Reparaturprojekte bleiben.",
+      "validationName": "Gib einen Namen für diese Prüfungsart ein.",
+      "validationInterval": "Das Intervall muss zwischen 1 und 120 Monaten liegen.",
+      "validationLeadDays": "Die Tage vorher müssen zwischen 0 und 365 liegen."
+    },
+    "list": {
+      "label": "Erfasste Prüfungen",
+      "empty": "Noch keine Prüfungen erfasst."
+    },
+    "form": {
+      "addTitle": "Prüfung erfassen",
+      "editTitle": "Prüfung bearbeiten",
+      "type": "Prüfungsart",
+      "date": "Datum",
+      "odometer": "Kilometerstand",
+      "odometerHint": "Aktueller Stand: {{value}}",
+      "result": "Ergebnis",
+      "notes": "Notizen",
+      "nextDue": "Nächste fällig",
+      "nextDueHint": "Datum plus Intervall, außer du änderst es, z. B. für eine Nachprüfung.",
+      "validationType": "Wähle eine Prüfungsart.",
+      "validationDate": "Gib ein Datum im Format JJJJ-MM-TT ein."
+    },
+    "defects": {
+      "title": "Mängel",
+      "none": "Keine Mängel erfasst.",
+      "label": "Mangel {{n}}",
+      "add": "Mangel hinzufügen",
+      "remove": "Mangel {{n}} entfernen",
+      "count_one": "{{count}} Mangel",
+      "count_other": "{{count}} Mängel",
+      "createRepair": "Reparaturprojekt erstellen"
     }
   }
 }

@@ -230,6 +230,40 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="vehicles/[id]/inspections"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="vehicles/[id]/inspection-type-form"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="vehicles/[id]/inspection-form"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="inspections/[id]"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="library/index"
                   options={{
                     headerShown: true,

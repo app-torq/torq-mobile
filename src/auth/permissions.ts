@@ -14,6 +14,7 @@ export type SeeArea =
   | 'library.view'
   | 'tools.view'
   | 'condition_reports.view'
+  | 'inspections.view'
   | 'reports.view'
   | 'costs.view'
   | 'notes.view';
@@ -42,6 +43,9 @@ export type WritePermission =
   | 'tools.delete'
   | 'condition_reports.write'
   | 'condition_reports.delete'
+  | 'inspections.write'
+  | 'inspections.delete'
+  | 'inspection_tracking.manage'
   | 'categories.manage'
   | 'repair_lists.manage'
   | 'shares.manage'
