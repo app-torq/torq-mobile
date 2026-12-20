@@ -7,15 +7,107 @@ import { LENGTH, type DistanceUnit, type LengthUnit } from '@/lib/units';
 export type TyreSet = components['schemas']['TyreSet'];
 export type TyreSwap = components['schemas']['TyreSwap'];
 export type TyreTreadMeasurement = components['schemas']['TyreTreadMeasurement'];
+export type TyreSpareWheel = components['schemas']['TyreSpareWheel'];
+export type TyreSpareWheelInput = components['schemas']['TyreSpareWheelInput'];
 export type ServiceLog = components['schemas']['ServiceLog'];
 
+export const TYRE_SINGLE_AXLE_MIN_API_VERSION = 38;
+export const SPARE_WHEEL_MIN_API_VERSION = 38;
+export const SPACE_SAVER_HINT_KMH = 80;
+
+export const TYRE_SWAP_AXLES = ['all', 'front', 'rear'] as const;
+export type TyreSwapAxle = (typeof TYRE_SWAP_AXLES)[number];
+
+export const SPARE_WHEEL_KINDS = ['full_size', 'space_saver', 'none'] as const;
+export type SpareWheelKind = (typeof SPARE_WHEEL_KINDS)[number];
+
+export const SPARE_WHEEL_TYPES = ['steel', 'alloy', 'other'] as const;
+export type SpareWheelType = (typeof SPARE_WHEEL_TYPES)[number];
+
+export const SPARE_WHEEL_LOCATIONS = ['trunk', 'underneath', 'tailgate', 'roof', 'other'] as const;
+export type SpareWheelLocation = (typeof SPARE_WHEEL_LOCATIONS)[number];
+
 const KNOWN_SEASONS = new Set(['summer', 'winter', 'all_season', 'other']);
+const KNOWN_SPARE_KINDS = new Set<string>(SPARE_WHEEL_KINDS);
+const KNOWN_SPARE_TYPES = new Set<string>(SPARE_WHEEL_TYPES);
+const KNOWN_SPARE_LOCATIONS = new Set<string>(SPARE_WHEEL_LOCATIONS);
 
 export function tyreSeasonLabel(season: string, t: TFunction): string {
   if (KNOWN_SEASONS.has(season)) {
     return t(`tyres.seasons.${season}`);
   }
   return season;
+}
+
+/** Translation key of the "Mounted" status, naming the axle when the set is on only one. */
+export function mountedStatusKey(axle: string | null | undefined): string {
+  if (axle === 'front') return 'tyres.status.mountedFront';
+  if (axle === 'rear') return 'tyres.status.mountedRear';
+  return 'tyres.status.mounted';
+}
+
+/** Display label for a swap's axle; null for both axles so full swaps read as before. */
+export function tyreSwapAxleLabel(axle: string | null | undefined, t: TFunction): string | null {
+  if (!axle || axle === 'all') return null;
+  if (axle === 'front' || axle === 'rear') return t(`tyres.axles.${axle}`);
+  return axle;
+}
+
+function occupiesAxle(mountedAxle: string | null | undefined, target: 'front' | 'rear'): boolean {
+  return !mountedAxle || mountedAxle === 'all' || mountedAxle === target;
+}
+
+/**
+ * Returns the currently mounted set(s) that the server will automatically unmount
+ * when recording a new mount without an explicit unmounted set on or after the latest swap.
+ */
+export function displacedSetsForSwap(
+  sets: readonly Pick<TyreSet, 'id' | 'name' | 'mounted' | 'mounted_axle'>[],
+  params: {
+    mountedSetId: number | null;
+    unmountedSetId: number | null;
+    axle: TyreSwapAxle;
+    swappedOn: string;
+    latestSwapDate?: string | null;
+  },
+): Pick<TyreSet, 'id' | 'name' | 'mounted' | 'mounted_axle'>[] {
+  const { mountedSetId, unmountedSetId, axle, swappedOn, latestSwapDate } = params;
+  if (mountedSetId === null || unmountedSetId !== null) return [];
+  if (latestSwapDate && swappedOn < latestSwapDate) return [];
+
+  const targetAxles: readonly ('front' | 'rear')[] =
+    axle === 'all' ? ['front', 'rear'] : [axle];
+  const displaced: Pick<TyreSet, 'id' | 'name' | 'mounted' | 'mounted_axle'>[] = [];
+  for (const a of targetAxles) {
+    const match = sets.find(
+      (s) => s.mounted && s.id !== mountedSetId && occupiesAxle(s.mounted_axle, a),
+    );
+    if (match && !displaced.some((d) => d.id === match.id)) {
+      displaced.push(match);
+    }
+  }
+  return displaced;
+}
+
+export function spareWheelKindLabel(kind: string, t: TFunction): string {
+  if (KNOWN_SPARE_KINDS.has(kind)) {
+    return t(`tyres.spare.kinds.${kind}`);
+  }
+  return kind;
+}
+
+export function spareWheelTypeLabel(wheelType: string, t: TFunction): string {
+  if (KNOWN_SPARE_TYPES.has(wheelType)) {
+    return t(`tyres.spare.wheelTypes.${wheelType}`);
+  }
+  return wheelType;
+}
+
+export function spareWheelLocationLabel(location: string, t: TFunction): string {
+  if (KNOWN_SPARE_LOCATIONS.has(location)) {
+    return t(`tyres.spare.locations.${location}`);
+  }
+  return location;
 }
 
 export type TreadTone = 'danger' | 'warning' | 'success' | 'neutral';

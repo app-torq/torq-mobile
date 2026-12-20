@@ -27,6 +27,7 @@ import {
 import { useTyreSet, useTyreTread, useVehicle } from '@/features/read/hooks';
 import {
   formatTreadPositions,
+  mountedStatusKey,
   parseTreadInputMm,
   treadTone,
   tyreSeasonLabel,
@@ -235,7 +236,7 @@ export default function TyreSetDetailScreen() {
                 subtitle={tyreSeasonLabel(tyreSet.season, t)}
                 trailing={
                   tyreSet.mounted ? (
-                    <Badge label={t('tyres.status.mounted')} tone="success" />
+                    <Badge label={t(mountedStatusKey(tyreSet.mounted_axle))} tone="success" />
                   ) : tyreSet.retired ? (
                     <Badge label={t('tyres.status.retired')} tone="neutral" />
                   ) : (
@@ -275,7 +276,7 @@ export default function TyreSetDetailScreen() {
                   subtitle={tyreSet.wheel_details}
                 />
               ) : null}
-              {tyreSet.storage_location ? (
+              {!tyreSet.mounted && tyreSet.storage_location ? (
                 <ListRow
                   title={t('tyres.fields.storageLocation')}
                   subtitle={tyreSet.storage_location}

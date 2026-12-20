@@ -334,6 +334,28 @@ export function useTyreSwaps(vehicleId: number) {
   });
 }
 
+export function useTyreSpareWheel(vehicleId: number) {
+  const { client, status, user, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.tyreSpareWheel(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 38 &&
+      canSeeArea(user, 'tyres.view'),
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}/spare-wheel', { params: { path: { id: vehicleId } } }),
+      );
+      return res.spare_wheel ?? null;
+    },
+  });
+}
+
 export function useTyreTread(tyreSetId: number) {
   const { client, status, user, instance, serverInfo } = useAuth();
   const track = useTrackedFetch();

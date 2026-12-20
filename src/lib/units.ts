@@ -19,6 +19,8 @@ export type QuantityUnit = 'L' | 'mL' | 'qt' | 'gal' | 'fl_oz';
 export type UnitKey =
   | 'km'
   | 'mi'
+  | 'kmh'
+  | 'mph'
   | 'l'
   | 'ml'
   | 'qt'
@@ -51,6 +53,12 @@ export interface UnitSpec {
 export const DISTANCE: Record<DistanceUnit, UnitSpec> = {
   km: { factor: 1, decimals: 0, label: 'km' },
   mi: { factor: 1.609344, decimals: 0, label: 'mi' },
+};
+
+/** Speeds, stored in km/h, shown in the vehicle's odometer unit. */
+export const SPEED: Record<DistanceUnit, UnitSpec> = {
+  km: { factor: 1, decimals: 0, label: 'kmh' },
+  mi: { factor: 1.609344, decimals: 0, label: 'mph' },
 };
 
 /** Capacities, stored in mL. */

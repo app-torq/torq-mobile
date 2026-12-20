@@ -12,9 +12,21 @@ import {
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, useAuth } from '@/auth';
-import { useServiceCategories, useServiceLogs, useTyreSets, useVehicle } from '@/features/read/hooks';
+import {
+  useServiceCategories,
+  useServiceLogs,
+  useTyreSets,
+  useTyreSwaps,
+  useVehicle,
+} from '@/features/read/hooks';
 import { categoryName } from '@/features/read/labels';
-import { formatServiceLogOptionLabel } from '@/features/tyres/helpers';
+import {
+  displacedSetsForSwap,
+  formatServiceLogOptionLabel,
+  TYRE_SINGLE_AXLE_MIN_API_VERSION,
+  TYRE_SWAP_AXLES,
+  type TyreSwapAxle,
+} from '@/features/tyres/helpers';
 import { todayIsoDate, useCreateTyreSwap } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { distanceField, readDistance } from '@/lib/format';
@@ -45,9 +57,12 @@ export default function NewTyreSwapScreen() {
 
   const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const canLinkServiceLog = apiVersion >= 31 && canSeeArea(user, 'service_logs.view');
+  const canSelectAxle = apiVersion >= TYRE_SINGLE_AXLE_MIN_API_VERSION;
+  const showNotes = canSeeArea(user, 'notes.view');
 
   const vehicleQuery = useVehicle(vehicleId);
   const setsQuery = useTyreSets(vehicleId);
+  const swapsQuery = useTyreSwaps(vehicleId);
   const serviceLogsQuery = useServiceLogs(canLinkServiceLog ? vehicleId : undefined);
   const categoriesQuery = useServiceCategories();
   const createSwap = useCreateTyreSwap(vehicleId);
@@ -57,7 +72,7 @@ export default function NewTyreSwapScreen() {
   const unit = vehicleDistanceUnit(v);
 
   const sets = useMemo(() => setsQuery.data ?? [], [setsQuery.data]);
-  const currentlyMounted = useMemo(() => sets.find((s) => s.mounted) ?? null, [sets]);
+  const latestSwapDate = swapsQuery.data?.[0]?.swapped_on ?? null;
 
   const initialOdoField = useMemo(
     () => distanceField(v?.current_odometer_km ?? 0, unit, prefs.numberFormat),
@@ -65,14 +80,13 @@ export default function NewTyreSwapScreen() {
   );
 
   const [mountedSetId, setMountedSetId] = useState<number>(NONE_VALUE);
-  const [unmountedSetId, setUnmountedSetId] = useState<number | null>(null);
+  const [unmountedSetId, setUnmountedSetId] = useState<number>(NONE_VALUE);
+  const [axle, setAxle] = useState<TyreSwapAxle>('all');
   const [serviceLogId, setServiceLogId] = useState<number>(NONE_VALUE);
   const [swappedOn, setSwappedOn] = useState(todayIsoDate());
   const [odometerText, setOdometerText] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  const resolvedUnmountedId = unmountedSetId ?? currentlyMounted?.id ?? NONE_VALUE;
 
   const mountOptions = useMemo(
     () => [
@@ -91,6 +105,25 @@ export default function NewTyreSwapScreen() {
     ],
     [sets, t],
   );
+
+  const axleOptions = useMemo(
+    () => TYRE_SWAP_AXLES.map((a) => ({ value: a, label: t(`tyres.axles.${a}`) })),
+    [t],
+  );
+
+  const replacesHint = useMemo(() => {
+    const displaced = displacedSetsForSwap(sets, {
+      mountedSetId: mountedSetId === NONE_VALUE ? null : mountedSetId,
+      unmountedSetId: unmountedSetId === NONE_VALUE ? null : unmountedSetId,
+      axle: canSelectAxle ? axle : 'all',
+      swappedOn: swappedOn.trim() || todayIsoDate(),
+      latestSwapDate,
+    });
+    const [first, second] = displaced;
+    if (!first) return undefined;
+    if (!second) return t('tyres.swaps.replacesMounted', { name: first.name });
+    return t('tyres.swaps.replacesMountedTwo', { front: first.name, rear: second.name });
+  }, [sets, mountedSetId, unmountedSetId, canSelectAxle, axle, swappedOn, latestSwapDate, t]);
 
   const serviceLogOptions = useMemo(() => {
     const items = serviceLogsQuery.data?.items ?? [];
@@ -118,7 +151,7 @@ export default function NewTyreSwapScreen() {
   const handleSubmit = async () => {
     setError(null);
     const mounted = mountedSetId === NONE_VALUE ? null : mountedSetId;
-    const unmounted = resolvedUnmountedId === NONE_VALUE ? null : resolvedUnmountedId;
+    const unmounted = unmountedSetId === NONE_VALUE ? null : unmountedSetId;
 
     if (mounted === null && unmounted === null) {
       setError(t('tyres.swaps.needSet'));
@@ -137,12 +170,13 @@ export default function NewTyreSwapScreen() {
       await createSwap.mutateAsync({
         mounted_set_id: mounted,
         unmounted_set_id: unmounted,
+        ...(canSelectAxle ? { axle } : {}),
         swapped_on: swappedOn.trim() || todayIsoDate(),
         odometer_km: odometerKm,
         ...(canLinkServiceLog
           ? { service_log_id: serviceLogId === NONE_VALUE ? null : serviceLogId }
           : {}),
-        notes: notes.trim(),
+        ...(showNotes ? { notes: notes.trim() } : {}),
       });
       router.back();
     } catch (err) {
@@ -182,13 +216,27 @@ export default function NewTyreSwapScreen() {
 
           <SelectModal
             label={t('tyres.swaps.unmountedSet')}
+            hint={replacesHint}
             placeholder={t('tyres.swaps.noneOption')}
-            value={resolvedUnmountedId}
+            value={unmountedSetId}
             options={unmountOptions}
             disabled={isOffline || createSwap.isPending}
             onSelect={setUnmountedSetId}
             testID="tyre-swap-unmounted-select"
           />
+
+          {canSelectAxle ? (
+            <SelectModal
+              label={t('tyres.swaps.axle')}
+              placeholder={t('tyres.axles.all')}
+              value={axle}
+              options={axleOptions}
+              searchable={false}
+              disabled={isOffline || createSwap.isPending}
+              onSelect={setAxle}
+              testID="tyre-swap-axle-select"
+            />
+          ) : null}
 
           <Field
             label={t('tyres.swaps.swappedOn')}
@@ -221,15 +269,17 @@ export default function NewTyreSwapScreen() {
             />
           ) : null}
 
-          <Field
-            label={t('tyres.swaps.notes')}
-            value={notes}
-            onChangeText={setNotes}
-            placeholder={t('tyres.swaps.notesPlaceholder')}
-            hint={markdownHint}
-            multiline
-            editable={!isOffline && !createSwap.isPending}
-          />
+          {showNotes ? (
+            <Field
+              label={t('tyres.swaps.notes')}
+              value={notes}
+              onChangeText={setNotes}
+              placeholder={t('tyres.swaps.notesPlaceholder')}
+              hint={markdownHint}
+              multiline
+              editable={!isOffline && !createSwap.isPending}
+            />
+          ) : null}
         </Card>
 
         <Button

@@ -4,6 +4,7 @@
     "cancel": "Cancel",
     "close": "Close",
     "confirm": "Confirm",
+    "delete": "Delete",
     "done": "Done",
     "edit": "Edit",
     "loading": "Loading…",
@@ -358,8 +359,15 @@
     },
     "status": {
       "mounted": "Mounted",
+      "mountedFront": "Mounted · front axle",
+      "mountedRear": "Mounted · rear axle",
       "stored": "Stored",
       "retired": "Retired"
+    },
+    "axles": {
+      "all": "Both axles",
+      "front": "Front axle",
+      "rear": "Rear axle"
     },
     "sections": {
       "mounted": "Currently mounted",
@@ -386,6 +394,9 @@
       "add": "Log tyre swap",
       "mountedSet": "Mounted set",
       "unmountedSet": "Unmounted set",
+      "axle": "Axle",
+      "replacesMounted": "{{name}} is mounted and will be unmounted.",
+      "replacesMountedTwo": "{{front}} (front axle) and {{rear}} (rear axle) are mounted and will be unmounted.",
       "mountedLabel": "Mounted: {{name}}",
       "unmountedLabel": "Unmounted: {{name}}",
       "noneOption": "None",
@@ -420,6 +431,56 @@
         "rr": "RR",
         "f": "F",
         "r": "R"
+      }
+    },
+    "spare": {
+      "title": "Spare wheel",
+      "empty": "No spare wheel recorded.",
+      "add": "Record spare wheel",
+      "edit": "Edit spare wheel",
+      "deleteTitle": "Delete the spare wheel?",
+      "deleteBody": "This deletes the spare wheel record of this vehicle.",
+      "noneLine": "No spare wheel — repair kit or run-flat tyres",
+      "noneHint": "Without a spare wheel, only the purchase, check date and notes are kept, e.g. for a repair kit.",
+      "maxSpeedValue": "Max. {{speed}}",
+      "maxSpeedHint": "Space-savers are usually limited to {{speed}}.",
+      "invalidPressure": "Enter a valid pressure above 0 and up to 10 bar.",
+      "invalidMaxSpeed": "Enter a valid max speed between 1 and 400 km/h.",
+      "invalidCost": "Enter a valid non-negative purchase cost.",
+      "kinds": {
+        "full_size": "Full-size spare",
+        "space_saver": "Space-saver spare",
+        "none": "No spare wheel (repair kit or run-flat tyres)"
+      },
+      "wheelTypes": {
+        "steel": "Steel wheel",
+        "alloy": "Alloy wheel",
+        "other": "Other"
+      },
+      "locations": {
+        "trunk": "Trunk well",
+        "underneath": "Under the vehicle",
+        "tailgate": "Tailgate",
+        "roof": "Roof",
+        "other": "Other"
+      },
+      "fields": {
+        "kind": "Type",
+        "brand": "Brand",
+        "model": "Model",
+        "sizePlaceholder": "e.g. 225/45 R17",
+        "dotHint": "4-digit WWYY production code from the sidewall (e.g. 2423 for week 24 of 2023).",
+        "tread": "Tread depth",
+        "wheel": "Wheel",
+        "wheelType": "Wheel type",
+        "wheelSize": "Wheel size",
+        "wheelSizePlaceholder": "e.g. 4Jx16 ET40",
+        "location": "Location",
+        "pressure": "Pressure",
+        "maxSpeed": "Max speed",
+        "purchaseCost": "Purchase cost",
+        "lastChecked": "Last checked",
+        "notes": "Notes"
       }
     }
   },
@@ -718,6 +779,8 @@
     "min": "min",
     "km": "km",
     "mi": "mi",
+    "kmh": "km/h",
+    "mph": "mph",
     "l": "L",
     "ml": "mL",
     "qt": "qt",

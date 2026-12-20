@@ -4,6 +4,7 @@
     "cancel": "Abbrechen",
     "close": "Schließen",
     "confirm": "Bestätigen",
+    "delete": "Löschen",
     "done": "Fertig",
     "edit": "Bearbeiten",
     "loading": "Wird geladen…",
@@ -358,8 +359,15 @@
     },
     "status": {
       "mounted": "Montiert",
+      "mountedFront": "Montiert · Vorderachse",
+      "mountedRear": "Montiert · Hinterachse",
       "stored": "Eingelagert",
       "retired": "Ausgemustert"
+    },
+    "axles": {
+      "all": "Beide Achsen",
+      "front": "Vorderachse",
+      "rear": "Hinterachse"
     },
     "sections": {
       "mounted": "Aktuell montiert",
@@ -386,6 +394,9 @@
       "add": "Reifenwechsel eintragen",
       "mountedSet": "Montierter Satz",
       "unmountedSet": "Demontierter Satz",
+      "axle": "Achse",
+      "replacesMounted": "{{name}} ist montiert und wird demontiert.",
+      "replacesMountedTwo": "{{front}} (Vorderachse) und {{rear}} (Hinterachse) sind montiert und werden demontiert.",
       "mountedLabel": "Montiert: {{name}}",
       "unmountedLabel": "Demontiert: {{name}}",
       "noneOption": "Keiner",
@@ -420,6 +431,56 @@
         "rr": "HR",
         "f": "V",
         "r": "H"
+      }
+    },
+    "spare": {
+      "title": "Reserverad",
+      "empty": "Kein Reserverad erfasst.",
+      "add": "Reserverad erfassen",
+      "edit": "Reserverad bearbeiten",
+      "deleteTitle": "Reserverad löschen?",
+      "deleteBody": "Damit werden die Angaben zum Reserverad dieses Fahrzeugs gelöscht.",
+      "noneLine": "Kein Reserverad – Reparaturset oder Runflat-Reifen",
+      "noneHint": "Ohne Reserverad bleiben nur Kauf, Prüfdatum und Notizen erhalten, z. B. für ein Reparaturset.",
+      "maxSpeedValue": "Max. {{speed}}",
+      "maxSpeedHint": "Noträder sind meist auf {{speed}} begrenzt.",
+      "invalidPressure": "Bitte einen gültigen Luftdruck über 0 und bis 10 bar eingeben.",
+      "invalidMaxSpeed": "Bitte eine gültige Höchstgeschwindigkeit zwischen 1 und 400 km/h eingeben.",
+      "invalidCost": "Bitte einen gültigen, nicht-negativen Kaufpreis eingeben.",
+      "kinds": {
+        "full_size": "Vollwertiges Reserverad",
+        "space_saver": "Notrad (Platzsparrad)",
+        "none": "Kein Reserverad (Reparaturset oder Runflat-Reifen)"
+      },
+      "wheelTypes": {
+        "steel": "Stahlfelge",
+        "alloy": "Alufelge",
+        "other": "Sonstiges"
+      },
+      "locations": {
+        "trunk": "Kofferraummulde",
+        "underneath": "Unter dem Fahrzeug",
+        "tailgate": "Heckklappe",
+        "roof": "Dach",
+        "other": "Sonstiges"
+      },
+      "fields": {
+        "kind": "Art",
+        "brand": "Marke",
+        "model": "Modell",
+        "sizePlaceholder": "z. B. 225/45 R17",
+        "dotHint": "Vierstelliger WWJJ-Herstellungscode von der Reifenflanke (z. B. 2423 für Woche 24 im Jahr 2023).",
+        "tread": "Profiltiefe",
+        "wheel": "Felge",
+        "wheelType": "Felgenart",
+        "wheelSize": "Felgengröße",
+        "wheelSizePlaceholder": "z. B. 4Jx16 ET40",
+        "location": "Unterbringung",
+        "pressure": "Luftdruck",
+        "maxSpeed": "Höchstgeschwindigkeit",
+        "purchaseCost": "Kaufpreis",
+        "lastChecked": "Zuletzt geprüft",
+        "notes": "Notizen"
       }
     }
   },
@@ -718,6 +779,8 @@
     "min": "min",
     "km": "km",
     "mi": "mi",
+    "kmh": "km/h",
+    "mph": "mph",
     "l": "L",
     "ml": "mL",
     "qt": "qt",
