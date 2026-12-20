@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import type { TFunction } from 'i18next';
 
 import { QUANTITY_UNITS } from '@/lib/units';
@@ -5,9 +6,49 @@ import { QUANTITY_UNITS } from '@/lib/units';
 import {
   applyServiceItemDefaults,
   axleLabel,
+  categoryOptionsForItem,
   createDraftServiceItem,
+  draftServiceItemFromExisting,
   readDraftQuantityMl,
+  resolveLastServiceItemDefault,
+  type ServiceCategory,
+  type ServiceItemDefaultEntry,
+  type ServiceItemLast,
 } from './serviceItemDefaults';
+
+function makeLast(brand: string, axle: string | null, date = '2026-04-01'): ServiceItemLast {
+  return {
+    brand,
+    specification: '',
+    quantity_ml: null,
+    quantity_unit: null,
+    oem_part_number: '',
+    aftermarket_part_number: '',
+    service_date: date,
+    service_log_id: 1,
+    odometer_km: 50000,
+    odometer_recorded: true,
+    axle,
+  };
+}
+
+function makeCategory(
+  id: number,
+  builtinKey: string | null,
+  overrides: Partial<ServiceCategory> = {},
+): ServiceCategory {
+  return {
+    id,
+    builtin_key: builtinKey,
+    custom_name: null,
+    default_interval_km: null,
+    default_interval_months: null,
+    is_fluid: false,
+    vehicle_type: null,
+    archived: false,
+    ...overrides,
+  };
+}
 
 describe('serviceItemDefaults', () => {
   it('pre-fills brand, spec, quantity, and part numbers while leaving cost untouched', () => {
@@ -119,5 +160,118 @@ describe('serviceItemDefaults', () => {
     expect(axleLabel(null, t)).toBeNull();
     expect(axleLabel(undefined, t)).toBeNull();
     expect(axleLabel('middle', t)).toBe('middle');
+  });
+
+  describe('resolveLastServiceItemDefault', () => {
+    const frontLast = makeLast('Brembo Front', 'front', '2026-03-01');
+    const rearLast = makeLast('TRW Rear', 'rear', '2026-04-01');
+    const defaults: ServiceItemDefaultEntry = {
+      service_category_id: 14,
+      plan: null,
+      last: rearLast,
+      last_by_axle: {
+        front: frontLast,
+        rear: rearLast,
+        both: null,
+      },
+    };
+
+    it('uses last_by_axle on API level 38+ when an axle is selected', () => {
+      expect(resolveLastServiceItemDefault(defaults, 'front', 38)?.brand).toBe('Brembo Front');
+      expect(resolveLastServiceItemDefault(defaults, 'rear', 38)?.brand).toBe('TRW Rear');
+      expect(resolveLastServiceItemDefault(defaults, 'both', 38)).toBeNull();
+    });
+
+    it('falls back to last when no axle is selected on API level 38+', () => {
+      expect(resolveLastServiceItemDefault(defaults, null, 38)?.brand).toBe('TRW Rear');
+    });
+
+    it('falls back to last on servers older than API level 38', () => {
+      expect(resolveLastServiceItemDefault(defaults, 'front', 37)?.brand).toBe('TRW Rear');
+      expect(resolveLastServiceItemDefault(defaults, 'both', 27)?.brand).toBe('TRW Rear');
+    });
+
+    it('returns null when defaults are missing', () => {
+      expect(resolveLastServiceItemDefault(undefined, 'front', 38)).toBeNull();
+    });
+
+    it('falls back to last defensively when last_by_axle is absent at runtime', () => {
+      const legacy = {
+        service_category_id: 14,
+        plan: null,
+        last: rearLast,
+      } as unknown as ServiceItemDefaultEntry;
+      expect(resolveLastServiceItemDefault(legacy, 'front', 38)?.brand).toBe('TRW Rear');
+    });
+  });
+
+  describe('categoryOptionsForItem', () => {
+    const categories: ServiceCategory[] = [
+      makeCategory(9, 'brake_pads_rotors', { archived: true }),
+      makeCategory(14, 'brake_pads'),
+      makeCategory(15, 'brake_rotors'),
+      makeCategory(20, null, { custom_name: 'Old Custom', archived: true }),
+      makeCategory(21, 'fork_oil', { vehicle_type: 'motorcycle' }),
+    ];
+
+    it('excludes archived categories for new items and translates brake pads & rotors', () => {
+      const enT = i18n.getFixedT('en');
+      const options = categoryOptionsForItem(categories, null, 'car', enT);
+
+      expect(options).toEqual([
+        { value: 14, label: 'Brake Pads' },
+        { value: 15, label: 'Brake Rotors' },
+      ]);
+    });
+
+    it('keeps an existing archived brake_pads_rotors category selectable while excluding other archived categories', () => {
+      const enT = i18n.getFixedT('en');
+      const options = categoryOptionsForItem(categories, 9, 'car', enT);
+
+      expect(options).toEqual([
+        { value: 9, label: 'Brake Pads/Rotors' },
+        { value: 14, label: 'Brake Pads' },
+        { value: 15, label: 'Brake Rotors' },
+      ]);
+
+      const deT = i18n.getFixedT('de');
+      const deOptions = categoryOptionsForItem(categories, 9, 'car', deT);
+      expect(deOptions).toEqual([
+        { value: 9, label: 'Bremsbeläge/-scheiben' },
+        { value: 14, label: 'Bremsbeläge' },
+        { value: 15, label: 'Bremsscheiben' },
+      ]);
+    });
+  });
+
+  describe('draftServiceItemFromExisting', () => {
+    it('preserves item id, category, axle, cost, and exact metric quantity', () => {
+      const draft = draftServiceItemFromExisting(
+        {
+          id: 42,
+          category_id: 9,
+          axle: 'front',
+          brand: 'ATE',
+          specification: 'Ceramic',
+          quantity_ml: 5000,
+          quantity_unit: 'L',
+          oem_part_number: '1K0698151',
+          aftermarket_part_number: '13.0470-7184.2',
+          cost_cents: 8950,
+          cost_type: 'parts',
+        },
+        QUANTITY_UNITS.qt,
+        'point',
+      );
+
+      expect(draft.id).toBe(42);
+      expect(draft.categoryId).toBe(9);
+      expect(draft.axle).toBe('front');
+      expect(draft.brand).toBe('ATE');
+      expect(draft.costText).toBe('89.5');
+      expect(draft.costType).toBe('parts');
+      expect(draft.quantityUnit).toBe('qt');
+      expect(readDraftQuantityMl(draft, 'point')).toBe(5000);
+    });
   });
 });
