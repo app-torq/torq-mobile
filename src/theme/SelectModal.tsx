@@ -22,6 +22,7 @@ export interface SelectOption<T extends string | number> {
 
 export interface SelectModalProps<T extends string | number> {
   label?: string;
+  hint?: string;
   placeholder: string;
   value: T | null;
   options: readonly SelectOption<T>[];
@@ -33,6 +34,7 @@ export interface SelectModalProps<T extends string | number> {
 
 export function SelectModal<T extends string | number>({
   label,
+  hint,
   placeholder,
   value,
   options,
@@ -79,6 +81,7 @@ export function SelectModal<T extends string | number>({
         </Text>
         <Ionicons name="chevron-down" size={20} color={colors.textSecondary} />
       </Pressable>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
 
       <Modal
         visible={open}
@@ -148,6 +151,10 @@ const styles = StyleSheet.create({
   label: {
     ...typography.caption,
     color: colors.textSecondary,
+  },
+  hint: {
+    ...typography.caption,
+    color: colors.textMuted,
   },
   trigger: {
     minHeight: touchTarget.min,

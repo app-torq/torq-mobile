@@ -3,13 +3,19 @@ import type { TFunction } from 'i18next';
 import { createFormatter, defaultPrefs } from '@/lib/format';
 
 import {
+  displacedSetsForSwap,
   formatServiceLogOptionLabel,
   formatTreadPositions,
   groupTyreSets,
+  mountedStatusKey,
   parseTreadInputMm,
+  spareWheelKindLabel,
+  spareWheelLocationLabel,
+  spareWheelTypeLabel,
   treadTone,
   tyreSeasonLabel,
   tyreSetCostSummary,
+  tyreSwapAxleLabel,
   type TyreSet,
   type TyreTreadMeasurement,
 } from './helpers';
@@ -163,5 +169,97 @@ describe('tyres helpers', () => {
     expect(label).toContain('2026-10-15');
     expect(label).toContain('45,200 km');
     expect(label).toContain('Tyres, Brake Fluid');
+  });
+
+  it('resolves mounted status keys and swap axle labels', () => {
+    expect(mountedStatusKey('front')).toBe('tyres.status.mountedFront');
+    expect(mountedStatusKey('rear')).toBe('tyres.status.mountedRear');
+    expect(mountedStatusKey('all')).toBe('tyres.status.mounted');
+    expect(mountedStatusKey(null)).toBe('tyres.status.mounted');
+
+    expect(tyreSwapAxleLabel('front', t)).toBe('tyres.axles.front');
+    expect(tyreSwapAxleLabel('rear', t)).toBe('tyres.axles.rear');
+    expect(tyreSwapAxleLabel('all', t)).toBeNull();
+    expect(tyreSwapAxleLabel(null, t)).toBeNull();
+    expect(tyreSwapAxleLabel('middle', t)).toBe('middle');
+  });
+
+  it('computes displaced mounted sets for automatic unmounting hints', () => {
+    const frontSet = makeSet({ id: 1, name: 'Front Summer', mounted: true, mounted_axle: 'front' });
+    const rearSet = makeSet({ id: 2, name: 'Rear Winter', mounted: true, mounted_axle: 'rear' });
+    const storedSet = makeSet({ id: 3, name: 'All-Season', mounted: false, mounted_axle: null });
+    const sets = [frontSet, rearSet, storedSet];
+
+    // Mounting on all axles displaces both front and rear sets (front first)
+    expect(
+      displacedSetsForSwap(sets, {
+        mountedSetId: 3,
+        unmountedSetId: null,
+        axle: 'all',
+        swappedOn: '2026-10-20',
+        latestSwapDate: '2026-10-01',
+      }).map((s) => s.id),
+    ).toEqual([1, 2]);
+
+    // Single-axle mount displaces only the matching axle
+    expect(
+      displacedSetsForSwap(sets, {
+        mountedSetId: 3,
+        unmountedSetId: null,
+        axle: 'rear',
+        swappedOn: '2026-10-20',
+        latestSwapDate: '2026-10-01',
+      }).map((s) => s.id),
+    ).toEqual([2]);
+
+    // Explicit unmounted set or backdated swap suppresses auto-unmount hint
+    expect(
+      displacedSetsForSwap(sets, {
+        mountedSetId: 3,
+        unmountedSetId: 1,
+        axle: 'front',
+        swappedOn: '2026-10-20',
+        latestSwapDate: '2026-10-01',
+      }),
+    ).toEqual([]);
+    expect(
+      displacedSetsForSwap(sets, {
+        mountedSetId: 3,
+        unmountedSetId: null,
+        axle: 'all',
+        swappedOn: '2026-09-15',
+        latestSwapDate: '2026-10-01',
+      }),
+    ).toEqual([]);
+
+    // Pre-API-38 server where mounted_axle is null still treats mounted set as occupying both axles
+    const legacyMounted = makeSet({ id: 10, name: 'Legacy', mounted: true, mounted_axle: null });
+    expect(
+      displacedSetsForSwap([legacyMounted, storedSet], {
+        mountedSetId: 3,
+        unmountedSetId: null,
+        axle: 'all',
+        swappedOn: '2026-10-20',
+      }).map((s) => s.id),
+    ).toEqual([10]);
+  });
+
+  it('translates spare wheel enums and falls back safely for unknown values', () => {
+    expect(spareWheelKindLabel('full_size', t)).toBe('tyres.spare.kinds.full_size');
+    expect(spareWheelKindLabel('space_saver', t)).toBe('tyres.spare.kinds.space_saver');
+    expect(spareWheelKindLabel('none', t)).toBe('tyres.spare.kinds.none');
+    expect(spareWheelKindLabel('custom_kind', t)).toBe('custom_kind');
+
+    expect(spareWheelTypeLabel('steel', t)).toBe('tyres.spare.wheelTypes.steel');
+    expect(spareWheelTypeLabel('carbon', t)).toBe('carbon');
+
+    expect(spareWheelLocationLabel('trunk', t)).toBe('tyres.spare.locations.trunk');
+    expect(spareWheelLocationLabel('frunk', t)).toBe('frunk');
+  });
+
+  it('formats speed in km/h and mph', () => {
+    const fmt = createFormatter(defaultPrefs, (u) => u);
+    expect(fmt.speed(80, 'km')).toBe('80 kmh');
+    expect(fmt.speed(80, 'mi')).toBe('50 mph');
   });
 });

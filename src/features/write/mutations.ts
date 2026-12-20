@@ -393,6 +393,51 @@ export function useCreateTyreTread(tyreSetId: number, vehicleId?: number) {
   });
 }
 
+export function useSaveTyreSpareWheel(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['TyreSpareWheelInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PUT('/vehicles/{id}/spare-wheel', {
+          params: { path: { id: vehicleId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.tyreSpareWheel(String(vehicleId)), data.spare_wheel);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.tyreSpareWheel(String(vehicleId)),
+      });
+    },
+  });
+}
+
+export function useDeleteTyreSpareWheel(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.DELETE('/vehicles/{id}/spare-wheel', {
+          params: { path: { id: vehicleId } },
+        }),
+      );
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(queryKeys.tyreSpareWheel(String(vehicleId)), null);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.tyreSpareWheel(String(vehicleId)),
+      });
+    },
+  });
+}
+
 export function useCreateRepairWorkLog(repairId: number) {
   const { client } = useAuth();
   const queryClient = useQueryClient();
