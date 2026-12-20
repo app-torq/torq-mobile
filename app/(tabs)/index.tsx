@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { canSeeArea, useAuth } from '@/auth';
+import { isInspectionManagedReminder } from '@/features/inspections/helpers';
 import { useDashboard } from '@/features/read/hooks';
 import {
   reminderStateLabel,
@@ -91,16 +92,25 @@ export default function TodayTabScreen() {
                             }),
                       );
                     }
+                    const inspectionManaged = isInspectionManagedReminder(rem);
                     return (
                       <ListRow
                         key={rem.id}
                         title={rem.title}
                         subtitle={subtitleParts.join(' · ')}
                         trailing={
-                          <Badge
-                            label={reminderStateLabel(rem.state, rem.paused, t)}
-                            tone={reminderStateTone(rem.state, rem.paused)}
-                          />
+                          <View style={styles.trailingBadges}>
+                            {inspectionManaged ? (
+                              <Badge
+                                label={t('reminders.inspectionManaged')}
+                                tone="info"
+                              />
+                            ) : null}
+                            <Badge
+                              label={reminderStateLabel(rem.state, rem.paused, t)}
+                              tone={reminderStateTone(rem.state, rem.paused)}
+                            />
+                          </View>
                         }
                         onPress={() =>
                           router.push({
@@ -227,6 +237,10 @@ const styles = StyleSheet.create({
   listCard: {
     padding: 0,
     overflow: 'hidden',
+  },
+  trailingBadges: {
+    alignItems: 'flex-end',
+    gap: spacing.xs,
   },
   muted: {
     ...typography.body,

@@ -8,7 +8,8 @@ export type AttachmentEndpoint =
   | `/repairs/${number}/attachments`
   | `/tyre-sets/${number}/attachments`
   | `/condition-reports/${number}/areas/${string}/attachments`
-  | `/condition-findings/${number}/attachments`;
+  | `/condition-findings/${number}/attachments`
+  | `/inspections/${number}/attachments`;
 
 export interface UploadAttachmentParams {
   serverUrl: string;

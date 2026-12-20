@@ -242,6 +242,16 @@ jest.mock('./hooks', () => ({
   }),
 }));
 
+jest.mock('@/features/inspections/hooks', () => ({
+  useInspections: () => ({
+    data: [],
+    isPending: false,
+    isError: false,
+    isRefetching: false,
+    refetch: jest.fn(),
+  }),
+}));
+
 jest.mock('./mutations', () => ({
   useCreateConditionReport: () => ({
     mutateAsync: mockCreateReport,

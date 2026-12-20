@@ -6,6 +6,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { areaLabel, CONDITION_REPORTS_MIN_API_VERSION } from '@/features/condition/helpers';
+import { INSPECTIONS_MIN_API_VERSION } from '@/features/inspections/helpers';
 import { useRepair, useVehicle } from '@/features/read/hooks';
 import {
   partStatusLabel,
@@ -83,6 +84,8 @@ export default function RepairDetailScreen() {
   const showTools = apiVersion >= TOOLS_MIN_API_VERSION && canSeeArea(user, 'tools.view');
   const showCondition =
     apiVersion >= CONDITION_REPORTS_MIN_API_VERSION && canSeeArea(user, 'condition_reports.view');
+  const showInspections =
+    apiVersion >= INSPECTIONS_MIN_API_VERSION && canSeeArea(user, 'inspections.view');
   const canWrite = hasUserPermission(user, 'repairs.write', vehicleQuery.data);
   const canAddWorkLog = apiVersion >= 23 && canWrite && showNotes;
   const canEditWorkLog = apiVersion >= 23 && canWrite;
@@ -386,15 +389,37 @@ export default function RepairDetailScreen() {
             ) : rep.origin?.kind === 'inspection_defect' &&
               rep.origin.inspection_date &&
               rep.origin.inspection_type_name ? (
-              <View style={styles.originBadge} testID="repair-origin-inspection-badge">
-                <Badge
-                  label={t('repairs.origin.inspectionDefect', {
-                    type: rep.origin.inspection_type_name,
-                    date: fmt.date(rep.origin.inspection_date),
-                  })}
-                  tone="info"
-                />
-              </View>
+              showInspections && rep.origin.inspection_id ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/inspections/[id]',
+                      params: { id: String(rep.origin!.inspection_id) },
+                    })
+                  }
+                  style={styles.originLink}
+                  testID="repair-origin-inspection-link"
+                >
+                  <Badge
+                    label={t('repairs.origin.inspectionDefect', {
+                      type: rep.origin.inspection_type_name,
+                      date: fmt.date(rep.origin.inspection_date),
+                    })}
+                    tone="info"
+                  />
+                </Pressable>
+              ) : (
+                <View style={styles.originBadge} testID="repair-origin-inspection-badge">
+                  <Badge
+                    label={t('repairs.origin.inspectionDefect', {
+                      type: rep.origin.inspection_type_name,
+                      date: fmt.date(rep.origin.inspection_date),
+                    })}
+                    tone="info"
+                  />
+                </View>
+              )
             ) : null}
             <View style={styles.metaRow}>
               {rep.parts_total_cents > 0 ? (

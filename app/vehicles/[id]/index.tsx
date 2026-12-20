@@ -13,6 +13,8 @@ import {
   slugifyVehicleName,
 } from '@/features/export/exportHistory';
 import { shouldShowFuelEntry } from '@/features/fuel/helpers';
+import { shouldShowInspectionsEntry } from '@/features/inspections/helpers';
+import { useInspections } from '@/features/inspections/hooks';
 import { useVehicle, useVehicleFillUps } from '@/features/read/hooks';
 import { fuelTypeLabel } from '@/features/read/labels';
 import { translateError } from '@/i18n/translateError';
@@ -48,6 +50,7 @@ export default function VehicleOverviewScreen() {
 
   const vehicleQuery = useVehicle(vehicleId);
   const fillUpsQuery = useVehicleFillUps(vehicleId);
+  const inspectionsQuery = useInspections(vehicleId);
   const v = vehicleQuery.data;
 
   const showLogbook = canSeeArea(user, 'service_logs.view');
@@ -58,6 +61,7 @@ export default function VehicleOverviewScreen() {
   const showAccessories = canSeeArea(user, 'accessories.view');
   const showLibrary = canSeeArea(user, 'library.view');
   const showCondition = canSeeArea(user, 'condition_reports.view');
+  const showInspections = canSeeArea(user, 'inspections.view');
 
   if (vehicleQuery.isPending && !v) {
     return (
@@ -75,12 +79,20 @@ export default function VehicleOverviewScreen() {
   const canEditVehicle = hasUserPermission(user, 'vehicles.edit', v);
   const canExport = hasUserPermission(user, 'history.export', v);
   const canManageFuelLogging = hasUserPermission(user, 'fuel_logging.manage', v);
+  const canManageInspectionTracking = hasUserPermission(user, 'inspection_tracking.manage', v);
   const showFuelRow = shouldShowFuelEntry({
     apiVersion,
     canViewFuel: showFuel,
     canManageFuelLogging,
     fuelLogging: v?.fuel_logging,
     fillUpCount: fillUpsQuery.data?.summary.count ?? 0,
+  });
+  const showInspectionsRow = shouldShowInspectionsEntry({
+    apiVersion,
+    canViewInspections: showInspections,
+    canManageInspectionTracking,
+    inspectionTracking: v?.inspection_tracking,
+    inspectionCount: inspectionsQuery.data?.length ?? 0,
   });
   const canIncludePhotoInPdf =
     apiVersion >= HISTORY_PDF_PHOTO_MIN_API_VERSION && Boolean(v?.avatar_url);
@@ -317,6 +329,23 @@ export default function VehicleOverviewScreen() {
                     })
                   }
                   testID="vehicle-condition-row"
+                />
+              ) : null}
+              {showInspectionsRow ? (
+                <ListRow
+                  title={t('vehicles.inspections')}
+                  subtitle={
+                    v.inspection_tracking
+                      ? t('vehicles.inspectionsSubtitle')
+                      : t('vehicles.inspectionsSubtitleOff')
+                  }
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vehicles/[id]/inspections',
+                      params: { id: String(v.id) },
+                    })
+                  }
+                  testID="vehicle-inspections-row"
                 />
               ) : null}
               {showReminders ? (

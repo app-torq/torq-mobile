@@ -1,3 +1,4 @@
+import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +16,7 @@ export interface PhotoPickerSectionProps {
   workLogEntryId?: number;
   phase?: 'before' | 'after';
   title?: string;
+  allowPdf?: boolean;
   testIdPrefix?: string;
   onUploaded: () => void;
 }
@@ -24,6 +26,7 @@ export function PhotoPickerSection({
   workLogEntryId,
   phase,
   title,
+  allowPdf = false,
   testIdPrefix = 'photo',
   onUploaded,
 }: PhotoPickerSectionProps) {
@@ -88,6 +91,41 @@ export function PhotoPickerSection({
     }
   };
 
+  const pickAndUploadPdf = async () => {
+    if (!serverUrl || !token || isOffline) return;
+    setError(null);
+
+    const result = await DocumentPicker.getDocumentAsync({
+      type: 'application/pdf',
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    const fileName = asset.name || `document-${Date.now()}.pdf`;
+    const mimeType = asset.mimeType || 'application/pdf';
+
+    setUploading(true);
+    try {
+      await uploadAttachment({
+        serverUrl,
+        token,
+        userAgent,
+        endpoint,
+        uri: asset.uri,
+        fileName,
+        mimeType,
+        workLogEntryId,
+        phase,
+      });
+      onUploaded();
+    } catch (err) {
+      setError(translateError(err));
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <Card style={styles.card}>
       <Text style={styles.title}>{title ?? t('write.photos.addTitle')}</Text>
@@ -118,6 +156,15 @@ export function PhotoPickerSection({
           testID={`${testIdPrefix}-library-button`}
         />
       </View>
+      {allowPdf ? (
+        <Button
+          label={t('write.photos.choosePdf')}
+          variant="secondary"
+          disabled={isOffline || uploading}
+          onPress={() => void pickAndUploadPdf()}
+          testID={`${testIdPrefix}-pdf-button`}
+        />
+      ) : null}
     </Card>
   );
 }

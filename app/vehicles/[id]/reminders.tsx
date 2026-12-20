@@ -1,10 +1,14 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
+import {
+  INSPECTIONS_MIN_API_VERSION,
+  isInspectionManagedReminder,
+} from '@/features/inspections/helpers';
 import { useReminders, useVehicle } from '@/features/read/hooks';
 import { reminderStateLabel, reminderStateTone } from '@/features/read/labels';
 import { ServicePlanCard } from '@/features/reminders/ServicePlanCard';
@@ -38,7 +42,8 @@ import {
 
 export default function VehicleRemindersScreen() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
   const params = useLocalSearchParams<{ id: string }>();
@@ -107,7 +112,10 @@ export default function VehicleRemindersScreen() {
   }
 
   const v = vehicleQuery.data;
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const canWrite = hasUserPermission(user, 'reminders.write', v);
+  const canOpenInspections =
+    apiVersion >= INSPECTIONS_MIN_API_VERSION && canSeeArea(user, 'inspections.view');
   const unit = vehicleDistanceUnit(v);
   const reminders = remindersQuery.data ?? [];
   const busy = markDone.isPending || pauseRem.isPending || resumeRem.isPending;
@@ -195,22 +203,47 @@ export default function VehicleRemindersScreen() {
                 parts.push(fmt.hours(rem.next_due_hours));
               }
 
+              const inspectionManaged = isInspectionManagedReminder(rem);
+
               return (
-                <Card key={rem.id} style={styles.card}>
+                <Card key={rem.id} style={styles.card} testID={`reminder-card-${rem.id}`}>
                   <ListRow
                     title={rem.title}
                     subtitle={parts.join(' · ')}
                     trailing={
-                      <Badge
-                        label={reminderStateLabel(rem.state, rem.paused, t)}
-                        tone={reminderStateTone(rem.state, rem.paused)}
-                      />
+                      <View style={styles.trailingBadges}>
+                        {inspectionManaged ? (
+                          <Badge
+                            label={t('reminders.inspectionManaged')}
+                            tone="info"
+                          />
+                        ) : null}
+                        <Badge
+                          label={reminderStateLabel(rem.state, rem.paused, t)}
+                          tone={reminderStateTone(rem.state, rem.paused)}
+                        />
+                      </View>
                     }
                     style={styles.row}
                   />
-                  {canWrite ? (
+                  {canWrite || (inspectionManaged && canOpenInspections) ? (
                     <View style={styles.actions}>
-                      {!rem.paused ? (
+                      {inspectionManaged ? (
+                        canOpenInspections ? (
+                          <Button
+                            label={t('reminders.recordInspection')}
+                            variant="secondary"
+                            onPress={() =>
+                              router.push({
+                                pathname: '/vehicles/[id]/inspections',
+                                params: { id: String(vehicleId) },
+                              })
+                            }
+                            style={styles.actionBtn}
+                            testID={`reminder-record-inspection-${rem.id}`}
+                          />
+                        ) : null
+                      ) : canWrite && !rem.paused ? (
                         <Button
                           label={t('write.reminders.markDone')}
                           variant="secondary"
@@ -225,25 +258,29 @@ export default function VehicleRemindersScreen() {
                             )
                           }
                           style={styles.actionBtn}
+                          testID={`reminder-mark-done-${rem.id}`}
                         />
                       ) : null}
-                      <Button
-                        label={
-                          rem.paused
-                            ? t('write.reminders.resume')
-                            : t('write.reminders.pause')
-                        }
-                        variant="ghost"
-                        disabled={isOffline || busy}
-                        onPress={() =>
-                          void runAction(() =>
+                      {canWrite ? (
+                        <Button
+                          label={
                             rem.paused
-                              ? resumeRem.mutateAsync(rem.id)
-                              : pauseRem.mutateAsync(rem.id),
-                          )
-                        }
-                        style={styles.actionBtn}
-                      />
+                              ? t('write.reminders.resume')
+                              : t('write.reminders.pause')
+                          }
+                          variant="ghost"
+                          disabled={isOffline || busy}
+                          onPress={() =>
+                            void runAction(() =>
+                              rem.paused
+                                ? resumeRem.mutateAsync(rem.id)
+                                : pauseRem.mutateAsync(rem.id),
+                            )
+                          }
+                          style={styles.actionBtn}
+                          testID={`reminder-toggle-pause-${rem.id}`}
+                        />
+                      ) : null}
                     </View>
                   ) : null}
                 </Card>
@@ -274,6 +311,10 @@ const styles = StyleSheet.create({
   },
   row: {
     paddingHorizontal: spacing.lg,
+  },
+  trailingBadges: {
+    alignItems: 'flex-end',
+    gap: spacing.xs,
   },
   actions: {
     flexDirection: 'row',
