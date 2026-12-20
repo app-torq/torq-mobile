@@ -30,7 +30,8 @@
     "search": "Search",
     "scanQr": "QR Scanner",
     "logService": "Log service",
-    "newRepair": "New repair"
+    "newRepair": "New repair",
+    "library": "Library"
   },
   "search": {
     "title": "Search",
@@ -49,7 +50,8 @@
       "service": "Service",
       "project": "Repair",
       "accessory": "Accessory",
-      "spec": "Spec"
+      "spec": "Spec",
+      "library": "Library"
     }
   },
   "offline": {
@@ -189,7 +191,23 @@
     },
     "aboutSection": "About",
     "aboutAndLicenses": "About & licenses",
-    "aboutSubtitle": "App version, open-source licenses & catalog attributions"
+    "aboutSubtitle": "App version, open-source licenses & catalog attributions",
+    "webdavSubtitle": "Credentials for library PDF imports",
+    "webdav": {
+      "connected": "Connected",
+      "intro": "Your account on {{name}}, used to import PDFs into the library. torq only connects to the server your administrator set up.",
+      "appPasswordHint": "Use an app password rather than your main password, so you can revoke it on its own. In Nextcloud: Settings → Security → Devices & sessions.",
+      "username": "User name",
+      "password": "App password",
+      "save": "Check and save",
+      "checking": "Checking…",
+      "saved": "The server accepted the credentials. They are stored.",
+      "signedInAs": "Signed in as {{account}}",
+      "verified": "Verified {{date}}",
+      "replace": "Replace",
+      "removeTitle": "Remove the {{name}} account?",
+      "removeBody": "torq deletes the stored user name and password. Documents you already imported stay in the library."
+    }
   },
   "passkeys": {
     "title": "Passkeys",
@@ -310,7 +328,9 @@
       "lpg": "LPG",
       "cng": "CNG",
       "other": "Other"
-    }
+    },
+    "library": "Library",
+    "librarySubtitle": "Manuals, wiring diagrams & bookmarks"
   },
   "accessories": {
     "title": "Accessories",
@@ -873,6 +893,140 @@
       "volumeInvalid": "Enter a valid fuel amount.",
       "priceInvalid": "Enter a valid price per unit.",
       "totalInvalid": "Enter a valid total cost."
+    }
+  },
+  "library": {
+    "title": "Library",
+    "intro": "Workshop manuals, wiring diagrams and service bulletins, searchable page by page.",
+    "empty": "Keep the PDFs you work from here: workshop manuals, wiring diagrams, service bulletins, owner’s manuals. Their pages become searchable, so the torque spec for that caliper bolt is one search away.",
+    "emptyFiltered": "No documents for this selection.",
+    "allVehicles": "All vehicles",
+    "filter": {
+      "label": "Vehicle",
+      "all": "All vehicles",
+      "general": "Only for all vehicles"
+    },
+    "tabs": {
+      "pages": "Pages",
+      "search": "Search"
+    },
+    "search": {
+      "label": "Search the library",
+      "placeholder": "Search page text and captions…",
+      "minChars": "Type at least 2 characters to search.",
+      "noResults": "No pages match.",
+      "page": "Page {{page}}",
+      "inCaption": "Caption",
+      "truncated": "Showing the best matches. Refine the search to see others.",
+      "clear": "Clear search"
+    },
+    "document": {
+      "pages_one": "{{formatted}} page",
+      "pages_other": "{{formatted}} pages",
+      "withoutText": "{{count}} of {{total}} pages have no text",
+      "addedOn": "Added {{date}}"
+    },
+    "source": {
+      "upload": "Uploaded",
+      "webdav": "Imported via WebDAV"
+    },
+    "textSource": {
+      "pdf": "PDF text",
+      "ocr": "OCR",
+      "none": "No text"
+    },
+    "status": {
+      "queued": "Waiting for indexing",
+      "indexing": "Indexing…",
+      "ocr": "Recognising text…",
+      "ready": "Ready",
+      "failed": "Could not be read"
+    },
+    "actions": {
+      "upload": "Upload PDF",
+      "openPdf": "Open / Share PDF",
+      "downloading": "Downloading…",
+      "download": "Download",
+      "edit": "Edit",
+      "delete": "Delete",
+      "reindex": "Index again"
+    },
+    "form": {
+      "file": "PDF file",
+      "title": "Title",
+      "titlePlaceholder": "Optional — defaults to file name",
+      "note": "Note",
+      "vehicle": "Vehicle",
+      "maxSize": "Up to {{max_mb}} MB."
+    },
+    "upload": {
+      "title": "Upload a PDF",
+      "chooseFile": "Choose PDF file",
+      "changeFile": "Change PDF file",
+      "submit": "Upload",
+      "uploading": "Uploading…",
+      "noFile": "Choose a PDF file."
+    },
+    "edit": {
+      "title": "Edit document",
+      "submit": "Save"
+    },
+    "delete": {
+      "title": "Delete document?",
+      "body": "“{{title}}” is deleted with its page index, captions and bookmarks.",
+      "confirm": "Delete"
+    },
+    "ocr": {
+      "available": "Text recognition is available on this server: use “Index again” to recognise pages without text.",
+      "unavailable": "Text recognition isn’t available on this server. Run scans through a tool such as OCRmyPDF before uploading, so their pages can be found."
+    },
+    "viewer": {
+      "prev": "Previous",
+      "next": "Next",
+      "pageNumber": "Page",
+      "of": "of {{total}}",
+      "pageLabel": "Page {{page}}",
+      "pageText": "Page text",
+      "noTextHint": "This page has no text, so the search can’t find it."
+    },
+    "caption": {
+      "title": "Caption for page {{page}}",
+      "label": "Caption",
+      "placeholder": "What does this page show? For example: rear light wiring, trailer socket",
+      "none": "No caption.",
+      "hint": "Captions are searchable, so diagrams without text can be found too.",
+      "count": "{{count}} / {{max}}",
+      "notIndexed": "Captions can be added once the document has been indexed."
+    },
+    "bookmarks": {
+      "title": "Bookmarks",
+      "empty": "No bookmarks yet.",
+      "add": "Bookmark this page",
+      "remove": "Remove bookmark",
+      "label": "Bookmark label",
+      "labelPlaceholder": "Label (optional)",
+      "save": "Add bookmark",
+      "labelFor": "Label of the bookmark on page {{page}}",
+      "edit": "Edit the bookmark on page {{page}}",
+      "delete": "Delete the bookmark on page {{page}}"
+    },
+    "webdav": {
+      "open": "Import from {{name}}",
+      "title": "Import from {{name}}",
+      "notConfigured": "Connect your {{name}} account first under Settings.",
+      "openSettings": "Open settings",
+      "up": "Up",
+      "emptyFolder": "No folders or PDFs here.",
+      "import_one": "Import {{count}} file",
+      "import_other": "Import {{count}} files",
+      "results": "Import results",
+      "summary_one": "{{done}} of {{count}} file imported.",
+      "summary_other": "{{done}} of {{count}} files imported.",
+      "state": {
+        "pending": "Waiting",
+        "importing": "Importing…",
+        "done": "Imported"
+      }
     }
   }
 }

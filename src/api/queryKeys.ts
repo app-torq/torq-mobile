@@ -33,4 +33,28 @@ export const queryKeys = {
   catalogMeta: ['catalog', 'meta'] as const,
   search: (q: string, kinds?: string, vehicleId?: string) =>
     ['search', q, kinds ?? '', vehicleId ?? ''] as const,
+  libraryDocuments: (filter?: { vehicleId?: string; general?: boolean }) =>
+    [
+      'library',
+      'documents',
+      filter?.general ? 'general' : (filter?.vehicleId ?? 'all'),
+    ] as const,
+  libraryDocument: (id: string) => ['library', 'document', id] as const,
+  libraryPages: (id: string) => ['library', 'document', id, 'pages'] as const,
+  libraryPage: (id: string, page: number) =>
+    ['library', 'document', id, 'pages', String(page)] as const,
+  libraryBookmarks: (id: string) => ['library', 'document', id, 'bookmarks'] as const,
+  librarySearch: (
+    q: string,
+    options?: { vehicleId?: string; general?: boolean; documentIds?: number[] },
+  ) =>
+    [
+      'library',
+      'search',
+      q,
+      options?.general ? 'general' : (options?.vehicleId ?? 'all'),
+      options?.documentIds?.length ? options.documentIds.join(',') : '',
+    ] as const,
+  webdavCredentials: ['me', 'webdav'] as const,
+  webdavFiles: (path: string) => ['library', 'webdav', 'files', path] as const,
 };

@@ -41,11 +41,15 @@ const DEBOUNCE_MS = 300;
 export default function GarageSearchScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
   const fmt = useFormatter();
 
-  const availableKinds = useMemo(() => visibleSearchKinds(user), [user]);
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+  const availableKinds = useMemo(
+    () => visibleSearchKinds(user, apiVersion),
+    [user, apiVersion],
+  );
   const [rawQuery, setRawQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedKind, setSelectedKind] = useState<SearchKind | 'all'>('all');
@@ -57,7 +61,13 @@ export default function GarageSearchScreen() {
     return () => clearTimeout(timer);
   }, [rawQuery]);
 
-  const kindsParam = selectedKind === 'all' ? undefined : selectedKind;
+  // API level 34+: library hits are only returned when explicitly named in `kinds`.
+  const kindsParam =
+    selectedKind === 'all'
+      ? availableKinds.includes('library')
+        ? availableKinds.join(',')
+        : undefined
+      : selectedKind;
   const searchQuery = useGarageSearch(debouncedQuery, kindsParam, undefined, !isOffline);
   const hits = searchQuery.data?.items ?? [];
   const truncated = searchQuery.data?.truncated === true;
@@ -175,6 +185,12 @@ export default function GarageSearchScreen() {
                           color={colors.accent}
                         />
                         <Badge label={searchKindLabel(hit.kind, t)} tone="neutral" />
+                        {hit.kind === 'library' && hit.page !== undefined ? (
+                          <Badge
+                            label={t('library.search.page', { page: hit.page })}
+                            tone="info"
+                          />
+                        ) : null}
                       </View>
                       {hit.date ? (
                         <Text style={styles.hitDate}>{fmt.date(hit.date)}</Text>
@@ -186,6 +202,10 @@ export default function GarageSearchScreen() {
                     {hit.vehicle?.name && hit.kind !== 'vehicle' ? (
                       <Text style={styles.hitVehicle} numberOfLines={1}>
                         {hit.vehicle.name}
+                      </Text>
+                    ) : hit.kind === 'library' && hit.vehicle === null ? (
+                      <Text style={styles.hitVehicle} numberOfLines={1}>
+                        {t('library.allVehicles')}
                       </Text>
                     ) : null}
                     {hit.excerpt ? (

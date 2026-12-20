@@ -11,6 +11,7 @@ export type SeeArea =
   | 'accessories.view'
   | 'tyres.view'
   | 'fuel.view'
+  | 'library.view'
   | 'reports.view'
   | 'costs.view'
   | 'notes.view';
@@ -32,6 +33,9 @@ export type WritePermission =
   | 'fuel.write'
   | 'fuel.delete'
   | 'fuel_logging.manage'
+  | 'library.write'
+  | 'library.delete'
+  | 'library.manage'
   | 'categories.manage'
   | 'repair_lists.manage'
   | 'shares.manage'
