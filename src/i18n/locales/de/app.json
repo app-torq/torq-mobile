@@ -688,6 +688,7 @@
       "pdf": "PDF exportieren",
       "csv": "CSV exportieren",
       "json": "JSON exportieren",
+      "includePhoto": "Fahrzeugfoto im PDF einschließen",
       "exporting": "Wird exportiert…",
       "sharingUnavailable": "Dateien teilen wird auf diesem Gerät nicht unterstützt."
     },

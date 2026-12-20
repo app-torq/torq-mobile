@@ -1,13 +1,14 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import {
   type ExportFormat,
   exportVehicleHistory,
+  HISTORY_PDF_PHOTO_MIN_API_VERSION,
   slugifyVehicleName,
 } from '@/features/export/exportHistory';
 import { useVehicle } from '@/features/read/hooks';
@@ -41,6 +42,7 @@ export default function VehicleOverviewScreen() {
 
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [includePhoto, setIncludePhoto] = useState(false);
 
   const vehicleQuery = useVehicle(vehicleId);
   const v = vehicleQuery.data;
@@ -66,6 +68,8 @@ export default function VehicleOverviewScreen() {
   const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
   const canEditVehicle = hasUserPermission(user, 'vehicles.edit', v);
   const canExport = hasUserPermission(user, 'history.export', v);
+  const canIncludePhotoInPdf =
+    apiVersion >= HISTORY_PDF_PHOTO_MIN_API_VERSION && Boolean(v?.avatar_url);
 
   const handleExport = async (format: ExportFormat) => {
     if (!v || !serverUrl || !token || isOffline) return;
@@ -79,6 +83,8 @@ export default function VehicleOverviewScreen() {
         vehicleId: v.id,
         vehicleSlug: slugifyVehicleName(vehicleTitle(v)),
         format,
+        includePhoto: canIncludePhotoInPdf && includePhoto,
+        apiVersion,
       });
     } catch (err) {
       if (err instanceof Error && err.message === 'SHARING_UNAVAILABLE') {
@@ -328,6 +334,22 @@ export default function VehicleOverviewScreen() {
                     {exportError}
                   </Text>
                 ) : null}
+                {canIncludePhotoInPdf ? (
+                  <View style={styles.exportToggleRow}>
+                    <Text style={styles.exportToggleLabel}>
+                      {t('write.export.includePhoto')}
+                    </Text>
+                    <Switch
+                      value={includePhoto}
+                      onValueChange={setIncludePhoto}
+                      disabled={isOffline || exporting !== null}
+                      trackColor={{ false: colors.border, true: colors.accent }}
+                      thumbColor={colors.text}
+                      accessibilityLabel={t('write.export.includePhoto')}
+                      testID="vehicle-export-include-photo-switch"
+                    />
+                  </View>
+                ) : null}
                 <View style={styles.exportRow}>
                   {apiVersion >= 19 ? (
                     <Button
@@ -436,6 +458,18 @@ const styles = StyleSheet.create({
   },
   exportCard: {
     gap: spacing.sm,
+  },
+  exportToggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    gap: spacing.md,
+  },
+  exportToggleLabel: {
+    ...typography.body,
+    color: colors.text,
+    flex: 1,
   },
   exportRow: {
     flexDirection: 'row',

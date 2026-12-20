@@ -688,6 +688,7 @@
       "pdf": "Export PDF",
       "csv": "Export CSV",
       "json": "Export JSON",
+      "includePhoto": "Include vehicle photo in PDF",
       "exporting": "Exporting…",
       "sharingUnavailable": "Sharing files is not available on this device."
     },

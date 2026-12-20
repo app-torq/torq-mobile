@@ -3,6 +3,8 @@ import * as Sharing from 'expo-sharing';
 
 export type ExportFormat = 'pdf' | 'csv' | 'json';
 
+export const HISTORY_PDF_PHOTO_MIN_API_VERSION = 32;
+
 const FORMAT_MIME: Record<ExportFormat, string> = {
   pdf: 'application/pdf',
   csv: 'text/csv',
@@ -16,6 +18,19 @@ export interface ExportHistoryParams {
   vehicleId: number;
   vehicleSlug: string;
   format: ExportFormat;
+  includePhoto?: boolean;
+  apiVersion?: number;
+}
+
+export function buildHistoryExportUrl(
+  params: Pick<ExportHistoryParams, 'serverUrl' | 'vehicleId' | 'format' | 'includePhoto' | 'apiVersion'>,
+): string {
+  const base = params.serverUrl.replace(/\/+$/, '');
+  const supportsPhoto =
+    params.apiVersion === undefined || params.apiVersion >= HISTORY_PDF_PHOTO_MIN_API_VERSION;
+  const photoQuery =
+    params.format === 'pdf' && params.includePhoto && supportsPhoto ? '&include_photo=1' : '';
+  return `${base}/api/v1/vehicles/${params.vehicleId}/history?format=${params.format}&download=1${photoQuery}`;
 }
 
 export function slugifyVehicleName(name: string): string {
@@ -38,8 +53,7 @@ export async function exportVehicleHistory(params: ExportHistoryParams): Promise
     throw new Error('SHARING_UNAVAILABLE');
   }
 
-  const base = params.serverUrl.replace(/\/+$/, '');
-  const url = `${base}/api/v1/vehicles/${params.vehicleId}/history?format=${params.format}&download=1`;
+  const url = buildHistoryExportUrl(params);
   const filename = `torq-${params.vehicleSlug}-history.${params.format}`;
   const destination = new File(Paths.cache, filename);
 
