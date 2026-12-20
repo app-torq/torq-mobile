@@ -180,6 +180,13 @@
     "presetMetric": "Metric (km, L, Nm, bar)",
     "presetUs": "US (mi, qt, lb-ft, psi)",
     "presetUk": "UK (mi, L, Nm, psi)",
+    "fuelEconomyUnit": "Fuel economy",
+    "fuelEconomyOptions": {
+      "l_per_100km": "L/100 km",
+      "km_per_l": "km/L",
+      "mpg_us": "mpg (US)",
+      "mpg_uk": "mpg (UK)"
+    },
     "aboutSection": "About",
     "aboutAndLicenses": "About & licenses",
     "aboutSubtitle": "App version, open-source licenses & catalog attributions"
@@ -284,6 +291,9 @@
     "logbookSubtitle": "Maintenance history & parts",
     "tyres": "Tyres & wheels",
     "tyresSubtitle": "Sets, seasonal swaps & tread depth",
+    "fuelLog": "Fuel",
+    "fuelLogSubtitle": "Fill-ups, fuel costs & economy",
+    "fuelLogSubtitleOff": "Fuel logging is off",
     "accessories": "Accessories",
     "accessoriesSubtitle": "Fitted & removed parts and extensions",
     "reminders": "Reminders",
@@ -797,6 +807,72 @@
     "ps": "PS",
     "hp": "hp",
     "mm": "mm",
-    "in": "in"
+    "in": "in",
+    "l_per_100km": "L/100 km",
+    "km_per_l": "km/L",
+    "mpg": "mpg"
+  },
+  "fuel": {
+    "title": "Fuel",
+    "intro": "Fill-ups, fuel costs and fuel economy between full tanks.",
+    "add": "Log fill-up",
+    "edit": "Edit fill-up",
+    "saving": "Saving…",
+    "empty": "No fill-ups yet. Log one at the pump to keep the odometer current and see your fuel economy.",
+    "emptyOff": "Fuel logging is switched off for this vehicle. Turn it on above to log fill-ups.",
+    "loggingToggle": "Fuel logging",
+    "loggingToggleHint": "Track fill-ups, fuel costs, and economy for this vehicle.",
+    "loggingOffNotice": "Fuel logging is switched off. Existing fill-ups remain readable, but adding, editing, or deleting is disabled.",
+    "deleteTitle": "Delete this fill-up?",
+    "deleteBody": "This deletes the fill-up from {{date}} and the odometer reading it recorded.",
+    "summary": {
+      "label": "Fuel summary",
+      "economy": "Average economy",
+      "cost": "Spent on fuel",
+      "volume": "Fuel added",
+      "distance": "Distance measured",
+      "count_one": "{{count}} fill-up",
+      "count_other": "{{count}} fill-ups",
+      "needsTwoFull": "Fuel economy needs two full fill-ups with odometer readings."
+    },
+    "list": {
+      "label": "Fill-ups",
+      "date": "Date",
+      "odometer": "Odometer",
+      "volume": "Amount",
+      "price": "Price",
+      "total": "Total",
+      "economy": "Economy",
+      "notes": "Notes",
+      "none": "—"
+    },
+    "markers": {
+      "partial": "Partial",
+      "missedPrevious": "Previous fill-up not logged"
+    },
+    "fields": {
+      "date": "Date",
+      "datePlaceholder": "YYYY-MM-DD",
+      "odometer": "Odometer ({{unit}})",
+      "odometerHint": "Current odometer: {{value}}",
+      "volume": "Amount ({{unit}})",
+      "price": "Price per {{unit}} ({{currency}})",
+      "total": "Total ({{currency}})",
+      "totalHint": "Calculated from price and amount. Type the total instead if you only know what you paid.",
+      "fullTank": "Full tank",
+      "fullTankHint": "Fuel economy is measured from one full tank to the next.",
+      "missedPrevious": "Missed a fill-up before this",
+      "missedPreviousHint": "No economy is calculated across the gap.",
+      "notes": "Notes",
+      "notesPlaceholder": "e.g. station, fuel grade, trip"
+    },
+    "validation": {
+      "dateRequired": "Enter a date in YYYY-MM-DD format.",
+      "odometerInvalid": "Enter a whole, non-negative odometer reading.",
+      "volumeRequired": "Enter a fuel amount greater than zero.",
+      "volumeInvalid": "Enter a valid fuel amount.",
+      "priceInvalid": "Enter a valid price per unit.",
+      "totalInvalid": "Enter a valid total cost."
+    }
   }
 }

@@ -15,6 +15,17 @@ export type LengthUnit = 'mm' | 'in';
 /** The unit a service item's quantity was entered in. */
 export type QuantityUnit = 'L' | 'mL' | 'qt' | 'gal' | 'fl_oz';
 
+/** How fuel economy is shown (API level 35). */
+export type FuelEconomyUnit = 'l_per_100km' | 'km_per_l' | 'mpg_us' | 'mpg_uk';
+export const FUEL_ECONOMY_UNITS: readonly FuelEconomyUnit[] = [
+  'l_per_100km',
+  'km_per_l',
+  'mpg_us',
+  'mpg_uk',
+];
+/** Fuel amounts: litres, or US gallons for users who see capacities in quarts. */
+export type FuelVolumeUnit = 'l' | 'gal';
+
 /** Keys under app:units. */
 export type UnitKey =
   | 'km'
@@ -39,7 +50,10 @@ export type UnitKey =
   | 'h'
   | 'min'
   | 'mm'
-  | 'in';
+  | 'in'
+  | 'l_per_100km'
+  | 'km_per_l'
+  | 'mpg';
 
 /** A display unit: how many stored metric units one of it is, and its decimals. */
 export interface UnitSpec {
@@ -115,6 +129,63 @@ export const LENGTH: Record<LengthKind, Record<LengthUnit, UnitSpec>> = {
     in: { factor: 25.4, decimals: 2, label: 'in' },
   },
 };
+
+/** Fuel amounts, stored in mL; pump displays show two (litres) or three (gallons) decimals. */
+export const FUEL_VOLUME: Record<FuelVolumeUnit, UnitSpec> = {
+  l: { factor: 1000, decimals: 2, label: 'l' },
+  gal: { factor: 3785.411784, decimals: 3, label: 'gal' },
+};
+
+/** The fuel unit for a volume preference: nobody buys fuel by the quart. */
+export function fuelVolumeUnit(volume: VolumeUnit | undefined): FuelVolumeUnit {
+  return volume === 'qt' ? 'gal' : 'l';
+}
+
+/**
+ * The price of fuel per unit, typed and shown in currency units (1.799 per
+ * litre) and stored in cents per litre (179.9), with sub-cent precision.
+ */
+export function fuelPriceSpec(unit: FuelVolumeUnit): UnitSpec {
+  return {
+    factor: 100_000 / FUEL_VOLUME[unit].factor,
+    decimals: 3,
+    label: FUEL_VOLUME[unit].label,
+  };
+}
+
+const KM_PER_MILE = 1.609344;
+const ML_PER_US_GALLON = 3785.411784;
+const ML_PER_UK_GALLON = 4546.09;
+
+/** Economy units with their label under app:units and the decimals shown. */
+export const ECONOMY: Record<FuelEconomyUnit, { label: UnitKey; decimals: number }> = {
+  l_per_100km: { label: 'l_per_100km', decimals: 1 },
+  km_per_l: { label: 'km_per_l', decimals: 1 },
+  mpg_us: { label: 'mpg', decimals: 1 },
+  mpg_uk: { label: 'mpg', decimals: 1 },
+};
+
+/**
+ * Fuel economy of volumeMl burnt over distanceKm in unit; null when either is
+ * not positive.
+ */
+export function economyIn(
+  distanceKm: number,
+  volumeMl: number,
+  unit: FuelEconomyUnit,
+): number | null {
+  if (!(distanceKm > 0) || !(volumeMl > 0)) return null;
+  switch (unit) {
+    case 'km_per_l':
+      return distanceKm / (volumeMl / 1000);
+    case 'mpg_us':
+      return distanceKm / KM_PER_MILE / (volumeMl / ML_PER_US_GALLON);
+    case 'mpg_uk':
+      return distanceKm / KM_PER_MILE / (volumeMl / ML_PER_UK_GALLON);
+    default:
+      return (volumeMl / 1000 / distanceKm) * 100;
+  }
+}
 
 /** Quantity units offered per volume preference, large unit first. */
 export const QUANTITY_UNITS: Record<VolumeUnit, QuantityUnit[]> = {

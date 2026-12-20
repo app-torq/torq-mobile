@@ -505,3 +505,95 @@ export function useDeleteRepairWorkLog(repairId: number) {
     },
   });
 }
+
+export function useSetFuelLogging(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (enabled: boolean) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PUT('/vehicles/{id}/fuel-logging', {
+          params: { path: { id: vehicleId } },
+          body: { enabled },
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.fillUps(String(vehicleId)) });
+    },
+  });
+}
+
+export function useCreateFillUp(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['FillUpInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.POST('/vehicles/{id}/fill-ups', {
+          params: { path: { id: vehicleId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.fillUps(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}
+
+export function useUpdateFillUp(vehicleId: number, fillUpId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: components['schemas']['FillUpInput']) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PUT('/fill-ups/{id}', {
+          params: { path: { id: fillUpId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.fillUp(String(fillUpId)), data.fill_up);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.fillUps(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}
+
+export function useDeleteFillUp(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (fillUpId: number) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.DELETE('/fill-ups/{id}', {
+          params: { path: { id: fillUpId } },
+        }),
+      );
+    },
+    onSuccess: (_data, fillUpId) => {
+      queryClient.removeQueries({ queryKey: queryKeys.fillUp(String(fillUpId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.fillUps(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+    },
+  });
+}

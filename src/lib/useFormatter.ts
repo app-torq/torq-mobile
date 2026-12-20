@@ -13,16 +13,17 @@ import {
   type NumberFormat,
   type TimeFormat,
 } from './format';
-import type {
-  DisplacementUnit,
-  DistanceUnit,
-  LengthUnit,
-  PowerUnit,
-  PressureUnit,
-  QuantityUnit,
-  TorqueUnit,
-  UnitKey,
-  VolumeUnit,
+import {
+  FUEL_ECONOMY_UNITS,
+  type DisplacementUnit,
+  type DistanceUnit,
+  type LengthUnit,
+  type PowerUnit,
+  type PressureUnit,
+  type QuantityUnit,
+  type TorqueUnit,
+  type UnitKey,
+  type VolumeUnit,
 } from './units';
 
 type User = components['schemas']['User'];
@@ -67,6 +68,7 @@ export function prefsFromUser(user: User | null): FormatPrefs {
     displacementUnit: oneOf(user.displacement_unit, DISPLACEMENT_UNITS, 'cc'),
     powerUnit: oneOf(user.power_unit, POWER_UNITS, 'kw'),
     lengthUnit: oneOf(user.length_unit, LENGTH_UNITS, 'mm'),
+    fuelEconomyUnit: oneOf(user.fuel_economy_unit, FUEL_ECONOMY_UNITS, 'l_per_100km'),
   };
 }
 
