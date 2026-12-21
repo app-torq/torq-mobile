@@ -37,7 +37,7 @@ import {
 } from '@/theme';
 
 export default function VehicleOverviewScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
   const { user, serverUrl, token, userAgent, instance, serverInfo } = useAuth();
   const { isOffline } = useOffline();
@@ -112,6 +112,7 @@ export default function VehicleOverviewScreen() {
         format,
         includePhoto: canIncludePhotoInPdf && includePhoto,
         apiVersion,
+        language: i18n.language,
       });
     } catch (err) {
       if (err instanceof Error && err.message === 'SHARING_UNAVAILABLE') {

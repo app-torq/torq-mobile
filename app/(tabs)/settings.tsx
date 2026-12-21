@@ -11,6 +11,11 @@ import {
   type PreferencesPatch,
   useUpdatePreferences,
 } from '@/features/settings/hooks';
+import {
+  CATALAN_MIN_API_VERSION,
+  LANGUAGE_LABELS,
+  SUPPORTED_LANGUAGES,
+} from '@/i18n';
 import { translateError } from '@/i18n/translateError';
 import {
   FUEL_ECONOMY_UNITS,
@@ -60,6 +65,10 @@ export default function SettingsTabScreen() {
   const showPasskeys = !isDemo && canUsePasskeys({ apiVersion: apiLevel, serverUrl });
   const showWebDAV = !isDemo && (apiLevel ?? 0) >= 34 && Boolean(instance?.webdav);
   const showFuelEconomyUnit = (apiLevel ?? 0) >= 35;
+  const languageOptions =
+    apiLevel !== undefined && apiLevel < CATALAN_MIN_API_VERSION
+      ? (['en', 'de'] as const)
+      : SUPPORTED_LANGUAGES;
 
   const userPrefs = prefsFromUser(user);
   const activeUnitPreset = presetOf({
@@ -200,7 +209,7 @@ export default function SettingsTabScreen() {
           <View style={styles.prefGroup}>
             <Text style={styles.rowSubtitle}>{t('settings.language')}</Text>
             <View style={styles.chipRow}>
-              {(['en', 'de'] as const).map((lang) => {
+              {languageOptions.map((lang) => {
                 const selected = user?.locale === lang;
                 return (
                   <Pressable
@@ -210,9 +219,10 @@ export default function SettingsTabScreen() {
                     disabled={prefsDisabled}
                     onPress={() => void patchPrefs({ locale: lang })}
                     style={[styles.chip, selected && styles.chipActive]}
+                    testID={`settings-language-${lang}`}
                   >
                     <Text style={[styles.chipText, selected && styles.chipTextActive]}>
-                      {lang === 'de' ? 'Deutsch' : 'English'}
+                      {LANGUAGE_LABELS[lang]}
                     </Text>
                   </Pressable>
                 );

@@ -12,6 +12,7 @@ import { createTorqClient, type TorqClient, unwrapApiCall } from '@/api/client';
 import { getAppUserAgent, getDeviceName } from '@/api/deviceInfo';
 import { isApiError } from '@/api/errors';
 import type { components } from '@/api/schema';
+import i18n, { isSupportedLanguage } from '@/i18n';
 
 import { getPasskey } from '../../modules/torq-passkeys/src';
 import { type ProbeFailureReason, probeServer, type ServerInfo } from './instanceProbe';
@@ -116,12 +117,19 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
     return createTorqClient({
       baseUrl: serverUrl,
       getToken: () => currentToken,
+      getLanguage: () => i18n.language,
       userAgent,
       onUnauthorized: currentToken ? handleUnauthorized : undefined,
       onMfaSetupRequired: handleMfaSetupRequired,
       fetch: fetchImpl,
     });
   }, [serverUrl, token, userAgent, handleUnauthorized, handleMfaSetupRequired, fetchImpl]);
+
+  useEffect(() => {
+    if (user?.locale && isSupportedLanguage(user.locale) && i18n.language !== user.locale) {
+      void i18n.changeLanguage(user.locale);
+    }
+  }, [user?.locale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -156,6 +164,7 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
       const bootClient = createTorqClient({
         baseUrl: stored.serverUrl,
         getToken: () => stored.token,
+        getLanguage: () => i18n.language,
         userAgent,
         fetch: fetchImpl,
       });
@@ -306,6 +315,7 @@ export function AuthProvider({ children, fetchImpl }: AuthProviderProps) {
       const pairClient = createTorqClient({
         baseUrl: probe.serverUrl,
         getToken: () => null,
+        getLanguage: () => i18n.language,
         userAgent,
         fetch: fetchImpl,
       });

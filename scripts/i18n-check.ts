@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import YAML from 'yaml';
 
 const ROOT = path.resolve(__dirname, '..');
+const LOCALES = ['en', 'de', 'ca'] as const;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -41,16 +42,29 @@ function readJson(filePath: string): Map<string, string> {
   return flattenKeys(parsed as JsonRecord);
 }
 
-function checkParity(label: string, en: Map<string, string>, de: Map<string, string>): string[] {
+function checkParity(
+  label: string,
+  byLocale: ReadonlyMap<string, Map<string, string>>,
+): string[] {
   const errors: string[] = [];
+  const en = byLocale.get('en');
+  if (!en) {
+    return [`[${label}] missing en reference locale`];
+  }
 
   for (const [key, val] of en) {
     if (val.trim() === '') errors.push(`[${label}] en key "${key}" is empty`);
-    if (!de.has(key)) errors.push(`[${label}] de is missing key "${key}"`);
   }
-  for (const [key, val] of de) {
-    if (val.trim() === '') errors.push(`[${label}] de key "${key}" is empty`);
-    if (!en.has(key)) errors.push(`[${label}] de has extra key "${key}" not in en`);
+
+  for (const [locale, map] of byLocale) {
+    if (locale === 'en') continue;
+    for (const key of en.keys()) {
+      if (!map.has(key)) errors.push(`[${label}] ${locale} is missing key "${key}"`);
+    }
+    for (const [key, val] of map) {
+      if (val.trim() === '') errors.push(`[${label}] ${locale} key "${key}" is empty`);
+      if (!en.has(key)) errors.push(`[${label}] ${locale} has extra key "${key}" not in en`);
+    }
   }
 
   return errors;
@@ -84,13 +98,21 @@ function extractContractErrorCodes(openapiPath: string): Set<string> {
 function main(): void {
   const problems: string[] = [];
 
-  const appEn = readJson(path.join(ROOT, 'src', 'i18n', 'locales', 'en', 'app.json'));
-  const appDe = readJson(path.join(ROOT, 'src', 'i18n', 'locales', 'de', 'app.json'));
-  problems.push(...checkParity('app', appEn, appDe));
+  const appByLocale = new Map<string, Map<string, string>>();
+  const errByLocale = new Map<string, Map<string, string>>();
+  for (const locale of LOCALES) {
+    appByLocale.set(
+      locale,
+      readJson(path.join(ROOT, 'src', 'i18n', 'locales', locale, 'app.json')),
+    );
+    errByLocale.set(
+      locale,
+      readJson(path.join(ROOT, 'src', 'i18n', 'synced', locale, 'errors.json')),
+    );
+  }
 
-  const errEn = readJson(path.join(ROOT, 'src', 'i18n', 'synced', 'en', 'errors.json'));
-  const errDe = readJson(path.join(ROOT, 'src', 'i18n', 'synced', 'de', 'errors.json'));
-  problems.push(...checkParity('errors', errEn, errDe));
+  problems.push(...checkParity('app', appByLocale));
+  problems.push(...checkParity('errors', errByLocale));
 
   const openapiPath = path.join(ROOT, 'openapi', 'openapi.yaml');
   if (!fs.existsSync(openapiPath)) {
@@ -98,11 +120,10 @@ function main(): void {
   } else {
     const codes = extractContractErrorCodes(openapiPath);
     for (const code of codes) {
-      if (!errEn.has(code)) {
-        problems.push(`[errors] en is missing contract error code "${code}"`);
-      }
-      if (!errDe.has(code)) {
-        problems.push(`[errors] de is missing contract error code "${code}"`);
+      for (const locale of LOCALES) {
+        if (!errByLocale.get(locale)?.has(code)) {
+          problems.push(`[errors] ${locale} is missing contract error code "${code}"`);
+        }
       }
     }
   }
@@ -115,7 +136,11 @@ function main(): void {
     process.exit(1);
   }
 
-  console.log(`i18n:check passed (${appEn.size} app keys, ${errEn.size} error keys, all contract codes covered).`);
+  const appCount = appByLocale.get('en')?.size ?? 0;
+  const errCount = errByLocale.get('en')?.size ?? 0;
+  console.log(
+    `i18n:check passed (${LOCALES.join(', ')}: ${appCount} app keys, ${errCount} error keys, all contract codes covered).`,
+  );
 }
 
 main();

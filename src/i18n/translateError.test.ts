@@ -8,12 +8,15 @@ describe('translateError', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('translates known API error codes in English and German', async () => {
+  it('translates known API error codes in English, German, and Catalan', async () => {
     const err = new ApiError({ status: 401, code: 'auth.invalid_credentials' });
     expect(translateError(err)).toBe('Wrong username or password.');
 
     await i18n.changeLanguage('de');
     expect(translateError(err)).toBe('Benutzername oder Passwort falsch.');
+
+    await i18n.changeLanguage('ca');
+    expect(translateError(err)).toBe('Nom d’usuari o contrasenya incorrectes.');
   });
 
   it('interpolates server params such as retry_after_s', () => {
