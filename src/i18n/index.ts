@@ -69,8 +69,6 @@ void i18n.use(initReactI18next).init({
   interpolation: {
     escapeValue: false,
   },
-  compatibilityJSON: 'v4',
-  showSupportNotice: false,
 });
 
 export default i18n;

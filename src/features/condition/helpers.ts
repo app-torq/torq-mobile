@@ -159,20 +159,14 @@ export function splitFindingAttachments(attachments: readonly Attachment[]): {
   return { before, after };
 }
 
-export function areaLabel(
-  area: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): string {
+export function areaLabel(area: string, t: (key: string) => string): string {
   if (isConditionArea(area)) {
     return t(`condition.areas.${area}`);
   }
   return area;
 }
 
-export function ratingLabel(
-  rating: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): string {
+export function ratingLabel(rating: string, t: (key: string) => string): string {
   if (isConditionRating(rating)) {
     return t(`condition.ratings.${rating}`);
   }
