@@ -1,19 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
   Modal,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { Button } from './Button';
 import { colors, radius, spacing, touchTarget, typography } from './tokens';
+
+const ZERO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface SelectOption<T extends string | number> {
   value: T;
@@ -44,6 +46,7 @@ export function SelectModal<T extends string | number>({
   testID,
 }: SelectModalProps<T>) {
   const { t } = useTranslation();
+  const insets = useContext(SafeAreaInsetsContext) ?? ZERO_INSETS;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -87,9 +90,19 @@ export function SelectModal<T extends string | number>({
         visible={open}
         animationType="slide"
         presentationStyle="pageSheet"
+        statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
-        <SafeAreaView style={styles.modalScreen}>
+        <View
+          style={[
+            styles.modalScreen,
+            {
+              paddingTop: Math.max(insets.top, spacing.md),
+              paddingBottom: Math.max(insets.bottom, spacing.md),
+            },
+          ]}
+          testID={testID ? `${testID}-modal` : undefined}
+        >
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>{label ?? placeholder}</Text>
             <Button label={t('common.close')} variant="ghost" onPress={() => setOpen(false)} />
@@ -138,7 +151,7 @@ export function SelectModal<T extends string | number>({
               );
             }}
           />
-        </SafeAreaView>
+        </View>
       </Modal>
     </View>
   );

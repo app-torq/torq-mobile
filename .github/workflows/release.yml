@@ -70,9 +70,11 @@ jobs:
             RAW_APK="android/app/build/outputs/apk/release/app-release.apk"
           fi
 
-          "$BUILD_TOOLS/zipalign" -f -p 4 \
+          "$BUILD_TOOLS/zipalign" -f -P 16 4 \
             "$RAW_APK" \
             torq-aligned.apk
+
+          "$BUILD_TOOLS/zipalign" -c -P 16 4 torq-aligned.apk
 
           "$BUILD_TOOLS/apksigner" sign \
             --ks "$KEYSTORE_PATH" \

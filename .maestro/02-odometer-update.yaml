@@ -10,6 +10,8 @@ appId: tech.torqapp.mobile
     id: "odometer-reading-input"
 - eraseText
 - inputText: "${NEW_ODOMETER}"
+- hideKeyboard
 - tapOn:
     id: "odometer-save-button"
 - assertVisible: "${VEHICLE_NAME}"
+- back

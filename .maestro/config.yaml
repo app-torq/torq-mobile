@@ -1,0 +1,8 @@
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - 01-onboarding-and-signin
+    - 02-odometer-update
+    - 03-log-service
+    - 04-repair-status
+    - 05-sign-out
