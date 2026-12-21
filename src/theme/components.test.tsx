@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { Badge, Button, Card, Field, ListRow } from './index';
+import { Badge, Button, Card, Field, ListRow, SelectModal } from './index';
 
 describe('theme base components', () => {
   it('fires onPress on Button and respects disabled/loading state', async () => {
@@ -44,5 +45,29 @@ describe('theme base components', () => {
     expect(screen.getByText('Due soon')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Oil change, Due in 500 km' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('applies safe-area top and bottom insets in SelectModal', async () => {
+    const onSelect = jest.fn();
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 48, right: 0, bottom: 24, left: 0 }}>
+        <SelectModal
+          label="Category"
+          placeholder="Select category..."
+          value={null}
+          options={[{ value: 'oil', label: 'Engine oil' }]}
+          onSelect={onSelect}
+          testID="cat-select"
+        />
+      </SafeAreaInsetsContext.Provider>,
+    );
+
+    await fireEvent.press(screen.getByTestId('cat-select'));
+    const modalContainer = screen.getByTestId('cat-select-modal');
+    expect(modalContainer.props.style).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ paddingTop: 48, paddingBottom: 24 }),
+      ]),
+    );
   });
 });
