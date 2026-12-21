@@ -1,0 +1,7 @@
+- Werkzeug-Inventar: Lager, Verwaltung, Reparatur-Links & QR-Labels
+- Zustandsberichte: Bereiche, Messwerte, Befunde, Fotos & Reparatur-Übergabe
+- Fahrzeugprüfungen, Mängel & prüfungsgesteuerte Erinnerungen
+- Interaktive Schadenskarte mit Fotos und Befund-Links
+- Katalanisch (ca) hinzugefügt
+- Android Edge-to-Edge-Abstände & 16-KB-Ausrichtung behoben
+- Abhängigkeiten aktualisiert (i18next v27, Expo-Pakete)

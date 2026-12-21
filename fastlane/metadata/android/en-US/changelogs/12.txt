@@ -1,0 +1,7 @@
+- Tool inventory: storage browser, tool CRUD, repair tool links & QR label scanning
+- Condition reports: areas, measurements, findings, before/after photos & repair handoff
+- Vehicle inspections, defects & inspection-managed reminders
+- Interactive vehicle damage map with photos and finding links
+- Added Catalan (ca) language support
+- Fixed Android edge-to-edge bottom inset clearance & 16 KB page-size alignment
+- Updated dependencies (i18next v27, Expo packages)
