@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -21,7 +20,16 @@ import {
   useUpdateInspectionType,
 } from '@/features/inspections/mutations';
 import { translateError } from '@/i18n/translateError';
-import { Button, Card, colors, Field, LoadingState, spacing, typography } from '@/theme';
+import {
+  Button,
+  Card,
+  colors,
+  Field,
+  LoadingState,
+  ScreenScrollView,
+  spacing,
+  typography,
+} from '@/theme';
 
 interface FormInnerProps {
   vehicleId: number;
@@ -91,7 +99,7 @@ function InspectionTypeFormInner({ vehicleId, existing }: FormInnerProps) {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -149,7 +157,7 @@ function InspectionTypeFormInner({ vehicleId, existing }: FormInnerProps) {
           />
         </View>
       </Card>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { useAuth } from '@/auth';
@@ -36,6 +36,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   SelectModal,
   spacing,
   touchTarget,
@@ -259,7 +260,7 @@ function ToolFormBody({ initialTool, defaultPlacement, numberFormat }: ToolFormB
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -438,7 +439,7 @@ function ToolFormBody({ initialTool, defaultPlacement, numberFormat }: ToolFormB
         onPress={() => void handleSubmit()}
         testID="tool-save-button"
       />
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

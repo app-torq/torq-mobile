@@ -2,11 +2,19 @@ import * as Linking from 'expo-linking';
 import { Stack } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { getAppVersion } from '@/api/deviceInfo';
 import { useCatalogMeta } from '@/features/settings/hooks';
-import { Card, colors, ListRow, LoadingState, spacing, typography } from '@/theme';
+import {
+  Card,
+  colors,
+  ListRow,
+  LoadingState,
+  ScreenScrollView,
+  spacing,
+  typography,
+} from '@/theme';
 
 const REPO_URL = 'https://github.com/app-torq/torq-mobile';
 const DOCS_URL = 'https://docs.torq-app.tech';
@@ -17,7 +25,7 @@ export default function AboutScreen() {
   const datasets = catalogQuery.data?.datasets ?? [];
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: t('about.title') }} />
 
       <View style={styles.section}>
@@ -81,7 +89,7 @@ export default function AboutScreen() {
           </Card>
         )}
       </View>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

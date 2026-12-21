@@ -1,13 +1,13 @@
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
 import { useAuth } from '@/auth';
 import { resolveSupportedLanguage } from '@/i18n';
 import { translateError, translateErrorCode } from '@/i18n/translateError';
-import { Button, Card, colors, Field, spacing, typography } from '@/theme';
+import { Button, Card, colors, Field, ScreenScrollView, spacing, typography } from '@/theme';
 
 export default function SetupScreen() {
   const { t, i18n } = useTranslation();
@@ -59,7 +59,7 @@ export default function SetupScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('onboarding.setup.title'), headerBackVisible: false }} />
-      <ScrollView
+      <ScreenScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -138,7 +138,7 @@ export default function SetupScreen() {
           disabled={busy}
           onPress={() => void changeServer()}
         />
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

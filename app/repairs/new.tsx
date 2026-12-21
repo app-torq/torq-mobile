@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -22,6 +21,7 @@ import {
   colors,
   Field,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -93,7 +93,7 @@ export default function NewRepairScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('write.repair.newTitle') }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {isOffline ? (
           <Card style={styles.warningCard}>
             <Text style={styles.warningText}>{t('offline.writeDisabled')}</Text>
@@ -178,7 +178,7 @@ export default function NewRepairScreen() {
             testID="repair-save-button"
           />
         </Card>
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

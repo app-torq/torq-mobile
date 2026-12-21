@@ -7,7 +7,6 @@ import {
   Alert,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -38,6 +37,7 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -132,7 +132,7 @@ export default function AccessoryDetailScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -386,7 +386,7 @@ export default function AccessoryDetailScreen() {
           ) : null}
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

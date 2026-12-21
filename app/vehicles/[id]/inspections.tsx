@@ -5,7 +5,6 @@ import {
   Alert,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -41,6 +40,7 @@ import {
   ListRow,
   LoadingState,
   OfflineBanner,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -166,7 +166,7 @@ export default function VehicleInspectionsScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -418,7 +418,7 @@ export default function VehicleInspectionsScreen() {
           </Card>
         )}
       </View>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

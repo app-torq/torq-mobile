@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -18,6 +18,7 @@ import {
   ListRow,
   LoadingState,
   OfflineBanner,
+  ScreenScrollView,
   spacing,
 } from '@/theme';
 
@@ -57,7 +58,7 @@ export default function VehicleLogbookScreen() {
   const items = logsQuery.data?.items ?? [];
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -134,7 +135,7 @@ export default function VehicleLogbookScreen() {
           </Card>
         )
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

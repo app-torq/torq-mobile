@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -36,6 +36,7 @@ import {
   ListRow,
   LoadingState,
   OfflineBanner,
+  ScreenScrollView,
   spacing,
   typography,
 } from '@/theme';
@@ -130,7 +131,7 @@ export default function VehicleRemindersScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -289,7 +290,7 @@ export default function VehicleRemindersScreen() {
           </View>
         )
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

@@ -2,11 +2,11 @@ import * as Linking from 'expo-linking';
 import { Stack } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth';
 import { translateError } from '@/i18n/translateError';
-import { Button, Card, colors, spacing, typography } from '@/theme';
+import { Button, Card, colors, ScreenScrollView, spacing, typography } from '@/theme';
 
 export default function MfaSetupRequiredScreen() {
   const { t } = useTranslation();
@@ -34,7 +34,7 @@ export default function MfaSetupRequiredScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.screen}>
+    <ScreenScrollView contentContainerStyle={styles.content} style={styles.screen}>
       <Stack.Screen options={{ title: t('onboarding.mfaSetup.title'), headerBackVisible: false }} />
 
       <View style={styles.header}>
@@ -75,7 +75,7 @@ export default function MfaSetupRequiredScreen() {
         onPress={() => void signOut()}
         testID="mfa-setup-signout-button"
       />
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

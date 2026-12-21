@@ -42,6 +42,7 @@ export default function VehicleAccessoriesScreen() {
         error={accessoriesQuery.error}
         onRefresh={() => void accessoriesQuery.refetch()}
         showCosts={showCosts}
+        safeBottom
         onPressAccessory={(item) =>
           router.push({
             pathname: '/accessories/[id]',

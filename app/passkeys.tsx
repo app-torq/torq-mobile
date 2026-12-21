@@ -7,7 +7,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -19,7 +18,17 @@ import { useOffline } from '@/api/OfflineContext';
 import { canUsePasskeys, useAuth } from '@/auth';
 import { translateError } from '@/i18n/translateError';
 import { useFormatter } from '@/lib/useFormatter';
-import { Button, Card, colors, EmptyState, Field, OfflineBanner, spacing, typography } from '@/theme';
+import {
+  Button,
+  Card,
+  colors,
+  EmptyState,
+  Field,
+  OfflineBanner,
+  ScreenScrollView,
+  spacing,
+  typography,
+} from '@/theme';
 
 import { createPasskey, PasskeyError } from '../modules/torq-passkeys/src';
 
@@ -125,7 +134,7 @@ export default function PasskeysScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('passkeys.title') }} />
-      <ScrollView
+      <ScreenScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -235,7 +244,7 @@ export default function PasskeysScreen() {
             </View>
           </>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

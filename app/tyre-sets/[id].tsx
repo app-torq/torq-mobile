@@ -9,7 +9,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -52,6 +51,7 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -209,7 +209,7 @@ export default function TyreSetDetailScreen() {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
+      <ScreenScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -582,7 +582,7 @@ export default function TyreSetDetailScreen() {
             </View>
           </>
         ) : null}
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

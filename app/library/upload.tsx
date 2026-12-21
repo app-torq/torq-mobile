@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { useAuth } from '@/auth';
@@ -21,9 +21,10 @@ import {
   Card,
   colors,
   Field,
+  ScreenScrollView,
   SelectModal,
-  type SelectOption,
   spacing,
+  type SelectOption,
   typography,
 } from '@/theme';
 
@@ -140,7 +141,7 @@ export default function UploadLibraryDocumentScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('library.upload.title') }} />
-      <ScrollView
+      <ScreenScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -225,7 +226,7 @@ export default function UploadLibraryDocumentScreen() {
             testID="library-upload-submit-button"
           />
         </Card>
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

@@ -5,7 +5,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -29,6 +28,7 @@ import {
   Field,
   LoadingState,
   OfflineBanner,
+  ScreenScrollView,
   spacing,
   typography,
 } from '@/theme';
@@ -102,7 +102,7 @@ export default function WebDAVSettingsScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: serviceName }} />
-      <ScrollView
+      <ScreenScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -235,7 +235,7 @@ export default function WebDAVSettingsScreen() {
             ) : null}
           </Card>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

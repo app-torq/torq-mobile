@@ -45,6 +45,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   SelectModal,
   spacing,
   touchTarget,
@@ -280,7 +281,7 @@ export default function ToolUnitDetailScreen() {
   const showVisualGrid = unit && unit.columns <= 12 && unit.rows <= 16;
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -687,7 +688,7 @@ export default function ToolUnitDetailScreen() {
           </View>
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

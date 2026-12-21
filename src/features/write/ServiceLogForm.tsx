@@ -4,7 +4,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -41,6 +40,7 @@ import {
   colors,
   Field,
   radius,
+  ScreenScrollView,
   SelectModal,
   spacing,
   touchTarget,
@@ -210,7 +210,7 @@ export function ServiceLogForm({
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {isOffline ? (
           <Card style={styles.warningCard}>
             <Text style={styles.warningText}>{t('offline.writeDisabled')}</Text>
@@ -530,7 +530,7 @@ export function ServiceLogForm({
           onPress={() => void handleSubmit()}
           testID="service-log-save-button"
         />
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

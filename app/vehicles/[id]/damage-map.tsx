@@ -55,6 +55,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -251,7 +252,7 @@ export default function VehicleDamageMapScreen() {
   const canTapOutline = canWrite && !isOffline && !replaceMutation.isPending;
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -513,7 +514,7 @@ export default function VehicleDamageMapScreen() {
           void marksQuery.refetch();
         }}
       />
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

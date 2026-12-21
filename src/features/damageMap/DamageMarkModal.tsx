@@ -5,7 +5,6 @@ import {
   Alert,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -24,9 +23,11 @@ import {
   colors,
   Field,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
+  useSafeInsets,
 } from '@/theme';
 
 import {
@@ -85,6 +86,7 @@ export function DamageMarkModal(props: DamageMarkModalProps) {
       visible={visible}
       animationType="slide"
       presentationStyle="pageSheet"
+      statusBarTranslucent
       onRequestClose={onClose}
     >
       {visible ? <DamageMarkModalBody key={bodyKey} {...props} /> : null}
@@ -109,6 +111,7 @@ function DamageMarkModalBody({
   const router = useRouter();
   const fmt = useFormatter();
   const { isOffline } = useOffline();
+  const insets = useSafeInsets();
 
   const detailQuery = useDamageMark(mark ? mark.id : null);
   const activeMark = detailQuery.data ?? mark;
@@ -243,7 +246,10 @@ function DamageMarkModalBody({
   };
 
   return (
-    <View style={styles.container} testID="damage-mark-modal">
+    <View
+      style={[styles.container, insets.top > 0 ? { paddingTop: insets.top } : null]}
+      testID="damage-mark-modal"
+    >
         <View style={styles.header}>
           <View style={styles.headerTitleBlock}>
             <Text style={styles.headerTitle}>
@@ -267,7 +273,7 @@ function DamageMarkModalBody({
           </Pressable>
         </View>
 
-        <ScrollView
+        <ScreenScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
@@ -520,7 +526,7 @@ function DamageMarkModalBody({
               ) : null}
             </View>
           ) : null}
-      </ScrollView>
+      </ScreenScrollView>
     </View>
   );
 }

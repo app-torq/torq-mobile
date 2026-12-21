@@ -1,13 +1,13 @@
 import { Stack, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { useAuth } from '@/auth';
 import { ChangePasswordForm } from '@/features/settings/ChangePasswordForm';
 import { canChangePassword, useChangePassword } from '@/features/settings/hooks';
-import { colors, EmptyState, OfflineBanner, spacing } from '@/theme';
+import { colors, EmptyState, OfflineBanner, ScreenScrollView, spacing } from '@/theme';
 
 export default function ChangePasswordScreen() {
   const { t } = useTranslation();
@@ -25,7 +25,7 @@ export default function ChangePasswordScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('passwordChange.title') }} />
-      <ScrollView
+      <ScreenScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -44,7 +44,7 @@ export default function ChangePasswordScreen() {
             <EmptyState title={t('passwordChange.unavailable')} />
           </View>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

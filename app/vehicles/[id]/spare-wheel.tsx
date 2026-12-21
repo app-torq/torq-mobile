@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, useAuth } from '@/auth';
@@ -11,7 +11,7 @@ import { SpareWheelForm } from '@/features/tyres/SpareWheelForm';
 import { useSaveTyreSpareWheel } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
-import { colors, ErrorState, LoadingState, spacing } from '@/theme';
+import { colors, ErrorState, LoadingState, ScreenScrollView, spacing } from '@/theme';
 
 export default function SpareWheelScreen() {
   const { t } = useTranslation();
@@ -72,7 +72,7 @@ export default function SpareWheelScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <SpareWheelForm
           key={spareWheel?.updated_at ?? 'new'}
           spareWheel={spareWheel ?? null}
@@ -86,7 +86,7 @@ export default function SpareWheelScreen() {
           serverError={serverError}
           onSubmit={handleSubmit}
         />
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

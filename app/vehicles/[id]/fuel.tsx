@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -11,7 +11,14 @@ import { useVehicle, useVehicleFillUps } from '@/features/read/hooks';
 import { useDeleteFillUp, useSetFuelLogging } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
-import { colors, ErrorState, LoadingState, OfflineBanner, spacing } from '@/theme';
+import {
+  colors,
+  ErrorState,
+  LoadingState,
+  OfflineBanner,
+  ScreenScrollView,
+  spacing,
+} from '@/theme';
 
 export default function VehicleFuelScreen() {
   const { t } = useTranslation();
@@ -84,7 +91,7 @@ export default function VehicleFuelScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -130,7 +137,7 @@ export default function VehicleFuelScreen() {
           onDelete={handleDelete}
         />
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 
