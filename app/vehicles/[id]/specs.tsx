@@ -7,7 +7,6 @@ import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -32,6 +31,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -336,7 +336,7 @@ export default function VehicleSpecsScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -465,7 +465,7 @@ export default function VehicleSpecsScreen() {
           </>
         )
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

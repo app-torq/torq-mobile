@@ -37,6 +37,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -300,7 +301,7 @@ export default function LibraryScreen() {
         ) : null}
       </View>
 
-      <ScrollView
+      <ScreenScrollView
         style={styles.listScroll}
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled"
@@ -397,7 +398,7 @@ export default function LibraryScreen() {
         ) : (
           <View style={styles.listGap}>{docs.map(renderDocumentCard)}</View>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     </View>
   );
 }

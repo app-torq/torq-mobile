@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -37,6 +36,7 @@ import {
   colors,
   Field,
   LoadingState,
+  ScreenScrollView,
   SelectModal,
   spacing,
   typography,
@@ -190,7 +190,7 @@ export default function NewTyreSwapScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('tyres.swaps.add') }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {isOffline ? (
           <Card style={styles.warningCard}>
             <Text style={styles.warningText}>{t('offline.writeDisabled')}</Text>
@@ -289,7 +289,7 @@ export default function NewTyreSwapScreen() {
           onPress={() => void handleSubmit()}
           testID="tyre-swap-save-button"
         />
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

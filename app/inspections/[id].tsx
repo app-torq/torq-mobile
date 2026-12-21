@@ -5,7 +5,6 @@ import {
   Alert,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -46,6 +45,7 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -186,7 +186,7 @@ export default function InspectionDetailScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -417,7 +417,7 @@ export default function InspectionDetailScreen() {
           ) : null}
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

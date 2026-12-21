@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -36,10 +35,11 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   SelectModal,
-  type SelectOption,
   spacing,
   touchTarget,
+  type SelectOption,
   typography,
 } from '@/theme';
 
@@ -171,7 +171,7 @@ export default function WebDAVImportScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: t('library.webdav.title', { name: serviceName }) }} />
 
-      <ScrollView
+      <ScreenScrollView
         style={styles.screen}
         contentContainerStyle={styles.content}
         refreshControl={
@@ -339,7 +339,7 @@ export default function WebDAVImportScreen() {
             )}
           </>
         )}
-      </ScrollView>
+      </ScreenScrollView>
 
       {isConfigured && selectedList.length > 0 ? (
         <View style={styles.footerBar}>

@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -38,10 +37,11 @@ import {
   Field,
   LoadingState,
   radius,
+  ScreenScrollView,
   SelectModal,
-  type SelectOption,
   spacing,
   touchTarget,
+  type SelectOption,
   typography,
 } from '@/theme';
 
@@ -239,7 +239,7 @@ function InspectionFormInner({
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -393,7 +393,7 @@ function InspectionFormInner({
           />
         </View>
       </Card>
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

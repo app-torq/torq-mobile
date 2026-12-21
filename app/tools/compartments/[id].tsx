@@ -6,7 +6,6 @@ import {
   Alert,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -39,6 +38,7 @@ import {
   ListRow,
   LoadingState,
   OfflineBanner,
+  ScreenScrollView,
   SelectModal,
   spacing,
   touchTarget,
@@ -200,7 +200,7 @@ export default function ToolCompartmentDetailScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -441,7 +441,7 @@ export default function ToolCompartmentDetailScreen() {
           </View>
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

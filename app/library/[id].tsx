@@ -7,7 +7,6 @@ import {
   Alert,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -57,10 +56,11 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  ScreenScrollView,
   SelectModal,
-  type SelectOption,
   spacing,
   touchTarget,
+  type SelectOption,
   typography,
 } from '@/theme';
 
@@ -383,7 +383,7 @@ export default function LibraryDocumentDetailScreen() {
       : null;
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -962,7 +962,7 @@ export default function LibraryDocumentDetailScreen() {
           )}
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

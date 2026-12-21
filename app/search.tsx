@@ -31,6 +31,7 @@ import {
   ErrorState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -142,7 +143,7 @@ export default function GarageSearchScreen() {
         </ScrollView>
       </View>
 
-      <ScrollView
+      <ScreenScrollView
         style={styles.resultsScroll}
         contentContainerStyle={styles.resultsContent}
         keyboardShouldPersistTaps="handled"
@@ -222,7 +223,7 @@ export default function GarageSearchScreen() {
             ) : null}
           </View>
         )}
-      </ScrollView>
+      </ScreenScrollView>
     </View>
   );
 }

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, useAuth } from '@/auth';
@@ -53,6 +53,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -254,7 +255,7 @@ function ConditionFormInner({
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Stack.Screen
         options={{ title: report ? t('condition.edit') : t('condition.add') }}
       />
@@ -376,7 +377,7 @@ function ConditionFormInner({
         onPress={() => void handleSubmit()}
         testID="condition-form-submit"
       />
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

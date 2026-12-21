@@ -13,6 +13,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -42,6 +43,7 @@ export interface AccessoryListContentProps {
   onPressAccessory: (accessory: Accessory) => void;
   showCosts: boolean;
   vehiclesById?: ReadonlyMap<number, VehicleSummary>;
+  safeBottom?: boolean;
 }
 
 export function AccessoryListContent({
@@ -55,6 +57,7 @@ export function AccessoryListContent({
   onPressAccessory,
   showCosts,
   vehiclesById,
+  safeBottom = false,
 }: AccessoryListContentProps) {
   const { t } = useTranslation();
   const fmt = useFormatter();
@@ -84,7 +87,8 @@ export function AccessoryListContent({
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
+      safeBottom={safeBottom}
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -224,7 +228,7 @@ export function AccessoryListContent({
           </>
         )
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

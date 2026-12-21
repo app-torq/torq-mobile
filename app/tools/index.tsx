@@ -39,6 +39,7 @@ import {
   LoadingState,
   OfflineBanner,
   radius,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -131,7 +132,7 @@ export default function ToolsIndexScreen() {
   const unstoredCount = storageQuery.data?.unstored_count ?? 0;
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
@@ -440,7 +441,7 @@ export default function ToolsIndexScreen() {
           )}
         </View>
       )}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

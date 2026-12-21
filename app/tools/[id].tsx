@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -29,6 +29,7 @@ import {
   LoadingState,
   OfflineBanner,
   RichText,
+  ScreenScrollView,
   spacing,
   typography,
 } from '@/theme';
@@ -101,7 +102,7 @@ export default function ToolDetailScreen() {
     : null;
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -282,7 +283,7 @@ export default function ToolDetailScreen() {
           ) : null}
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

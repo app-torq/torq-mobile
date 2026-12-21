@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -36,6 +36,7 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -183,7 +184,7 @@ export default function VehicleTyresScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -306,7 +307,7 @@ export default function VehicleTyresScreen() {
           </View>
         </View>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, useAuth } from '@/auth';
@@ -11,7 +11,7 @@ import { useFillUp, useVehicle, useVehicleFillUps } from '@/features/read/hooks'
 import { useCreateFillUp, useUpdateFillUp } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { prefsFromUser, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
-import { colors, ErrorState, LoadingState, spacing } from '@/theme';
+import { colors, ErrorState, LoadingState, ScreenScrollView, spacing } from '@/theme';
 
 export default function FillUpFormScreen() {
   const { t } = useTranslation();
@@ -82,7 +82,7 @@ export default function FillUpFormScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <FillUpForm
           key={fillUp ? `${fillUp.id}:${fillUp.updated_at}` : 'new'}
           fillUp={fillUp ?? null}
@@ -98,7 +98,7 @@ export default function FillUpFormScreen() {
           serverError={serverError}
           onSubmit={handleSubmit}
         />
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

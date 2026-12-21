@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { useAuth } from '@/auth';
@@ -9,7 +9,15 @@ import { useVehicle } from '@/features/read/hooks';
 import { HoursForm } from '@/features/write/HoursForm';
 import { useUpdateHours } from '@/features/write/mutations';
 import { prefsFromUser } from '@/lib/useFormatter';
-import { colors, EmptyState, ErrorState, LoadingState, SelectModal, spacing } from '@/theme';
+import {
+  colors,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  ScreenScrollView,
+  SelectModal,
+  spacing,
+} from '@/theme';
 
 export default function HoursUpdateScreen() {
   const { t } = useTranslation();
@@ -44,7 +52,7 @@ export default function HoursUpdateScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('write.hours.title') }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScreenScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {vehicleQuery.isError && !v ? (
           <ErrorState error={vehicleQuery.error} onRetry={() => void vehicleQuery.refetch()} />
         ) : null}
@@ -80,7 +88,7 @@ export default function HoursUpdateScreen() {
             }}
           />
         ) : null}
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

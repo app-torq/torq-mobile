@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
@@ -41,6 +41,7 @@ import {
   OfflineBanner,
   radius,
   RichText,
+  ScreenScrollView,
   spacing,
   touchTarget,
   typography,
@@ -368,7 +369,7 @@ export default function ConditionReportDetailScreen() {
   };
 
   return (
-    <ScrollView
+    <ScreenScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
       refreshControl={
@@ -478,7 +479,7 @@ export default function ConditionReportDetailScreen() {
           {report.areas.map(renderArea)}
         </>
       ) : null}
-    </ScrollView>
+    </ScreenScrollView>
   );
 }
 

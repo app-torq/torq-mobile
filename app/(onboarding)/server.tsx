@@ -1,10 +1,10 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { DEMO_SERVER_URL, probeServer, useAuth } from '@/auth';
-import { Button, Card, colors, Field, spacing, typography } from '@/theme';
+import { Button, Card, colors, Field, ScreenScrollView, spacing, typography } from '@/theme';
 
 export default function ServerScreen() {
   const { t } = useTranslation();
@@ -36,7 +36,7 @@ export default function ServerScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Stack.Screen options={{ title: t('appName'), headerBackVisible: false }} />
-      <ScrollView
+      <ScreenScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -99,7 +99,7 @@ export default function ServerScreen() {
             testID="server-demo-button"
           />
         </Card>
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }

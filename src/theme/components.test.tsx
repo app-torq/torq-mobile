@@ -1,8 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
-import { Badge, Button, Card, Field, ListRow, SelectModal } from './index';
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  ListRow,
+  ScreenScrollView,
+  SelectModal,
+  spacing,
+} from './index';
 
 describe('theme base components', () => {
   it('fires onPress on Button and respects disabled/loading state', async () => {
@@ -69,5 +79,66 @@ describe('theme base components', () => {
         expect.objectContaining({ paddingTop: 48, paddingBottom: 24 }),
       ]),
     );
+  });
+
+  it('adds bottom safe-area inset clearance in ScreenScrollView', async () => {
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 48, right: 0, bottom: 24, left: 0 }}>
+        <ScreenScrollView
+          testID="screen-scroll"
+          contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}
+        />
+      </SafeAreaInsetsContext.Provider>,
+    );
+
+    const scroll = screen.getByTestId('screen-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      padding: spacing.lg,
+      paddingBottom: spacing.xl + 24,
+    });
+  });
+
+  it('derives base bottom padding from padding shorthand in ScreenScrollView', async () => {
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 48, left: 0 }}>
+        <ScreenScrollView
+          testID="screen-scroll-shorthand"
+          contentContainerStyle={{ padding: spacing.lg }}
+        />
+      </SafeAreaInsetsContext.Provider>,
+    );
+
+    const scroll = screen.getByTestId('screen-scroll-shorthand');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      padding: spacing.lg,
+      paddingBottom: spacing.lg + 48,
+    });
+  });
+
+  it('skips extra bottom padding when safeBottom is false or insets are absent', async () => {
+    await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 24, left: 0 }}>
+        <ScreenScrollView
+          testID="screen-scroll-disabled"
+          safeBottom={false}
+          contentContainerStyle={{ paddingBottom: spacing.xl }}
+        />
+      </SafeAreaInsetsContext.Provider>,
+    );
+    expect(
+      StyleSheet.flatten(screen.getByTestId('screen-scroll-disabled').props.contentContainerStyle),
+    ).toMatchObject({ paddingBottom: spacing.xl });
+
+    await render(
+      <ScreenScrollView
+        testID="screen-scroll-no-provider"
+        contentContainerStyle={{ paddingBottom: spacing.xl }}
+      />,
+    );
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('screen-scroll-no-provider').props.contentContainerStyle,
+      ),
+    ).toMatchObject({ paddingBottom: spacing.xl });
   });
 });

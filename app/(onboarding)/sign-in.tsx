@@ -1,12 +1,21 @@
 import { Stack, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { isApiError } from '@/api/errors';
 import { canUsePasskeys, canUseQrPairing, DEMO_CREDENTIALS, useAuth } from '@/auth';
 import { translateError, translateErrorCode } from '@/i18n/translateError';
-import { Badge, Button, Card, colors, Field, spacing, typography } from '@/theme';
+import {
+  Badge,
+  Button,
+  Card,
+  colors,
+  Field,
+  ScreenScrollView,
+  spacing,
+  typography,
+} from '@/theme';
 
 import { PasskeyError } from '../../modules/torq-passkeys/src';
 
@@ -182,7 +191,7 @@ export default function SignInScreen() {
           headerBackVisible: false,
         }}
       />
-      <ScrollView
+      <ScreenScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -375,7 +384,7 @@ export default function SignInScreen() {
           onPress={() => void changeServer()}
           testID="change-server-button"
         />
-      </ScrollView>
+      </ScreenScrollView>
     </KeyboardAvoidingView>
   );
 }
