@@ -44,6 +44,7 @@ describe('createTorqClient', () => {
     const client = createTorqClient({
       baseUrl: 'https://demo.torq-app.tech',
       getToken: () => 'secret-token',
+      getLanguage: () => 'ca',
       userAgent: 'torq/0.1.0 (Android 15; Pixel 8)',
       fetch: mockFetch,
     });
@@ -53,6 +54,7 @@ describe('createTorqClient', () => {
     expect(seenRequest?.url).toBe('https://demo.torq-app.tech/api/v1/instance');
     expect(seenRequest?.headers.get('User-Agent')).toBe('torq/0.1.0 (Android 15; Pixel 8)');
     expect(seenRequest?.headers.get('Authorization')).toBe('Bearer secret-token');
+    expect(seenRequest?.headers.get('Accept-Language')).toBe('ca');
   });
 
   it('sends X-Torq-Request: 1 on unauthenticated login and fires callbacks on 401/403', async () => {

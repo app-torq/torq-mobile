@@ -23,6 +23,7 @@ export function buildUserAgent(info: UserAgentInfo): string {
 export interface TorqClientOptions {
   baseUrl: string;
   getToken?: () => string | null;
+  getLanguage?: () => string | null | undefined;
   userAgent: string;
   onUnauthorized?: () => void;
   onMfaSetupRequired?: () => void;
@@ -46,6 +47,11 @@ export function createTorqClient(options: TorqClientOptions) {
     onRequest({ request }) {
       request.headers.set('User-Agent', options.userAgent);
       request.headers.set('Accept', 'application/json');
+
+      const lang = options.getLanguage?.();
+      if (lang) {
+        request.headers.set('Accept-Language', lang);
+      }
 
       const token = options.getToken?.();
       if (token) {

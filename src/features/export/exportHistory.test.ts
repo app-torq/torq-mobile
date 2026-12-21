@@ -139,6 +139,31 @@ describe('exportHistory', () => {
       });
     });
 
+    it('sends Accept-Language when language is provided', async () => {
+      await exportVehicleHistory({
+        serverUrl: 'https://torq.example.com/',
+        token: 'secret-token',
+        userAgent: 'torq/1.8.0 (Android 15; Pixel 8)',
+        vehicleId: 7,
+        vehicleSlug: 'bmw-e46',
+        format: 'pdf',
+        language: 'ca',
+      });
+
+      expect(File.downloadFileAsync).toHaveBeenCalledWith(
+        'https://torq.example.com/api/v1/vehicles/7/history?format=pdf&download=1',
+        { uri: 'file:///cache/torq-bmw-e46-history.pdf' },
+        {
+          idempotent: true,
+          headers: {
+            Authorization: 'Bearer secret-token',
+            'User-Agent': 'torq/1.8.0 (Android 15; Pixel 8)',
+            'Accept-Language': 'ca',
+          },
+        },
+      );
+    });
+
     it('throws when sharing is unavailable', async () => {
       (Sharing.isAvailableAsync as jest.Mock).mockResolvedValueOnce(false);
       await expect(

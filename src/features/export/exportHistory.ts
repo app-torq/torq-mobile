@@ -20,6 +20,7 @@ export interface ExportHistoryParams {
   format: ExportFormat;
   includePhoto?: boolean;
   apiVersion?: number;
+  language?: string;
 }
 
 export function buildHistoryExportUrl(
@@ -57,12 +58,17 @@ export async function exportVehicleHistory(params: ExportHistoryParams): Promise
   const filename = `torq-${params.vehicleSlug}-history.${params.format}`;
   const destination = new File(Paths.cache, filename);
 
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${params.token}`,
+    'User-Agent': params.userAgent,
+  };
+  if (params.language) {
+    headers['Accept-Language'] = params.language;
+  }
+
   const downloaded = await File.downloadFileAsync(url, destination, {
     idempotent: true,
-    headers: {
-      Authorization: `Bearer ${params.token}`,
-      'User-Agent': params.userAgent,
-    },
+    headers,
   });
 
   await Sharing.shareAsync(downloaded.uri, {

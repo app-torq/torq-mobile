@@ -5,6 +5,7 @@ import * as path from 'node:path';
 const ROOT = path.resolve(__dirname, '..');
 const SERVER_REPO = path.resolve(ROOT, '..', 'torq');
 const TAG_RE = /^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const SYNCED_LOCALES = ['en', 'de', 'ca'] as const;
 
 async function readFromTag(tag: string, repoRelativePath: string): Promise<string> {
   if (fs.existsSync(path.join(SERVER_REPO, '.git'))) {
@@ -40,16 +41,21 @@ async function main(): Promise<void> {
 
   console.log(`Syncing API contract and error translations from torq ${tag}...`);
 
-  const [openapiYaml, errorsEn, errorsDe] = await Promise.all([
+  const [openapiYaml, errorEntries] = await Promise.all([
     readFromTag(tag, 'openapi.yaml'),
-    readFromTag(tag, 'web/src/i18n/locales/en/errors.json'),
-    readFromTag(tag, 'web/src/i18n/locales/de/errors.json'),
+    Promise.all(
+      SYNCED_LOCALES.map(async (locale) => {
+        const content = await readFromTag(tag, `web/src/i18n/locales/${locale}/errors.json`);
+        return [locale, content] as const;
+      }),
+    ),
   ]);
 
   writeFileEnsureDir(path.join(ROOT, 'openapi', 'openapi.yaml'), openapiYaml);
   writeFileEnsureDir(path.join(ROOT, 'openapi', 'VERSION'), `${tag}\n`);
-  writeFileEnsureDir(path.join(ROOT, 'src', 'i18n', 'synced', 'en', 'errors.json'), errorsEn);
-  writeFileEnsureDir(path.join(ROOT, 'src', 'i18n', 'synced', 'de', 'errors.json'), errorsDe);
+  for (const [locale, content] of errorEntries) {
+    writeFileEnsureDir(path.join(ROOT, 'src', 'i18n', 'synced', locale, 'errors.json'), content);
+  }
 
   const openapiTsBin = path.join(ROOT, 'node_modules', '.bin', 'openapi-typescript');
   execFileSync(

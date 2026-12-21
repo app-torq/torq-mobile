@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 
 import { isApiError } from '@/api/errors';
 import { useAuth } from '@/auth';
+import { resolveSupportedLanguage } from '@/i18n';
 import { translateError, translateErrorCode } from '@/i18n/translateError';
 import { Button, Card, colors, Field, spacing, typography } from '@/theme';
 
@@ -36,7 +37,7 @@ export default function SetupScreen() {
         username: username.trim(),
         displayName: displayName.trim() || username.trim(),
         password,
-        locale: i18n.language === 'de' ? 'de' : 'en',
+        locale: resolveSupportedLanguage(i18n.language),
       });
     } catch (err) {
       if (isApiError(err)) {
