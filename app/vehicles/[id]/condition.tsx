@@ -10,6 +10,8 @@ import {
   ratingTone,
 } from '@/features/condition/helpers';
 import { useConditionReports } from '@/features/condition/hooks';
+import { countOpenMarks } from '@/features/damageMap/helpers';
+import { useDamageMapAccess, useDamageMarks } from '@/features/damageMap/hooks';
 import { useVehicle } from '@/features/read/hooks';
 import { useFormatter, vehicleDistanceUnit, vehicleTitle } from '@/lib/useFormatter';
 import {
@@ -37,9 +39,12 @@ export default function VehicleConditionReportsScreen() {
   const vehicleId = Number(params.id);
 
   const canView = canSeeArea(user, 'condition_reports.view');
+  const { supported: damageMapSupported } = useDamageMapAccess();
   const vehicleQuery = useVehicle(vehicleId);
   const reportsQuery = useConditionReports(vehicleId);
+  const damageMarksQuery = useDamageMarks(vehicleId);
   const v = vehicleQuery.data;
+  const openDamageMarks = countOpenMarks(damageMarksQuery.data ?? []);
 
   const canWrite = hasUserPermission(user, 'condition_reports.write', v);
   const unit = vehicleDistanceUnit(v);
@@ -164,6 +169,31 @@ export default function VehicleConditionReportsScreen() {
           />
         ) : null}
       </Card>
+
+      {damageMapSupported ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() =>
+            router.push({
+              pathname: '/vehicles/[id]/damage-map',
+              params: { id: String(vehicleId) },
+            })
+          }
+          style={({ pressed }) => [styles.reportRow, pressed && styles.reportRowPressed]}
+          testID="condition-damage-map-entry"
+        >
+          <View style={styles.reportHeader}>
+            <Text style={styles.reportTitle}>{t('damageMap.title')}</Text>
+            {openDamageMarks > 0 ? (
+              <Badge
+                label={t('damageMap.openCount', { count: openDamageMarks })}
+                tone="warning"
+              />
+            ) : null}
+          </View>
+          <Text style={styles.introText}>{t('damageMap.entry')}</Text>
+        </Pressable>
+      ) : null}
 
       {reportsQuery.isError && reports.length === 0 ? (
         <ErrorState error={reportsQuery.error} onRetry={() => void reportsQuery.refetch()} />

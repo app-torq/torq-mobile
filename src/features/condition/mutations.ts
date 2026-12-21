@@ -17,6 +17,8 @@ function invalidateCondition(
 ) {
   const tasks: Promise<unknown>[] = [
     queryClient.invalidateQueries({ queryKey: queryKeys.conditionReports(String(vehicleId)) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.conditionFindings(String(vehicleId)) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.damageMarks(String(vehicleId)) }),
   ];
   if (reportId !== undefined && Number.isFinite(reportId) && reportId > 0) {
     tasks.push(

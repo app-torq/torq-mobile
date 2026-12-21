@@ -213,6 +213,14 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="vehicles/[id]/damage-map"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="vehicles/[id]/condition-form"
                   options={{
                     headerShown: true,
