@@ -23,6 +23,7 @@ import {
   useDeleteConditionAttachment,
   useDeleteConditionReport,
 } from '@/features/condition/mutations';
+import { useDamageMapAccess, useDamageMarks } from '@/features/damageMap/hooks';
 import { useVehicle } from '@/features/read/hooks';
 import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
 import { translateError } from '@/i18n/translateError';
@@ -101,12 +102,21 @@ export default function ConditionReportDetailScreen() {
   const canView = canSeeArea(user, 'condition_reports.view');
   const seesNotes = canSeeArea(user, 'notes.view');
   const seesAttachments = canSeeArea(user, 'attachments.view');
+  const { supported: damageMapSupported } = useDamageMapAccess();
 
   const reportQuery = useConditionReport(reportId);
   const report = reportQuery.data;
   const vehicleId = report?.vehicle_id ?? Number.NaN;
   const vehicleQuery = useVehicle(vehicleId);
+  const damageMarksQuery = useDamageMarks(vehicleId);
   const vehicle = vehicleQuery.data;
+
+  const markIdByFinding = new Map<number, number>();
+  for (const mark of damageMarksQuery.data ?? []) {
+    if (mark.finding_id !== null && !markIdByFinding.has(mark.finding_id)) {
+      markIdByFinding.set(mark.finding_id, mark.id);
+    }
+  }
 
   const canWrite = hasUserPermission(user, 'condition_reports.write', vehicle);
   const canDelete = hasUserPermission(user, 'condition_reports.delete', vehicle);
@@ -345,6 +355,8 @@ export default function ConditionReportDetailScreen() {
                   canDelete={canDelete}
                   canCreateRepair={canCreateRepair}
                   canViewAttachments={seesAttachments}
+                  damageMapSupported={damageMapSupported}
+                  linkedMarkId={markIdByFinding.get(finding.id) ?? null}
                   onChanged={handleRefresh}
                 />
               ))}

@@ -6,6 +6,7 @@ import { RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'reac
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { CONDITION_REPORTS_MIN_API_VERSION } from '@/features/condition/helpers';
+import { DAMAGE_MAP_MIN_API_VERSION } from '@/features/damageMap/helpers';
 import {
   type ExportFormat,
   exportVehicleHistory,
@@ -329,6 +330,19 @@ export default function VehicleOverviewScreen() {
                     })
                   }
                   testID="vehicle-condition-row"
+                />
+              ) : null}
+              {apiVersion >= DAMAGE_MAP_MIN_API_VERSION && showCondition ? (
+                <ListRow
+                  title={t('vehicles.damageMap')}
+                  subtitle={t('vehicles.damageMapSubtitle')}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vehicles/[id]/damage-map',
+                      params: { id: String(v.id) },
+                    })
+                  }
+                  testID="vehicle-damage-map-row"
                 />
               ) : null}
               {showInspectionsRow ? (

@@ -42,6 +42,8 @@ export interface FindingCardProps {
   canDelete: boolean;
   canCreateRepair: boolean;
   canViewAttachments: boolean;
+  damageMapSupported?: boolean;
+  linkedMarkId?: number | null;
   onChanged: () => void;
 }
 
@@ -53,6 +55,8 @@ export function FindingCard({
   canDelete,
   canCreateRepair,
   canViewAttachments,
+  damageMapSupported = false,
+  linkedMarkId = null,
   onChanged,
 }: FindingCardProps) {
   const { t } = useTranslation();
@@ -293,6 +297,24 @@ export function FindingCard({
               </Pressable>
             ) : null}
           </View>
+
+          {damageMapSupported && (linkedMarkId !== null || canWrite) ? (
+            <Button
+              label={linkedMarkId !== null ? t('damageMap.onMap') : t('damageMap.markOnMap')}
+              variant="secondary"
+              disabled={linkedMarkId === null && isOffline}
+              onPress={() =>
+                router.push({
+                  pathname: '/vehicles/[id]/damage-map',
+                  params:
+                    linkedMarkId !== null
+                      ? { id: String(vehicleId), mark: String(linkedMarkId) }
+                      : { id: String(vehicleId), finding: String(finding.id) },
+                })
+              }
+              testID={`finding-damage-map-${finding.id}`}
+            />
+          ) : null}
 
           {canWrite || canDelete ? (
             <View style={styles.actionRow}>

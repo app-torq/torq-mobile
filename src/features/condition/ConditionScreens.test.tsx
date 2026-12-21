@@ -63,6 +63,22 @@ jest.mock('@/auth', () => ({
   hasUserPermission: (_user: unknown, perm: string) => mockPermissions.includes(perm),
 }));
 
+jest.mock('@/features/damageMap/hooks', () => ({
+  useDamageMapAccess: () => ({
+    supported: mockApiVersion >= 38,
+    canView: mockPermissions.includes('condition_reports.view'),
+    enabled: mockApiVersion >= 38 && mockPermissions.includes('condition_reports.view'),
+    apiVersion: mockApiVersion,
+  }),
+  useDamageMarks: () => ({
+    data: [],
+    isPending: false,
+    isError: false,
+    isRefetching: false,
+    refetch: jest.fn(),
+  }),
+}));
+
 const mockCarVehicle = {
   id: 10,
   make: 'BMW',
