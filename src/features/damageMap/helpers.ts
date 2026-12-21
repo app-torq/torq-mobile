@@ -84,20 +84,14 @@ export function markKindColor(kind: string): string {
   }
 }
 
-export function markKindLabel(
-  kind: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): string {
+export function markKindLabel(kind: string, t: (key: string) => string): string {
   if (isMarkKind(kind)) {
     return t(`damageMap.kinds.${kind}`);
   }
   return kind;
 }
 
-export function viewLabel(
-  view: string,
-  t: (key: string, opts?: Record<string, unknown>) => string,
-): string {
+export function viewLabel(view: string, t: (key: string) => string): string {
   if (isOutlineView(view)) {
     return t(`damageMap.views.${view}`);
   }

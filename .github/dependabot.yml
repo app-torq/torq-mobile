@@ -18,6 +18,13 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
+      # Pinned to Expo SDK's bundledNativeModules.json; upgraded via `npx expo install --fix`.
+      - dependency-name: "react-native"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-test-renderer"
+      - dependency-name: "react-native-svg"
+      - dependency-name: "@react-native-async-storage/async-storage"
     groups:
       npm:
         update-types: [minor, patch]

@@ -12,7 +12,7 @@ export function translateErrorCode(
 ): string {
   const key = `errors:${code}`;
   if (i18n.exists(key)) {
-    return i18n.t(key, params);
+    return params ? i18n.t(key, params) : i18n.t(key);
   }
   return i18n.t('errors:generic');
 }
