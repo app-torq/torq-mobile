@@ -5,6 +5,7 @@ export const queryKeys = {
   vehicles: ['vehicles'] as const,
   vehicle: (id: string) => ['vehicles', id] as const,
   vehicleSpecs: (id: string) => ['vehicles', id, 'specs'] as const,
+  handoverDocuments: (vehicleId: string) => ['vehicles', vehicleId, 'handover-documents'] as const,
   serviceItemDefaults: (vehicleId: string, excludeServiceLogId?: number) =>
     excludeServiceLogId !== undefined
       ? (['vehicles', vehicleId, 'service-item-defaults', String(excludeServiceLogId)] as const)

@@ -179,6 +179,23 @@ export default function RootLayout() {
                   }}
                 />
                 <Stack.Screen
+                  name="vehicles/[id]/sale"
+                  options={{
+                    headerShown: true,
+                    presentation: 'modal',
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
+                  name="vehicles/[id]/handover"
+                  options={{
+                    headerShown: true,
+                    headerStyle: { backgroundColor: colors.bg },
+                    headerTintColor: colors.text,
+                  }}
+                />
+                <Stack.Screen
                   name="vehicles/[id]/spare-wheel"
                   options={{
                     headerShown: true,

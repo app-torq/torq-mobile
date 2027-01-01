@@ -43,6 +43,58 @@ export function useUpdateOdometer(vehicleId: number) {
   });
 }
 
+export function useSetVehicleSale(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (body: {
+      sold_on: string;
+      odometer_km?: number | null;
+      price_cents?: number | null;
+      confirm_large_jump?: boolean;
+    }) => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.PUT('/vehicles/{id}/sale', {
+          params: { path: { id: vehicleId } },
+          body,
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders(String(vehicleId)) });
+    },
+  });
+}
+
+export function useUnarchiveVehicle(vehicleId: number) {
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!client) throw new Error('Not connected');
+      return unwrapApiCall(
+        client.POST('/vehicles/{id}/unarchive', {
+          params: { path: { id: vehicleId } },
+        }),
+      );
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicles });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.vehicle(String(vehicleId)) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders() });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.reminders(String(vehicleId)) });
+    },
+  });
+}
+
 export function useCreateServiceLog() {
   const { client } = useAuth();
   const queryClient = useQueryClient();

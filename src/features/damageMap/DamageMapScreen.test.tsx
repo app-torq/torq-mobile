@@ -110,6 +110,10 @@ jest.mock('@/features/inspections/hooks', () => ({
   useInspections: () => ({ data: [] }),
 }));
 
+jest.mock('@/features/write/mutations', () => ({
+  useUnarchiveVehicle: () => ({ mutateAsync: jest.fn(), isPending: false }),
+}));
+
 jest.mock('@/features/condition/hooks', () => ({
   useConditionReports: () => ({
     data: [],

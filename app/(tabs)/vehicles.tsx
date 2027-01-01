@@ -56,7 +56,13 @@ export default function VehiclesTabScreen() {
         title={vehicleTitle(v)}
         subtitle={subParts.join(' · ')}
         trailing={
-          overdue > 0 ? (
+          v.archived ? (
+            v.sale ? (
+              <Badge label={t('vehicles.soldBadge')} tone="success" />
+            ) : (
+              <Badge label={t('vehicles.archivedBadge')} tone="neutral" />
+            )
+          ) : overdue > 0 ? (
             <Badge label={t('vehicles.overdueCount', { count: overdue })} tone="danger" />
           ) : dueSoon > 0 ? (
             <Badge label={t('vehicles.dueSoonCount', { count: dueSoon })} tone="warning" />
