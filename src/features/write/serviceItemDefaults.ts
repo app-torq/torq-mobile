@@ -27,6 +27,8 @@ export interface DraftServiceItem {
   /** Existing item ID when editing a service log, so server-side hidden fields stay intact. */
   id?: number;
   categoryId: number | null;
+  /** Optional item name (API level 39+); tells items of the same category apart. */
+  name: string;
   axle: ServiceAxle | null;
   brand: string;
   specification: string;
@@ -45,6 +47,7 @@ export function createDraftServiceItem(defaultUnit: QuantityUnit): DraftServiceI
   return {
     key: `${Date.now()}-${Math.random()}`,
     categoryId: null,
+    name: '',
     axle: null,
     brand: '',
     specification: '',
@@ -74,6 +77,7 @@ export function draftServiceItemFromExisting(
     key: `existing-${item.id}`,
     id: item.id,
     categoryId: item.category_id,
+    name: item.name ?? '',
     axle: isServiceAxle(item.axle) ? item.axle : null,
     brand: item.brand,
     specification: item.specification,
@@ -86,6 +90,58 @@ export function draftServiceItemFromExisting(
       item.cost_cents !== null ? toInputValue(item.cost_cents / 100, numberFormat, 2) : '',
     costType: item.cost_type,
   };
+}
+
+/** Normalized item name for case-insensitive comparison. */
+export function normalizeItemName(name: string | null | undefined): string {
+  return (name ?? '').trim().toLowerCase();
+}
+
+/**
+ * Returns whether two items belong to the same (category, name) group
+ * (compared case-insensitively on trimmed names).
+ */
+export function sameServiceItemGroup(
+  a: Pick<DraftServiceItem, 'categoryId' | 'name'>,
+  b: Pick<DraftServiceItem, 'categoryId' | 'name'>,
+): boolean {
+  return (
+    a.categoryId !== null &&
+    a.categoryId === b.categoryId &&
+    normalizeItemName(a.name) === normalizeItemName(b.name)
+  );
+}
+
+/**
+ * Returns whether an item with the given axle may coexist with siblings in the
+ * same (category, name) group. Only a single `front` and `rear` pair may share
+ * a category and name; any other combination is a duplicate.
+ */
+export function axleAllowedForSiblings(
+  siblings: readonly Pick<DraftServiceItem, 'axle'>[],
+  axle: ServiceAxle | null,
+): boolean {
+  if (axle === null || axle === 'both') return siblings.length === 0;
+  return !siblings.some((s) => s.axle === axle || s.axle === 'both' || s.axle === null);
+}
+
+/**
+ * Returns the keys of items that conflict with an earlier item in the same
+ * (category, name) group.
+ */
+export function findDuplicateServiceItemKeys(
+  items: readonly Pick<DraftServiceItem, 'key' | 'categoryId' | 'name' | 'axle'>[],
+): Set<string> {
+  const duplicates = new Set<string>();
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]!;
+    if (item.categoryId === null) continue;
+    const priorSiblings = items.slice(0, i).filter((other) => sameServiceItemGroup(other, item));
+    if (!axleAllowedForSiblings(priorSiblings, item.axle)) {
+      duplicates.add(item.key);
+    }
+  }
+  return duplicates;
 }
 
 export function isServiceAxle(value: string | null | undefined): value is ServiceAxle {
@@ -103,20 +159,47 @@ export function axleLabel(axle: string | null | undefined, t: TFunction): string
 
 /**
  * Resolves the "Same as last" default for a service item.
- * On servers at API level 38+, uses per-axle `last_by_axle` when an axle
- * (`front`, `rear`, `both`) is selected; falls back to `last` when no axle is
- * selected or on older servers (`api_version < 38`).
+ * - On servers at API level 39+, when the item has a non-empty name, matches
+ *   `last_by_name` case-insensitively (returning null if that name was not
+ *   used before, so parts from a different item name are not mixed in).
+ * - Otherwise, on API level 38+ when an axle (`front`, `rear`, `both`) is
+ *   selected, uses per-axle `last_by_axle`.
+ * - Falls back to `last` for unnamed items without an axle or on older servers.
  */
 export function resolveLastServiceItemDefault(
   defaults: ServiceItemDefaultEntry | undefined,
   axle: ServiceAxle | null,
   apiVersion: number,
+  name = '',
 ): ServiceItemLast | null {
   if (!defaults) return null;
+  const key = normalizeItemName(name);
+  if (apiVersion >= 39 && key !== '') {
+    if (Array.isArray(defaults.last_by_name)) {
+      return (
+        defaults.last_by_name.find((entry) => normalizeItemName(entry.name) === key) ?? null
+      );
+    }
+    return null;
+  }
   if (apiVersion >= 38 && axle !== null && defaults.last_by_axle) {
     return defaults.last_by_axle[axle] ?? null;
   }
   return defaults.last ?? null;
+}
+
+/**
+ * Returns previously used named items for a category on API level 39+,
+ * preserving server order (newest first) and excluding unnamed entries.
+ */
+export function namedServiceItemDefaults(
+  defaults: ServiceItemDefaultEntry | undefined,
+  apiVersion: number,
+): readonly ServiceItemLast[] {
+  if (!defaults || apiVersion < 39 || !Array.isArray(defaults.last_by_name)) {
+    return [];
+  }
+  return defaults.last_by_name.filter((entry) => entry.name.trim() !== '');
 }
 
 /**

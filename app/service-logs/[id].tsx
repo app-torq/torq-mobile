@@ -6,7 +6,7 @@ import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useServiceCategories, useServiceLog, useVehicle } from '@/features/read/hooks';
-import { categoryName } from '@/features/read/labels';
+import { categoryName, itemLabel } from '@/features/read/labels';
 import { PhotoPickerSection } from '@/features/write/PhotoPickerSection';
 import { axleLabel } from '@/features/write/serviceItemDefaults';
 import { safeQuantityUnit, useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
@@ -119,7 +119,10 @@ export default function ServiceLogDetailScreen() {
             <Text style={styles.sectionTitle}>{t('logbook.itemsSection')}</Text>
             <View style={styles.itemList}>
               {log.items.map((item) => {
-                const cat = categoryName(item.category_id, categoriesQuery.data, t);
+                const title = itemLabel(
+                  categoryName(item.category_id, categoriesQuery.data, t),
+                  item.name,
+                );
                 const axleText = axleLabel(item.axle, t);
                 const details = [
                   item.brand,
@@ -137,7 +140,7 @@ export default function ServiceLogDetailScreen() {
                   <Card key={item.id} style={styles.itemCard}>
                     <View style={styles.itemHeader}>
                       <View style={styles.itemTitleRow}>
-                        <Text style={styles.itemTitle}>{cat}</Text>
+                        <Text style={styles.itemTitle}>{title}</Text>
                         {axleText ? <Badge label={axleText} /> : null}
                       </View>
                       {item.cost_cents !== null ? (

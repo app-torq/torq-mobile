@@ -95,3 +95,33 @@ export function categoryName(
   }
   return `#${categoryId}`;
 }
+
+/** Formats a service item's label: its category, followed by its name when set. */
+export function itemLabel(category: string, name: string | null | undefined): string {
+  const trimmed = name?.trim() ?? '';
+  return trimmed === '' ? category : `${category} – ${trimmed}`;
+}
+
+/**
+ * Deduplicates service log items per `(category_id, axle)` pair while
+ * preserving order, formatting each entry as `Category` or `Category (Axle)`.
+ */
+export function serviceLogCategoryLabels(
+  items: readonly { category_id: number; axle?: string | null }[],
+  categories: readonly ServiceCategory[] | undefined,
+  t: TFunction,
+  formatAxle: (axle: string | null | undefined, t: TFunction) => string | null,
+): string[] {
+  const seen = new Set<string>();
+  const labels: string[] = [];
+  for (const item of items) {
+    const axleKey = item.axle ?? '';
+    const dedupeKey = `${item.category_id}:${axleKey}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    const cat = categoryName(item.category_id, categories, t);
+    const axleText = formatAxle(item.axle, t);
+    labels.push(axleText ? `${cat} (${axleText})` : cat);
+  }
+  return labels;
+}

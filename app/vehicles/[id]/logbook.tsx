@@ -6,7 +6,8 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { useServiceCategories, useServiceLogs, useVehicle } from '@/features/read/hooks';
-import { categoryName } from '@/features/read/labels';
+import { serviceLogCategoryLabels } from '@/features/read/labels';
+import { axleLabel } from '@/features/write/serviceItemDefaults';
 import { useFormatter, vehicleDistanceUnit } from '@/lib/useFormatter';
 import {
   Badge,
@@ -99,10 +100,11 @@ export default function VehicleLogbookScreen() {
         ) : (
           <Card style={styles.listCard}>
             {items.map((log) => {
-              const catNames = Array.from(
-                new Set(
-                  log.items.map((it) => categoryName(it.category_id, categoriesQuery.data, t)),
-                ),
+              const catNames = serviceLogCategoryLabels(
+                log.items,
+                categoriesQuery.data,
+                t,
+                axleLabel,
               );
               const title =
                 catNames.length > 0
