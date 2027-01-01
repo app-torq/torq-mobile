@@ -1282,8 +1282,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore an archived vehicle */
+        /**
+         * Restore an archived vehicle
+         * @description From API level 40 this also clears the vehicle's sale: sale becomes null. The odometer reading recorded at the sale stays.
+         */
         post: operations["unarchiveVehicle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a vehicle as sold or correct its sale
+         * @description API level 40. Records the sale and archives the vehicle unless it already is; a sold vehicle behaves like any archived one (inactive reminders, share link disabled) and its costs keep counting in reports. Calling it again on a sold vehicle corrects the sale. odometer_km is required when the vehicle has an odometer (has_odometer) and may not be lower than current_odometer_km (422 with the field code vehicle.sale_odometer_below_current and params.current_km); a higher value is recorded as an odometer reading on sold_on and becomes the current odometer, with the same large-jump confirmation as POST /vehicles/{id}/odometer (409 odometer.large_jump_requires_confirmation, repeat with confirm_large_jump). For vehicles without an odometer it is optional and stored as given. price_cents is optional; callers without costs.view can't set it: the field is ignored and the stored price is kept. POST /vehicles/{id}/unarchive clears the sale. Field codes in validation.failed: sold_on validation.required, validation.date or validation.future_date; odometer_km validation.required, validation.non_negative or vehicle.sale_odometer_below_current; price_cents validation.non_negative.
+         */
+        put: operations["setVehicleSale"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1690,7 +1713,7 @@ export interface paths {
         };
         /**
          * Values to fill a new service entry item with (API level 25)
-         * @description Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. last_by_axle (API level 38) holds the most recent item per axle, for filling front and rear items separately. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included.
+         * @description Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. last_by_axle (API level 38) holds the most recent item per axle, for filling front and rear items separately; last_by_name (API level 39) the most recent item per item name. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included.
          */
         get: operations["getServiceItemDefaults"];
         put?: never;
@@ -3758,6 +3781,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vehicles/{id}/handover/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the files for the vehicle's handover package
+         * @description API level 40. The vehicle's files the caller may open in the app, for GET /vehicles/{id}/handover: attachments of service entries, repair projects (work log files included), inspections, spec entries, accessories and tyre sets (attachments.view plus the view permission of the record's area; spec entry files need attachments.view only) and the vehicle's reference library documents (library.view). The vehicle photo and condition report and damage mark photos are not listed. Sorted by section in the order service_logs, repairs, inspections, specs, accessories, tyres, library, then newest entry first, then entry title and id.
+         */
+        get: operations["listHandoverDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/vehicles/{id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the vehicle's handover package as a ZIP
+         * @description API level 40. A ZIP archive (always a download, named like the history export with -handover.zip) with the history PDF and the torq JSON history at the root (the JSON stored uncompressed), as GET /vehicles/{id}/history with the same options and role limits, and the chosen files from GET /vehicles/{id}/handover/documents in one folder per section, named after their section in the caller's language. Files are named "<entry date> <entry title> - <file name>" (library documents "<title> - <file name>"), made safe for common file systems and numbered when names collide. Files missing on the server are left out and listed in missing-files.txt. Any id that is not in the caller's list for this vehicle answers not_found (404) before anything is sent; ids that aren't positive integers answer request.malformed (400). Without ids the package holds only the PDF and the JSON.
+         */
+        get: operations["downloadHandover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/import/torq/preview": {
         parameters: {
             query?: never;
@@ -3789,7 +3852,7 @@ export interface paths {
         put?: never;
         /**
          * Import a torq JSON vehicle history as a new vehicle
-         * @description Atomically creates a new vehicle and its specs, service plan, service logs, completed repairs, and accessories from a torq.vehicle-history/v1 export. Grants edit access to the creator if on a scoped role. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26.
+         * @description Atomically creates a new vehicle and its specs, service plan, service logs, completed repairs, accessories, and (API level 39) fuel fill-ups and fuel logging switch from a torq.vehicle-history/v1 export. Grants edit access to the creator if on a scoped role. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26.
          */
         post: operations["commitTorqImport"];
         delete?: never;
@@ -3809,7 +3872,7 @@ export interface paths {
         put?: never;
         /**
          * Preview importing a batch of maintenance records into a vehicle
-         * @description Validates a strictly-metric batch of service logs, completed repairs, and accessories against the vehicle and detects likely duplicates without writing to the database. Requires write+view permissions on the vehicle for each non-empty section included. API level 26.
+         * @description Validates a strictly-metric batch of service logs, completed repairs, accessories and (API level 39) fuel fill-ups against the vehicle and detects likely duplicates without writing to the database. Requires write+view permissions on the vehicle for each non-empty section included (fuel.write and fuel.view for fill_ups). Fill-ups while the vehicle's fuel_logging is off: fuel_logging_will_enable is true when the caller has fuel_logging.manage on the vehicle, otherwise 409 fuel.logging_off. API level 26.
          */
         post: operations["previewVehicleImport"];
         delete?: never;
@@ -3829,7 +3892,7 @@ export interface paths {
         put?: never;
         /**
          * Import a batch of maintenance records into an existing vehicle
-         * @description Atomically validates and inserts service logs, completed repairs, and accessories onto the vehicle, updating current_odometer_km if a higher odometer reading is imported on a vehicle with an odometer. Requires write+view permissions on the vehicle for each non-empty section included. API level 26.
+         * @description Atomically validates and inserts service logs, completed repairs, accessories and (API level 39) fuel fill-ups onto the vehicle, updating current_odometer_km if a higher odometer reading is imported on a vehicle with an odometer. Requires write+view permissions on the vehicle for each non-empty section included (fuel.write and fuel.view for fill_ups). Fill-ups while the vehicle's fuel_logging is off switch it on in the same transaction when the caller has fuel_logging.manage on the vehicle (fuel_logging_enabled in the result), otherwise 409 fuel.logging_off. API level 26.
          */
         post: operations["commitVehicleImport"];
         delete?: never;
@@ -4888,17 +4951,39 @@ export interface components {
         };
         BatchCounts: {
             accessories: number;
+            /** @description API level 39. */
+            fill_ups: number;
             repairs: number;
             service_logs: number;
         };
         BatchImportPreview: {
             duplicates: components["schemas"]["DuplicateHit"][];
             errors: components["schemas"]["RowError"][];
+            /** @description API level 39: true when the batch has fill-ups, the vehicle's fuel_logging is off and the commit will switch it on. */
+            fuel_logging_will_enable: boolean;
             odometer_update_km: number | null;
             valid_counts: components["schemas"]["BatchCounts"];
         };
+        /** @description A fuel fill-up (API level 39). The price per litre is derived from total_cost_cents. A fill-up of the vehicle with the same fill_date, volume_ml and odometer_km is reported as a likely duplicate. */
+        BatchFillUpInput: {
+            /** @description Fill-up date (YYYY-MM-DD, not in the future). Required. */
+            fill_date?: string;
+            full_tank?: boolean;
+            missed_previous?: boolean;
+            /** @description Trimmed, at most 2000 characters. */
+            notes?: string;
+            /** @description Ignored for vehicles without an odometer; otherwise records an odometer reading (source fuel_fill_up). */
+            odometer_km?: number | null;
+            row_index?: number;
+            /** @description At most 100000000; the derived price per litre may not exceed 100000 cents (validation.range). */
+            total_cost_cents?: number | null;
+            /** @description Greater than 0, at most 2000000. */
+            volume_ml?: number;
+        };
         BatchImportRequest: {
             accessories?: components["schemas"]["BatchAccessoryInput"][];
+            /** @description API level 39: fuel fill-ups. Errors use the field fill_ups.<index>.<field>. */
+            fill_ups?: components["schemas"]["BatchFillUpInput"][];
             repairs?: components["schemas"]["BatchRepairInput"][];
             services?: components["schemas"]["BatchServiceInput"][];
         };
@@ -4968,6 +5053,8 @@ export interface components {
             kba: number;
             /** @description Motorcycle rows, included in vehicles. */
             motorcycles: number;
+            /** @description Van rows, included in vehicles (API level 41). */
+            vans: number;
             vehicles: number;
         };
         CatalogDataset: {
@@ -4991,7 +5078,7 @@ export interface components {
             fuel_type: string | null;
             name: string;
             power_kw: number | null;
-            /** @description First year: of the generation for cars, of first registration of the version for motorcycles. */
+            /** @description First year: of the generation for cars, of first registration of the version for motorcycles and vans. */
             year_from: number | null;
             /** @description Last year, null while still current. */
             year_to: number | null;
@@ -5075,6 +5162,8 @@ export interface components {
         };
         CreatedCounts: {
             accessories: number;
+            /** @description API level 39. */
+            fill_ups: number;
             repairs: number;
             service_logs: number;
             service_plan: number;
@@ -5115,7 +5204,7 @@ export interface components {
             device_name?: string;
         };
         DuplicateHit: {
-            /** @description service, repair, or accessory. */
+            /** @description service, repair, accessory, or fill_up (API level 39). */
             kind: string;
             /** @description Dotted reason code, e.g. import.duplicate_entry. */
             reason: string;
@@ -5134,6 +5223,21 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+        };
+        /** @description A file that can go into the handover package (API level 40). */
+        HandoverDocument: {
+            /** @description attachment (id of an attachment, for attachment_ids) or library (id of a reference library document, for library_document_ids). */
+            kind: string;
+            id: number;
+            /** @description service_logs, repairs, inspections, specs, accessories, tyres or library. */
+            section: string;
+            /** @description What the file belongs to: the service entry's items, the repair project's title, the inspection type, the spec entry's label, the accessory's or tyre set's name, or the library document's title. Empty when there is none. */
+            entry_title: string;
+            /** @description YYYY-MM-DD: the service date, the repair project's completion (else start) date, the inspection date, the accessory's installation date or the tyre set's purchase date; null for spec entries, library documents and records without one. */
+            entry_date: string | null;
+            file_name: string;
+            mime_type: string;
+            size_bytes: number;
         };
         History: {
             /** @description Accessories fitted to the vehicle, removed ones included (API level 15). */
@@ -5155,7 +5259,26 @@ export interface components {
             tyre_swaps?: components["schemas"]["HistoryTyreSwap"][];
             /** @description The vehicle's spare wheel. Since API level 38; omitted when none is recorded or without tyres.view. */
             spare_wheel?: components["schemas"]["HistorySpareWheel"];
+            /** @description The vehicle's fuel fill-ups, oldest first (API level 39); omitted when empty or without fuel.view. The import recreates them and needs fuel.write and fuel.view when present. */
+            fill_ups?: components["schemas"]["HistoryFillUp"][];
             vehicle: components["schemas"]["HistoryVehicle"];
+        };
+        /** @description A fuel fill-up (API level 39). Volumes in mL, distances in km, money in cents. */
+        HistoryFillUp: {
+            /** @description The fill-up's ID on the exporting server; ignored by the import. */
+            id: number;
+            /** @description YYYY-MM-DD. */
+            date: string;
+            odometer_km: number | null;
+            volume_ml: number;
+            /** @description Only when costs are included. On import, a missing price is derived from total_cost_cents. */
+            price_per_l_cents?: number | null;
+            /** @description Only when costs are included. On import, a missing total is derived from price_per_l_cents. */
+            total_cost_cents?: number | null;
+            full_tank: boolean;
+            missed_previous: boolean;
+            /** @description Only when notes are included. */
+            notes?: string;
         };
         HistoryPlanItem: {
             /** @description The built-in key; empty for custom categories. */
@@ -5354,6 +5477,8 @@ export interface components {
             cost_cents?: number | null;
             /** @description parts or fluids. */
             cost_type: string;
+            /** @description API level 39: the item's name, empty when it has none. Always exported; older exports lack it and import as no name. Import merges items of one category and axle only when their names match (case-insensitively). */
+            name?: string;
             oem_part_number: string;
             quantity_ml: number | null;
             /** @description L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. The amount is always quantity_ml. */
@@ -5432,6 +5557,8 @@ export interface components {
             engine_code: string;
             /** @description diesel, petrol, hybrid, electric, lpg, cng or other. */
             fuel_type: string | null;
+            /** @description The vehicle's fuel logging switch (API level 39); always present in exports, optional on import. The import switches it on only for users with fuel_logging.manage, otherwise it warns import.fuel_logging_not_restored. */
+            fuel_logging?: boolean;
             /** @description False for vehicles tracked by hours only; current_odometer_km is then 0 and means nothing. */
             has_odometer: boolean;
             hour_meters: components["schemas"]["HourMeter"][];
@@ -5448,7 +5575,7 @@ export interface components {
             /** @description kw, ps or hp: the unit the vehicle's power is shown in. Null means the user's power_unit. */
             power_unit: string | null;
             tsn: string | null;
-            /** @description car or motorcycle. More types may follow; treat unknown values like car. */
+            /** @description car, motorcycle or van (API level 41). More types may follow; treat unknown values like car. */
             vehicle_type: string;
             vin: string | null;
         };
@@ -5463,6 +5590,8 @@ export interface components {
         HourMeterReading: {
             created_at: string;
             hours: number;
+            /** @description API level 41. Value of the next older reading that is not deleted, even outside the requested page or date range; may be higher than hours. Left out for the first reading and for deleted ones. */
+            previous_hours?: number;
             id: number;
             reading_date: string;
             /** @description initial, quick_update, service_log, repair_completion or reminder_done. */
@@ -5573,6 +5702,8 @@ export interface components {
         };
         ImportResult: {
             created: components["schemas"]["CreatedCounts"];
+            /** @description API level 39: true when this batch import switched on the vehicle's fuel_logging for its fill-ups; always false for torq JSON imports. */
+            fuel_logging_enabled: boolean;
             odometer_updated_to_km: number | null;
             vehicle_id: number;
         };
@@ -5944,6 +6075,8 @@ export interface components {
         OdometerReading: {
             id: number;
             odometer_km: number;
+            /** @description API level 41. Value of the next older reading that is not deleted, even outside the requested page or date range; may be higher than odometer_km. Left out for the first reading and for deleted ones. */
+            previous_odometer_km?: number;
             reading_date: string;
             /** @description initial, quick_update, service_log, reminder_done, repair_completion, (API level 35) fuel_fill_up, (API level 37) condition_report or inspection. */
             source: string;
@@ -6008,6 +6141,8 @@ export interface components {
             category_key?: string;
             /** @description Null unless the owner included costs. */
             cost_cents: number | null;
+            /** @description API level 39: tells items of one category in an entry apart (e.g. Oil, Oil filter, Drain plug gasket); empty when the item has no name. */
+            name: string;
             oem_part_number: string;
             quantity_ml: number | null;
             quantity_unit: string | null;
@@ -6035,7 +6170,7 @@ export interface components {
             power_unit: string | null;
             power_w: number | null;
             tsn: string | null;
-            /** @description car or motorcycle. More types may follow. */
+            /** @description car, motorcycle or van (API level 41). More types may follow; treat unknown values like car. */
             vehicle_type: string;
             /** @description Null unless the owner included it. */
             vin: string | null;
@@ -6518,7 +6653,7 @@ export interface components {
         RowError: {
             code: string;
             field: string;
-            /** @description service, repair, or accessory. */
+            /** @description service, repair, accessory, or fill_up (API level 39). */
             kind: string;
             row_index: number;
         };
@@ -6583,6 +6718,8 @@ export interface components {
                     rear: components["schemas"]["ServiceItemLast"] | null;
                     both: components["schemas"]["ServiceItemLast"] | null;
                 };
+                /** @description API level 39. For each item name used with this category (compared case-insensitively), the most recent other service entry item with that name, latest as for last; newest first. Items without a name are left out; empty when none has one. */
+                last_by_name: components["schemas"]["ServiceItemLast"][];
             }[];
         };
         /** @description What was used for a service item: brand, specification, amount and part numbers. API level 25. */
@@ -6601,6 +6738,8 @@ export interface components {
             /** @description both, front or rear (API level 38): which axle the item applies to, or null. */
             axle: string | null;
             brand: string;
+            /** @description API level 39: tells items of one category in an entry apart (e.g. Oil, Oil filter, Drain plug gasket); empty when the item has no name. */
+            name: string;
             oem_part_number: string;
             odometer_km: number;
             /** @description False for a vehicle without an odometer; odometer_km is then 0. */
@@ -6722,14 +6861,14 @@ export interface components {
         };
         ServiceCategory: {
             archived: boolean;
-            /** @description Key of a built-in category (show its translated name), null for custom ones. Since API level 38 brake_pads and brake_rotors replace brake_pads_rotors, which is archived: items logged with it keep it. */
+            /** @description Key of a built-in category (show its translated name), null for custom ones. Since API level 38 brake_pads and brake_rotors replace brake_pads_rotors, which is archived: items logged with it keep it. v_belt (V-belt or serpentine belt) exists since API level 41. */
             builtin_key: string | null;
             custom_name: string | null;
             default_interval_km: number | null;
             default_interval_months: number | null;
             id: number;
             is_fluid: boolean;
-            /** @description car or motorcycle when the category only applies to that vehicle type; null for all types (always for custom categories). */
+            /** @description car or motorcycle when the category only applies to that vehicle type; null for all types (always for custom categories). Categories of type car also apply to vans. */
             vehicle_type: string | null;
         };
         ServiceCategoryInput: {
@@ -6748,6 +6887,8 @@ export interface components {
             /** @description parts or fluids. */
             cost_type: string;
             id: number;
+            /** @description API level 39: tells items of one category in an entry apart (e.g. Oil, Oil filter, Drain plug gasket); empty when the item has no name. */
+            name: string;
             oem_part_number: string;
             quantity_ml: number | null;
             /** @description L, mL, qt, gal or fl_oz (US units): the unit the amount was entered in. The amount is always quantity_ml. */
@@ -6783,6 +6924,8 @@ export interface components {
                 category_id: number;
                 /** @description API level 12: the ID of an existing item this one replaces, so values the user doesn't see (its cost) are kept. Items without an ID are new. */
                 id?: number;
+                /** @description API level 39, optional: the item's name, trimmed. Omitted on an existing item (with id) keeps the stored name; omitted on a new item means none, and an empty string clears it. Items of the same category in one entry need different names (compared case-insensitively); only a front and a rear item may share one, otherwise 422 service_log.duplicate_category. */
+                name?: string;
                 cost_cents: number | null;
                 cost_type: string;
                 oem_part_number: string;
@@ -6882,12 +7025,14 @@ export interface components {
             counts: components["schemas"]["TorqPreviewCounts"];
             schema: string;
             vehicle: components["schemas"]["TorqPreviewVehicle"];
-            /** @description Warning codes such as import.attachments_not_restored, import.category_fallback_other, or import.vehicle_ids_omitted. */
+            /** @description Warning codes such as import.attachments_not_restored, import.category_fallback_other, import.vehicle_ids_omitted, or (API level 39) import.fuel_logging_not_restored. */
             warnings: string[];
         };
         TorqPreviewCounts: {
             accessories: number;
             attachments_skipped: number;
+            /** @description Fuel fill-ups to import (API level 39). */
+            fill_ups?: number;
             repairs: number;
             service_logs: number;
             service_plan: number;
@@ -7015,9 +7160,11 @@ export interface components {
             fuel_logging?: boolean;
             /** @description API level 37. Whether inspections are on for the vehicle. Read-only here: switch them with PUT /vehicles/{id}/inspection-tracking. */
             inspection_tracking?: boolean;
+            /** @description API level 40. The sale once the vehicle was marked as sold (PUT /vehicles/{id}/sale); a sold vehicle is archived. Null when it was not sold, also after it was restored from the archive. price_cents is null without costs.view. */
+            sale?: components["schemas"]["VehicleSale"] | null;
             tsn: string | null;
             updated_at: string;
-            /** @description car or motorcycle. More types may follow; treat unknown values like car. */
+            /** @description car, motorcycle or van (API level 41). More types may follow; treat unknown values like car. */
             vehicle_type: string;
             /** @description VIN or chassis number: 1–32 letters, digits or hyphens. */
             vin: string | null;
@@ -7054,10 +7201,19 @@ export interface components {
             /** @description kw, ps or hp, or null to follow each user's power_unit. */
             power_unit?: string | null;
             tsn?: string | null;
-            /** @description car (default on create) or motorcycle. Omitted on update: unchanged. */
+            /** @description car (default on create), motorcycle or van (API level 41). Omitted on update: unchanged. */
             vehicle_type?: string;
             /** @description VIN or chassis number: 1–32 letters, digits or hyphens, upper-cased. */
             vin?: string | null;
+        };
+        /** @description API level 40. A sold vehicle's sale. Not part of the history export. */
+        VehicleSale: {
+            /** @description Sale date, YYYY-MM-DD. */
+            sold_on: string;
+            /** @description Odometer at handover in km; null for vehicles without an odometer when none was given. */
+            odometer_km: number | null;
+            /** @description Sale price in cents; null when none was given or the caller lacks costs.view. */
+            price_cents: number | null;
         };
         VehicleSpecs: {
             brake_fluid_capacity_ml: number | null;
@@ -9002,7 +9158,7 @@ export interface operations {
     getCatalogMakes: {
         parameters: {
             query?: {
-                /** @description car (default) or motorcycle. Only catalog entries of this vehicle type are returned. */
+                /** @description car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned. */
                 vehicle_type?: string;
                 /** @description Search text. */
                 q?: string;
@@ -9030,7 +9186,7 @@ export interface operations {
     getCatalogModels: {
         parameters: {
             query: {
-                /** @description car (default) or motorcycle. Only catalog entries of this vehicle type are returned. */
+                /** @description car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned. */
                 vehicle_type?: string;
                 /** @description Make. */
                 make: string;
@@ -9062,7 +9218,7 @@ export interface operations {
     getCatalogGenerations: {
         parameters: {
             query: {
-                /** @description car (default) or motorcycle. Only catalog entries of this vehicle type are returned. */
+                /** @description car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned. */
                 vehicle_type?: string;
                 /** @description Make. */
                 make: string;
@@ -9096,13 +9252,13 @@ export interface operations {
     getCatalogEngines: {
         parameters: {
             query: {
-                /** @description car (default) or motorcycle. Only catalog entries of this vehicle type are returned. */
+                /** @description car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned. */
                 vehicle_type?: string;
                 /** @description Make. */
                 make: string;
                 /** @description Model. */
                 model: string;
-                /** @description Generation. Required for cars; motorcycles have none (omit it or send it empty). */
+                /** @description Generation. Required for cars; motorcycles and vans have none (omit it or send it empty). */
                 generation?: string;
                 /** @description Search text. */
                 q?: string;
@@ -9527,6 +9683,43 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    setVehicleSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Sale date, YYYY-MM-DD, not in the future. */
+                    sold_on?: string;
+                    /** @description Odometer at handover in km. */
+                    odometer_km?: number | null;
+                    /** @description Sale price in cents. Ignored without costs.view. */
+                    price_cents?: number | null;
+                    confirm_large_jump?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        vehicle: components["schemas"]["Vehicle"];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     quickUpdateOdometer: {
         parameters: {
             query?: never;
@@ -9571,6 +9764,10 @@ export interface operations {
                 from?: string;
                 /** @description Latest date, YYYY-MM-DD. */
                 to?: string;
+                /** @description API level 41. Page size, 1–200. Omitted: the 500 newest matching readings. */
+                limit?: number;
+                /** @description API level 41. Items to skip, newest first (default 0); also applies without limit. */
+                offset?: number;
             };
             header?: never;
             path: {
@@ -9588,7 +9785,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["OdometerReading"][];
-                        /** @description Number of matching items, independent of limit and offset. */
+                        /** @description Number of matching items, independent of limit and offset. Before API level 41 at most 500. */
                         total: number;
                     };
                 };
@@ -9692,6 +9889,10 @@ export interface operations {
                 from?: string;
                 /** @description Latest date, YYYY-MM-DD. */
                 to?: string;
+                /** @description API level 41. Page size, 1–200. Omitted: the 500 newest matching readings. */
+                limit?: number;
+                /** @description API level 41. Items to skip, newest first (default 0); also applies without limit. */
+                offset?: number;
             };
             header?: never;
             path: {
@@ -9709,7 +9910,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["HourMeterReading"][];
-                        /** @description Number of matching items (at most 500). */
+                        /** @description Number of matching items, independent of limit and offset. Before API level 41 at most 500. */
                         total: number;
                     };
                 };
@@ -10009,7 +10210,7 @@ export interface operations {
             query?: {
                 /** @description Also list archived categories. */
                 include_archived?: "true" | "false";
-                /** @description car or motorcycle: only categories for all types and for this one. Omitted: every category. */
+                /** @description car, motorcycle or van (API level 41): only categories for all types and for this one; vans get those of car. Omitted: every category. */
                 vehicle_type?: string;
             };
             header?: never;
@@ -14741,6 +14942,8 @@ export interface operations {
                 from?: string;
                 /** @description Latest date, YYYY-MM-DD. */
                 to?: string;
+                /** @description API level 41. Which vehicles the garage-wide report covers: all (default), false (without archived vehicles) or true (archived vehicles only). Ignored with vehicle_id. */
+                archived?: "false" | "true" | "all";
             };
             header?: never;
             path?: never;
@@ -14863,6 +15066,65 @@ export interface operations {
                     "application/json": {
                         result: components["schemas"]["EmailResult"];
                     };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listHandoverDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The files. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        documents: components["schemas"]["HandoverDocument"][];
+                    };
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    downloadHandover: {
+        parameters: {
+            query?: {
+                /** @description Include costs (default true). */
+                include_costs?: "true" | "false" | "1" | "0";
+                /** @description Include notes (default true). */
+                include_notes?: "true" | "false" | "1" | "0";
+                /** @description Show the vehicle photo in the header of the PDF (default false). HEIC/HEIF photos are left out. */
+                include_photo?: "true" | "false" | "1" | "0";
+                /** @description Comma-separated ids of documents of kind attachment to include, e.g. 12,15. */
+                attachment_ids?: string;
+                /** @description Comma-separated ids of documents of kind library to include. */
+                library_document_ids?: string;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The handover package. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
                 };
             };
             default: components["responses"]["Error"];

@@ -5,7 +5,7 @@
 openapi: "3.1.0"
 info:
   title: torq API
-  version: "38"
+  version: "41"
   description: |-
     The REST API of torq, a self-hosted vehicle maintenance and DIY repair tracker. It is used by the web app and the torq mobile app.
 
@@ -2166,7 +2166,7 @@ paths:
       parameters:
         - name: vehicle_type
           in: query
-          description: "car (default) or motorcycle. Only catalog entries of this vehicle type are returned."
+          description: "car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned."
           schema:
             type: string
         - name: q
@@ -2204,7 +2204,7 @@ paths:
       parameters:
         - name: vehicle_type
           in: query
-          description: "car (default) or motorcycle. Only catalog entries of this vehicle type are returned."
+          description: "car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned."
           schema:
             type: string
         - name: make
@@ -2257,7 +2257,7 @@ paths:
       parameters:
         - name: vehicle_type
           in: query
-          description: "car (default) or motorcycle. Only catalog entries of this vehicle type are returned."
+          description: "car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned."
           schema:
             type: string
         - name: make
@@ -2316,7 +2316,7 @@ paths:
       parameters:
         - name: vehicle_type
           in: query
-          description: "car (default) or motorcycle. Only catalog entries of this vehicle type are returned."
+          description: "car (default), motorcycle or van (API level 41). Only catalog entries of this vehicle type are returned."
           schema:
             type: string
         - name: make
@@ -2333,7 +2333,7 @@ paths:
           required: true
         - name: generation
           in: query
-          description: "Generation. Required for cars; motorcycles have none (omit it or send it empty)."
+          description: "Generation. Required for cars; motorcycles and vans have none (omit it or send it empty)."
           schema:
             type: string
         - name: q
@@ -2836,6 +2836,7 @@ paths:
     post:
       operationId: unarchiveVehicle
       summary: Restore an archived vehicle
+      description: "From API level 40 this also clears the vehicle's sale: sale becomes null. The odometer reading recorded at the sale stays."
       x-torq-access: member
       x-torq-permission: vehicles.edit
       security:
@@ -2843,6 +2844,58 @@ paths:
         - bearerAuth: []
       parameters:
         - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: Success.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - vehicle
+                properties:
+                  vehicle:
+                    $ref: "#/components/schemas/Vehicle"
+        default:
+          $ref: "#/components/responses/Error"
+  "/vehicles/{id}/sale":
+    put:
+      operationId: setVehicleSale
+      summary: Mark a vehicle as sold or correct its sale
+      description: "API level 40. Records the sale and archives the vehicle unless it already is; a sold vehicle behaves like any archived one (inactive reminders, share link disabled) and its costs keep counting in reports. Calling it again on a sold vehicle corrects the sale. odometer_km is required when the vehicle has an odometer (has_odometer) and may not be lower than current_odometer_km (422 with the field code vehicle.sale_odometer_below_current and params.current_km); a higher value is recorded as an odometer reading on sold_on and becomes the current odometer, with the same large-jump confirmation as POST /vehicles/{id}/odometer (409 odometer.large_jump_requires_confirmation, repeat with confirm_large_jump). For vehicles without an odometer it is optional and stored as given. price_cents is optional; callers without costs.view can't set it: the field is ignored and the stored price is kept. POST /vehicles/{id}/unarchive clears the sale. Field codes in validation.failed: sold_on validation.required, validation.date or validation.future_date; odometer_km validation.required, validation.non_negative or vehicle.sale_odometer_below_current; price_cents validation.non_negative."
+      x-torq-access: member
+      x-torq-permission: vehicles.edit
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sold_on:
+                  type: string
+                  description: "Sale date, YYYY-MM-DD, not in the future."
+                odometer_km:
+                  type:
+                    - integer
+                    - "null"
+                  description: Odometer at handover in km.
+                price_cents:
+                  type:
+                    - integer
+                    - "null"
+                  description: Sale price in cents. Ignored without costs.view.
+                confirm_large_jump:
+                  type: boolean
+              additionalProperties: false
+      x-torq-error-codes:
+        - odometer.large_jump_requires_confirmation
+        - validation.failed
       responses:
         "200":
           description: Success.
@@ -2936,6 +2989,16 @@ paths:
           description: Latest date, YYYY-MM-DD.
           schema:
             type: string
+        - name: limit
+          in: query
+          description: "API level 41. Page size, 1–200. Omitted: the 500 newest matching readings."
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: "API level 41. Items to skip, newest first (default 0); also applies without limit."
+          schema:
+            type: integer
       responses:
         "200":
           description: Success.
@@ -2953,7 +3016,7 @@ paths:
                       $ref: "#/components/schemas/OdometerReading"
                   total:
                     type: integer
-                    description: Number of matching items, independent of limit and offset.
+                    description: "Number of matching items, independent of limit and offset. Before API level 41 at most 500."
         default:
           $ref: "#/components/responses/Error"
   "/vehicles/{id}/hour-meters":
@@ -3083,6 +3146,16 @@ paths:
           description: Latest date, YYYY-MM-DD.
           schema:
             type: string
+        - name: limit
+          in: query
+          description: "API level 41. Page size, 1–200. Omitted: the 500 newest matching readings."
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          description: "API level 41. Items to skip, newest first (default 0); also applies without limit."
+          schema:
+            type: integer
       responses:
         "200":
           description: Success.
@@ -3100,7 +3173,7 @@ paths:
                       $ref: "#/components/schemas/HourMeterReading"
                   total:
                     type: integer
-                    description: Number of matching items (at most 500).
+                    description: "Number of matching items, independent of limit and offset. Before API level 41 at most 500."
         default:
           $ref: "#/components/responses/Error"
     post:
@@ -3502,7 +3575,7 @@ paths:
               - "false"
         - name: vehicle_type
           in: query
-          description: "car or motorcycle: only categories for all types and for this one. Omitted: every category."
+          description: "car, motorcycle or van (API level 41): only categories for all types and for this one; vans get those of car. Omitted: every category."
           schema:
             type: string
       responses:
@@ -4101,7 +4174,7 @@ paths:
     get:
       operationId: getServiceItemDefaults
       summary: "Values to fill a new service entry item with (API level 25)"
-      description: "Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. last_by_axle (API level 38) holds the most recent item per axle, for filling front and rear items separately. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included."
+      description: "Per service category, the parts of the vehicle's service plan item (plan) and of its most recent service entry item with that category (last; latest by service_date, then odometer_km, then entry ID). Only categories with plan parts or such an entry item are listed, ordered by category ID. last_by_axle (API level 38) holds the most recent item per axle, for filling front and rear items separately; last_by_name (API level 39) the most recent item per item name. The plan's parts are included without reminders.view. Costs, cost type and notes (also the plan's) are never included."
       x-torq-access: member
       x-torq-see: service_logs.view
       x-torq-permission: service_logs.write
@@ -9073,6 +9146,15 @@ paths:
           description: Latest date, YYYY-MM-DD.
           schema:
             type: string
+        - name: archived
+          in: query
+          description: "API level 41. Which vehicles the garage-wide report covers: all (default), false (without archived vehicles) or true (archived vehicles only). Ignored with vehicle_id."
+          schema:
+            type: string
+            enum:
+              - "false"
+              - "true"
+              - all
       responses:
         "200":
           description: Success.
@@ -9255,6 +9337,96 @@ paths:
                     $ref: "#/components/schemas/EmailResult"
         default:
           $ref: "#/components/responses/Error"
+  "/vehicles/{id}/handover/documents":
+    get:
+      operationId: listHandoverDocuments
+      summary: List the files for the vehicle's handover package
+      description: "API level 40. The vehicle's files the caller may open in the app, for GET /vehicles/{id}/handover: attachments of service entries, repair projects (work log files included), inspections, spec entries, accessories and tyre sets (attachments.view plus the view permission of the record's area; spec entry files need attachments.view only) and the vehicle's reference library documents (library.view). The vehicle photo and condition report and damage mark photos are not listed. Sorted by section in the order service_logs, repairs, inspections, specs, accessories, tyres, library, then newest entry first, then entry title and id."
+      x-torq-access: member
+      x-torq-permission: history.export
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+      responses:
+        "200":
+          description: The files.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - documents
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/HandoverDocument"
+        default:
+          $ref: "#/components/responses/Error"
+  "/vehicles/{id}/handover":
+    get:
+      operationId: downloadHandover
+      summary: Download the vehicle's handover package as a ZIP
+      description: "API level 40. A ZIP archive (always a download, named like the history export with -handover.zip) with the history PDF and the torq JSON history at the root (the JSON stored uncompressed), as GET /vehicles/{id}/history with the same options and role limits, and the chosen files from GET /vehicles/{id}/handover/documents in one folder per section, named after their section in the caller's language. Files are named \"<entry date> <entry title> - <file name>\" (library documents \"<title> - <file name>\"), made safe for common file systems and numbered when names collide. Files missing on the server are left out and listed in missing-files.txt. Any id that is not in the caller's list for this vehicle answers not_found (404) before anything is sent; ids that aren't positive integers answer request.malformed (400). Without ids the package holds only the PDF and the JSON."
+      x-torq-access: member
+      x-torq-permission: history.export
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/id"
+        - name: include_costs
+          in: query
+          description: Include costs (default true).
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+              - "1"
+              - "0"
+        - name: include_notes
+          in: query
+          description: Include notes (default true).
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+              - "1"
+              - "0"
+        - name: include_photo
+          in: query
+          description: "Show the vehicle photo in the header of the PDF (default false). HEIC/HEIF photos are left out."
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+              - "1"
+              - "0"
+        - name: attachment_ids
+          in: query
+          description: "Comma-separated ids of documents of kind attachment to include, e.g. 12,15."
+          schema:
+            type: string
+        - name: library_document_ids
+          in: query
+          description: "Comma-separated ids of documents of kind library to include."
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The handover package.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: "#/components/responses/Error"
   /import/torq/preview:
     post:
       operationId: previewTorqImport
@@ -9290,7 +9462,7 @@ paths:
     post:
       operationId: commitTorqImport
       summary: Import a torq JSON vehicle history as a new vehicle
-      description: "Atomically creates a new vehicle and its specs, service plan, service logs, completed repairs, and accessories from a torq.vehicle-history/v1 export. Grants edit access to the creator if on a scoped role. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26."
+      description: "Atomically creates a new vehicle and its specs, service plan, service logs, completed repairs, accessories, and (API level 39) fuel fill-ups and fuel logging switch from a torq.vehicle-history/v1 export. Grants edit access to the creator if on a scoped role. Requires vehicles.create plus write+view permissions for any non-empty section present in the export. API level 26."
       x-torq-access: member
       x-torq-permission: vehicles.create
       security:
@@ -9321,7 +9493,7 @@ paths:
     post:
       operationId: previewVehicleImport
       summary: Preview importing a batch of maintenance records into a vehicle
-      description: "Validates a strictly-metric batch of service logs, completed repairs, and accessories against the vehicle and detects likely duplicates without writing to the database. Requires write+view permissions on the vehicle for each non-empty section included. API level 26."
+      description: "Validates a strictly-metric batch of service logs, completed repairs, accessories and (API level 39) fuel fill-ups against the vehicle and detects likely duplicates without writing to the database. Requires write+view permissions on the vehicle for each non-empty section included (fuel.write and fuel.view for fill_ups). Fill-ups while the vehicle's fuel_logging is off: fuel_logging_will_enable is true when the caller has fuel_logging.manage on the vehicle, otherwise 409 fuel.logging_off. API level 26."
       x-torq-access: member
       security:
         - cookieAuth: []
@@ -9337,6 +9509,7 @@ paths:
       x-torq-error-codes:
         - auth.forbidden
         - demo.imports_locked
+        - fuel.logging_off
         - import.empty_batch
         - import.too_many_records
         - request.too_large
@@ -9353,7 +9526,7 @@ paths:
     post:
       operationId: commitVehicleImport
       summary: Import a batch of maintenance records into an existing vehicle
-      description: "Atomically validates and inserts service logs, completed repairs, and accessories onto the vehicle, updating current_odometer_km if a higher odometer reading is imported on a vehicle with an odometer. Requires write+view permissions on the vehicle for each non-empty section included. API level 26."
+      description: "Atomically validates and inserts service logs, completed repairs, accessories and (API level 39) fuel fill-ups onto the vehicle, updating current_odometer_km if a higher odometer reading is imported on a vehicle with an odometer. Requires write+view permissions on the vehicle for each non-empty section included (fuel.write and fuel.view for fill_ups). Fill-ups while the vehicle's fuel_logging is off switch it on in the same transaction when the caller has fuel_logging.manage on the vehicle (fuel_logging_enabled in the result), otherwise 409 fuel.logging_off. API level 26."
       x-torq-access: member
       security:
         - cookieAuth: []
@@ -9369,6 +9542,7 @@ paths:
       x-torq-error-codes:
         - auth.forbidden
         - demo.imports_locked
+        - fuel.logging_off
         - import.empty_batch
         - import.too_many_records
         - request.too_large
@@ -11805,11 +11979,15 @@ components:
       type: object
       required:
         - accessories
+        - fill_ups
         - repairs
         - service_logs
       properties:
         accessories:
           type: integer
+        fill_ups:
+          type: integer
+          description: API level 39.
         repairs:
           type: integer
         service_logs:
@@ -11819,6 +11997,7 @@ components:
       required:
         - duplicates
         - errors
+        - fuel_logging_will_enable
         - odometer_update_km
         - valid_counts
       properties:
@@ -11830,12 +12009,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RowError"
+        fuel_logging_will_enable:
+          type: boolean
+          description: "API level 39: true when the batch has fill-ups, the vehicle's fuel_logging is off and the commit will switch it on."
         odometer_update_km:
           type:
             - integer
             - "null"
         valid_counts:
           $ref: "#/components/schemas/BatchCounts"
+    BatchFillUpInput:
+      type: object
+      description: "A fuel fill-up (API level 39). The price per litre is derived from total_cost_cents. A fill-up of the vehicle with the same fill_date, volume_ml and odometer_km is reported as a likely duplicate."
+      properties:
+        fill_date:
+          type: string
+          description: Fill-up date (YYYY-MM-DD, not in the future). Required.
+        full_tank:
+          type: boolean
+        missed_previous:
+          type: boolean
+        notes:
+          type: string
+          description: Trimmed, at most 2000 characters.
+        odometer_km:
+          type:
+            - integer
+            - "null"
+          description: Ignored for vehicles without an odometer; otherwise records an odometer reading (source fuel_fill_up).
+        row_index:
+          type: integer
+        total_cost_cents:
+          type:
+            - integer
+            - "null"
+          description: "At most 100000000; the derived price per litre may not exceed 100000 cents (validation.range)."
+        volume_ml:
+          type: integer
+          description: Greater than 0, at most 2000000.
+      additionalProperties: false
     BatchImportRequest:
       type: object
       properties:
@@ -11843,6 +12055,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/BatchAccessoryInput"
+        fill_ups:
+          type: array
+          description: "API level 39: fuel fill-ups. Errors use the field fill_ups.<index>.<field>."
+          items:
+            $ref: "#/components/schemas/BatchFillUpInput"
         repairs:
           type: array
           items:
@@ -11992,6 +12209,7 @@ components:
       required:
         - kba
         - motorcycles
+        - vans
         - vehicles
       properties:
         kba:
@@ -11999,6 +12217,9 @@ components:
         motorcycles:
           type: integer
           description: Motorcycle rows, included in vehicles.
+        vans:
+          type: integer
+          description: "Van rows, included in vehicles (API level 41)."
         vehicles:
           type: integer
     CatalogDataset:
@@ -12071,7 +12292,7 @@ components:
           type:
             - integer
             - "null"
-          description: "First year: of the generation for cars, of first registration of the version for motorcycles."
+          description: "First year: of the generation for cars, of first registration of the version for motorcycles and vans."
         year_to:
           type:
             - integer
@@ -12288,6 +12509,7 @@ components:
       type: object
       required:
         - accessories
+        - fill_ups
         - repairs
         - service_logs
         - service_plan
@@ -12296,6 +12518,9 @@ components:
       properties:
         accessories:
           type: integer
+        fill_ups:
+          type: integer
+          description: API level 39.
         repairs:
           type: integer
         service_logs:
@@ -12378,7 +12603,7 @@ components:
       properties:
         kind:
           type: string
-          description: service, repair, or accessory.
+          description: service, repair, accessory, or fill_up (API level 39).
         reason:
           type: string
           description: Dotted reason code, e.g. import.duplicate_entry.
@@ -12406,6 +12631,41 @@ components:
               type: object
               description: Values for the translated message, e.g. retry_after_s.
               additionalProperties: true
+    HandoverDocument:
+      type: object
+      description: "A file that can go into the handover package (API level 40)."
+      required:
+        - kind
+        - id
+        - section
+        - entry_title
+        - entry_date
+        - file_name
+        - mime_type
+        - size_bytes
+      properties:
+        kind:
+          type: string
+          description: "attachment (id of an attachment, for attachment_ids) or library (id of a reference library document, for library_document_ids)."
+        id:
+          type: integer
+        section:
+          type: string
+          description: "service_logs, repairs, inspections, specs, accessories, tyres or library."
+        entry_title:
+          type: string
+          description: "What the file belongs to: the service entry's items, the repair project's title, the inspection type, the spec entry's label, the accessory's or tyre set's name, or the library document's title. Empty when there is none."
+        entry_date:
+          type:
+            - string
+            - "null"
+          description: "YYYY-MM-DD: the service date, the repair project's completion (else start) date, the inspection date, the accessory's installation date or the tyre set's purchase date; null for spec entries, library documents and records without one."
+        file_name:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
     History:
       type: object
       required:
@@ -12462,8 +12722,53 @@ components:
         spare_wheel:
           $ref: "#/components/schemas/HistorySpareWheel"
           description: "The vehicle's spare wheel. Since API level 38; omitted when none is recorded or without tyres.view."
+        fill_ups:
+          type: array
+          description: "The vehicle's fuel fill-ups, oldest first (API level 39); omitted when empty or without fuel.view. The import recreates them and needs fuel.write and fuel.view when present."
+          items:
+            $ref: "#/components/schemas/HistoryFillUp"
         vehicle:
           $ref: "#/components/schemas/HistoryVehicle"
+    HistoryFillUp:
+      type: object
+      description: "A fuel fill-up (API level 39). Volumes in mL, distances in km, money in cents."
+      required:
+        - id
+        - date
+        - odometer_km
+        - volume_ml
+        - full_tank
+        - missed_previous
+      properties:
+        id:
+          type: integer
+          description: The fill-up's ID on the exporting server; ignored by the import.
+        date:
+          type: string
+          description: YYYY-MM-DD.
+        odometer_km:
+          type:
+            - integer
+            - "null"
+        volume_ml:
+          type: integer
+        price_per_l_cents:
+          type:
+            - number
+            - "null"
+          description: "Only when costs are included. On import, a missing price is derived from total_cost_cents."
+        total_cost_cents:
+          type:
+            - integer
+            - "null"
+          description: "Only when costs are included. On import, a missing total is derived from price_per_l_cents."
+        full_tank:
+          type: boolean
+        missed_previous:
+          type: boolean
+        notes:
+          type: string
+          description: Only when notes are included.
     HistoryPlanItem:
       type: object
       required:
@@ -13044,6 +13349,9 @@ components:
         cost_type:
           type: string
           description: parts or fluids.
+        name:
+          type: string
+          description: "API level 39: the item's name, empty when it has none. Always exported; older exports lack it and import as no name. Import merges items of one category and axle only when their names match (case-insensitively)."
         oem_part_number:
           type: string
         quantity_ml:
@@ -13222,6 +13530,9 @@ components:
             - string
             - "null"
           description: diesel, petrol, hybrid, electric, lpg, cng or other.
+        fuel_logging:
+          type: boolean
+          description: "The vehicle's fuel logging switch (API level 39); always present in exports, optional on import. The import switches it on only for users with fuel_logging.manage, otherwise it warns import.fuel_logging_not_restored."
         has_odometer:
           type: boolean
           description: False for vehicles tracked by hours only; current_odometer_km is then 0 and means nothing.
@@ -13269,7 +13580,7 @@ components:
             - "null"
         vehicle_type:
           type: string
-          description: "car or motorcycle. More types may follow; treat unknown values like car."
+          description: "car, motorcycle or van (API level 41). More types may follow; treat unknown values like car."
         vin:
           type:
             - string
@@ -13303,6 +13614,9 @@ components:
           type: string
         hours:
           type: number
+        previous_hours:
+          type: number
+          description: "API level 41. Value of the next older reading that is not deleted, even outside the requested page or date range; may be higher than hours. Left out for the first reading and for deleted ones."
         id:
           type: integer
         reading_date:
@@ -13538,11 +13852,15 @@ components:
       type: object
       required:
         - created
+        - fuel_logging_enabled
         - odometer_updated_to_km
         - vehicle_id
       properties:
         created:
           $ref: "#/components/schemas/CreatedCounts"
+        fuel_logging_enabled:
+          type: boolean
+          description: "API level 39: true when this batch import switched on the vehicle's fuel_logging for its fill-ups; always false for torq JSON imports."
         odometer_updated_to_km:
           type:
             - integer
@@ -14390,6 +14708,9 @@ components:
           type: integer
         odometer_km:
           type: integer
+        previous_odometer_km:
+          type: integer
+          description: "API level 41. Value of the next older reading that is not deleted, even outside the requested page or date range; may be higher than odometer_km. Left out for the first reading and for deleted ones."
         reading_date:
           type: string
         source:
@@ -14532,6 +14853,7 @@ components:
         - brand
         - category
         - cost_cents
+        - name
         - oem_part_number
         - quantity_ml
         - quantity_unit
@@ -14556,6 +14878,9 @@ components:
             - integer
             - "null"
           description: Null unless the owner included costs.
+        name:
+          type: string
+          description: "API level 39: tells items of one category in an entry apart (e.g. Oil, Oil filter, Drain plug gasket); empty when the item has no name."
         oem_part_number:
           type: string
         quantity_ml:
@@ -14659,7 +14984,7 @@ components:
             - "null"
         vehicle_type:
           type: string
-          description: car or motorcycle. More types may follow.
+          description: "car, motorcycle or van (API level 41). More types may follow; treat unknown values like car."
         vin:
           type:
             - string
@@ -15981,7 +16306,7 @@ components:
           type: string
         kind:
           type: string
-          description: service, repair, or accessory.
+          description: service, repair, accessory, or fill_up (API level 39).
         row_index:
           type: integer
     SearchHit:
@@ -16106,6 +16431,7 @@ components:
               - plan
               - last
               - last_by_axle
+              - last_by_name
             properties:
               service_category_id:
                 type: integer
@@ -16139,6 +16465,11 @@ components:
                     oneOf:
                       - $ref: "#/components/schemas/ServiceItemLast"
                       - type: "null"
+              last_by_name:
+                type: array
+                description: "API level 39. For each item name used with this category (compared case-insensitively), the most recent other service entry item with that name, latest as for last; newest first. Items without a name are left out; empty when none has one."
+                items:
+                  $ref: "#/components/schemas/ServiceItemLast"
     ServiceItemParts:
       type: object
       description: "What was used for a service item: brand, specification, amount and part numbers. API level 25."
@@ -16174,6 +16505,7 @@ components:
         - aftermarket_part_number
         - axle
         - brand
+        - name
         - oem_part_number
         - odometer_km
         - odometer_recorded
@@ -16192,6 +16524,9 @@ components:
           description: "both, front or rear (API level 38): which axle the item applies to, or null."
         brand:
           type: string
+        name:
+          type: string
+          description: "API level 39: tells items of one category in an entry apart (e.g. Oil, Oil filter, Drain plug gasket); empty when the item has no name."
         oem_part_number:
           type: string
         odometer_km:
@@ -16525,7 +16860,7 @@ components:
           type:
             - string
             - "null"
-          description: "Key of a built-in category (show its translated name), null for custom ones. Since API level 38 brake_pads and brake_rotors replace brake_pads_rotors, which is archived: items logged with it keep it."
+          description: "Key of a built-in category (show its translated name), null for custom ones. Since API level 38 brake_pads and brake_rotors replace brake_pads_rotors, which is archived: items logged with it keep it. v_belt (V-belt or serpentine belt) exists since API level 41."
         custom_name:
           type:
             - string
@@ -16546,7 +16881,7 @@ components:
           type:
             - string
             - "null"
-          description: "car or motorcycle when the category only applies to that vehicle type; null for all types (always for custom categories)."
+          description: "car or motorcycle when the category only applies to that vehicle type; null for all types (always for custom categories). Categories of type car also apply to vans."
     ServiceCategoryInput:
       type: object
       properties:
@@ -16576,6 +16911,7 @@ components:
         - cost_cents
         - cost_type
         - id
+        - name
         - oem_part_number
         - quantity_ml
         - quantity_unit
@@ -16601,6 +16937,9 @@ components:
           description: parts or fluids.
         id:
           type: integer
+        name:
+          type: string
+          description: "API level 39: tells items of one category in an entry apart (e.g. Oil, Oil filter, Drain plug gasket); empty when the item has no name."
         oem_part_number:
           type: string
         quantity_ml:
@@ -16703,6 +17042,10 @@ components:
               id:
                 type: integer
                 description: "API level 12: the ID of an existing item this one replaces, so values the user doesn't see (its cost) are kept. Items without an ID are new."
+              name:
+                type: string
+                maxLength: 120
+                description: "API level 39, optional: the item's name, trimmed. Omitted on an existing item (with id) keeps the stored name; omitted on a new item means none, and an empty string clears it. Items of the same category in one entry need different names (compared case-insensitively); only a front and a rear item may share one, otherwise 422 service_log.duplicate_category."
               cost_cents:
                 type:
                   - integer
@@ -16958,7 +17301,7 @@ components:
           type: array
           items:
             type: string
-          description: "Warning codes such as import.attachments_not_restored, import.category_fallback_other, or import.vehicle_ids_omitted."
+          description: "Warning codes such as import.attachments_not_restored, import.category_fallback_other, import.vehicle_ids_omitted, or (API level 39) import.fuel_logging_not_restored."
     TorqPreviewCounts:
       type: object
       required:
@@ -16974,6 +17317,9 @@ components:
           type: integer
         attachments_skipped:
           type: integer
+        fill_ups:
+          type: integer
+          description: Fuel fill-ups to import (API level 39).
         repairs:
           type: integer
         service_logs:
@@ -17286,6 +17632,11 @@ components:
         inspection_tracking:
           type: boolean
           description: "API level 37. Whether inspections are on for the vehicle. Read-only here: switch them with PUT /vehicles/{id}/inspection-tracking."
+        sale:
+          description: "API level 40. The sale once the vehicle was marked as sold (PUT /vehicles/{id}/sale); a sold vehicle is archived. Null when it was not sold, also after it was restored from the archive. price_cents is null without costs.view."
+          oneOf:
+            - $ref: "#/components/schemas/VehicleSale"
+            - type: "null"
         tsn:
           type:
             - string
@@ -17294,7 +17645,7 @@ components:
           type: string
         vehicle_type:
           type: string
-          description: "car or motorcycle. More types may follow; treat unknown values like car."
+          description: "car, motorcycle or van (API level 41). More types may follow; treat unknown values like car."
         vin:
           type:
             - string
@@ -17388,13 +17739,34 @@ components:
             - "null"
         vehicle_type:
           type: string
-          description: "car (default on create) or motorcycle. Omitted on update: unchanged."
+          description: "car (default on create), motorcycle or van (API level 41). Omitted on update: unchanged."
         vin:
           type:
             - string
             - "null"
           description: "VIN or chassis number: 1–32 letters, digits or hyphens, upper-cased."
       additionalProperties: false
+    VehicleSale:
+      type: object
+      description: "API level 40. A sold vehicle's sale. Not part of the history export."
+      required:
+        - sold_on
+        - odometer_km
+        - price_cents
+      properties:
+        sold_on:
+          type: string
+          description: Sale date, YYYY-MM-DD.
+        odometer_km:
+          type:
+            - integer
+            - "null"
+          description: Odometer at handover in km; null for vehicles without an odometer when none was given.
+        price_cents:
+          type:
+            - integer
+            - "null"
+          description: Sale price in cents; null when none was given or the caller lacks costs.view.
     VehicleSpecs:
       type: object
       required:
