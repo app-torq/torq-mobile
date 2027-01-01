@@ -1,3 +1,4 @@
+import { itemLabel, serviceLogCategoryLabels } from '@/features/read/labels';
 import i18n from '@/i18n';
 import type { TFunction } from 'i18next';
 
@@ -9,6 +10,8 @@ import {
   categoryOptionsForItem,
   createDraftServiceItem,
   draftServiceItemFromExisting,
+  findDuplicateServiceItemKeys,
+  namedServiceItemDefaults,
   readDraftQuantityMl,
   resolveLastServiceItemDefault,
   type ServiceCategory,
@@ -16,9 +19,14 @@ import {
   type ServiceItemLast,
 } from './serviceItemDefaults';
 
-function makeLast(brand: string, axle: string | null, date = '2026-04-01'): ServiceItemLast {
+function makeLast(
+  brand: string,
+  axle: string | null,
+  date = '2026-04-01',
+  name = '',
+): ServiceItemLast {
   return {
-    name: '',
+    name,
     brand,
     specification: '',
     quantity_ml: null,
@@ -205,6 +213,162 @@ describe('serviceItemDefaults', () => {
       } as unknown as ServiceItemDefaultEntry;
       expect(resolveLastServiceItemDefault(legacy, 'front', 38)?.brand).toBe('TRW Rear');
     });
+
+    it('matches last_by_name case-insensitively on API level 39+ and does not fall back for unknown names', () => {
+      const oilLast = makeLast('Castrol', null, '2026-04-10', 'Oil');
+      const filterLast = makeLast('Mann', null, '2026-04-10', 'Oil filter');
+      const namedDefaults: ServiceItemDefaultEntry = {
+        service_category_id: 1,
+        plan: null,
+        last: oilLast,
+        last_by_axle: { front: null, rear: null, both: null },
+        last_by_name: [filterLast, oilLast],
+      };
+
+      expect(resolveLastServiceItemDefault(namedDefaults, null, 39, '  oil FILTER ')?.brand).toBe(
+        'Mann',
+      );
+      expect(resolveLastServiceItemDefault(namedDefaults, null, 39, 'Oil')?.brand).toBe('Castrol');
+      expect(resolveLastServiceItemDefault(namedDefaults, null, 39, 'Drain plug gasket')).toBeNull();
+      // Unnamed items still fall back to last.
+      expect(resolveLastServiceItemDefault(namedDefaults, null, 39, '')?.brand).toBe('Castrol');
+      expect(resolveLastServiceItemDefault(namedDefaults, null, 39, '   ')?.brand).toBe('Castrol');
+      // Older servers ignore last_by_name and fall back to last.
+      expect(resolveLastServiceItemDefault(namedDefaults, null, 38, 'Oil filter')?.brand).toBe(
+        'Castrol',
+      );
+    });
+
+    it('returns null defensively when last_by_name is absent at runtime on API 39+ for a named item', () => {
+      const legacy = {
+        service_category_id: 1,
+        plan: null,
+        last: rearLast,
+        last_by_axle: { front: null, rear: null, both: null },
+      } as unknown as ServiceItemDefaultEntry;
+      expect(resolveLastServiceItemDefault(legacy, null, 39, 'Oil filter')).toBeNull();
+    });
+  });
+
+  describe('namedServiceItemDefaults', () => {
+    const filterLast = makeLast('Mann', null, '2026-04-10', 'Oil filter');
+    const oilLast = makeLast('Castrol', null, '2026-04-10', 'Oil');
+    const blankLast = makeLast('Other', null, '2026-04-10', '   ');
+    const defaults: ServiceItemDefaultEntry = {
+      service_category_id: 1,
+      plan: null,
+      last: oilLast,
+      last_by_axle: { front: null, rear: null, both: null },
+      last_by_name: [filterLast, blankLast, oilLast],
+    };
+
+    it('returns non-blank named defaults in server order on API 39+', () => {
+      expect(namedServiceItemDefaults(defaults, 39).map((e) => e.name)).toEqual([
+        'Oil filter',
+        'Oil',
+      ]);
+    });
+
+    it('returns an empty list on API < 39 or when defaults are absent', () => {
+      expect(namedServiceItemDefaults(defaults, 38)).toEqual([]);
+      expect(namedServiceItemDefaults(undefined, 39)).toEqual([]);
+    });
+  });
+
+  describe('findDuplicateServiceItemKeys', () => {
+    it('allows multiple items of the same category when names differ', () => {
+      const dupes = findDuplicateServiceItemKeys([
+        { key: 'a', categoryId: 1, name: 'Oil', axle: null },
+        { key: 'b', categoryId: 1, name: 'Oil filter', axle: null },
+        { key: 'c', categoryId: 1, name: 'Drain plug gasket', axle: null },
+      ]);
+      expect(dupes.size).toBe(0);
+    });
+
+    it('flags duplicate names in the same category case-insensitively and trimmed', () => {
+      const dupes = findDuplicateServiceItemKeys([
+        { key: 'a', categoryId: 1, name: 'Oil filter', axle: null },
+        { key: 'b', categoryId: 1, name: '  oil FILTER ', axle: null },
+      ]);
+      expect(Array.from(dupes)).toEqual(['b']);
+    });
+
+    it('allows a single front and rear pair sharing a category and name, but rejects other axle overlaps', () => {
+      expect(
+        findDuplicateServiceItemKeys([
+          { key: 'a', categoryId: 14, name: 'Pads', axle: 'front' },
+          { key: 'b', categoryId: 14, name: 'pads', axle: 'rear' },
+        ]).size,
+      ).toBe(0);
+
+      expect(
+        Array.from(
+          findDuplicateServiceItemKeys([
+            { key: 'a', categoryId: 14, name: 'Pads', axle: 'front' },
+            { key: 'b', categoryId: 14, name: 'Pads', axle: 'front' },
+          ]),
+        ),
+      ).toEqual(['b']);
+
+      expect(
+        Array.from(
+          findDuplicateServiceItemKeys([
+            { key: 'a', categoryId: 14, name: '', axle: 'both' },
+            { key: 'b', categoryId: 14, name: '', axle: 'front' },
+          ]),
+        ),
+      ).toEqual(['b']);
+
+      expect(
+        Array.from(
+          findDuplicateServiceItemKeys([
+            { key: 'a', categoryId: 14, name: '', axle: null },
+            { key: 'b', categoryId: 14, name: '', axle: 'front' },
+          ]),
+        ),
+      ).toEqual(['b']);
+    });
+  });
+
+  describe('itemLabel and serviceLogCategoryLabels', () => {
+    const categories: ServiceCategory[] = [
+      makeCategory(1, 'oil_change'),
+      makeCategory(14, 'brake_pads'),
+    ];
+
+    it('formats item labels with an en dash when named and plain category when unnamed', () => {
+      expect(itemLabel('Engine Oil & Filter', 'Oil filter')).toBe(
+        'Engine Oil & Filter – Oil filter',
+      );
+      expect(itemLabel('Engine Oil & Filter', '  Oil filter  ')).toBe(
+        'Engine Oil & Filter – Oil filter',
+      );
+      expect(itemLabel('Engine Oil & Filter', '')).toBe('Engine Oil & Filter');
+      expect(itemLabel('Engine Oil & Filter', '   ')).toBe('Engine Oil & Filter');
+      expect(itemLabel('Engine Oil & Filter', undefined)).toBe('Engine Oil & Filter');
+    });
+
+    it('deduplicates category labels per (category_id, axle) pair while keeping distinct axles', () => {
+      const enT = i18n.getFixedT('en');
+      const labels = serviceLogCategoryLabels(
+        [
+          { category_id: 1, axle: null },
+          { category_id: 1, axle: null },
+          { category_id: 14, axle: 'front' },
+          { category_id: 14, axle: 'front' },
+          { category_id: 14, axle: 'rear' },
+        ],
+        categories,
+        enT,
+        axleLabel,
+      );
+
+      expect(labels).toEqual([
+        'Oil change',
+        'Brake Pads (Front)',
+        'Brake Pads (Rear)',
+      ]);
+    });
   });
 
   describe('categoryOptionsForItem', () => {
@@ -247,12 +411,12 @@ describe('serviceItemDefaults', () => {
   });
 
   describe('draftServiceItemFromExisting', () => {
-    it('preserves item id, category, axle, cost, and exact metric quantity', () => {
+    it('preserves item id, category, name, axle, cost, and exact metric quantity', () => {
       const draft = draftServiceItemFromExisting(
         {
           id: 42,
           category_id: 9,
-          name: '',
+          name: 'Ceramic set',
           axle: 'front',
           brand: 'ATE',
           specification: 'Ceramic',
@@ -269,6 +433,7 @@ describe('serviceItemDefaults', () => {
 
       expect(draft.id).toBe(42);
       expect(draft.categoryId).toBe(9);
+      expect(draft.name).toBe('Ceramic set');
       expect(draft.axle).toBe('front');
       expect(draft.brand).toBe('ATE');
       expect(draft.costText).toBe('89.5');

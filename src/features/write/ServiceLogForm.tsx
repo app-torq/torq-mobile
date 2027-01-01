@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { isApiError } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { todayIsoDate } from '@/features/write/mutations';
 import {
@@ -16,6 +17,9 @@ import {
   categoryOptionsForItem,
   createDraftServiceItem,
   draftServiceItemFromExisting,
+  findDuplicateServiceItemKeys,
+  namedServiceItemDefaults,
+  normalizeItemName,
   readDraftQuantityMl,
   resolveLastServiceItemDefault,
   SERVICE_AXLES,
@@ -89,6 +93,7 @@ export function ServiceLogForm({
 }: ServiceLogFormProps) {
   const { t } = useTranslation();
   const supportsAxle = apiVersion >= 27;
+  const supportsItemName = apiVersion >= 39;
 
   const effectiveVehicleId = existingLog?.vehicle_id ?? vehicle?.id ?? selectedVehicleId ?? null;
   const unit = vehicleDistanceUnit(vehicle);
@@ -133,16 +138,24 @@ export function ServiceLogForm({
       : [createDraftServiceItem(availableQuantityUnits[0] ?? 'L')],
   );
   const [error, setError] = useState<string | null>(null);
+  const [itemNameErrors, setItemNameErrors] = useState<Record<string, string>>({});
   const [warnings, setWarnings] = useState<string[]>([]);
 
   const currentOdoValue = odometerText ?? initialOdoField.text;
 
   const updateItem = (key: string, patch: Partial<DraftServiceItem>) => {
     setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
+    if ('name' in patch || 'categoryId' in patch || 'axle' in patch) {
+      setItemNameErrors((prev) => {
+        if (Object.keys(prev).length === 0) return prev;
+        return {};
+      });
+    }
   };
 
   const handleSubmit = async () => {
     setError(null);
+    setItemNameErrors({});
     setWarnings([]);
 
     if (!effectiveVehicleId) {
@@ -153,6 +166,29 @@ export function ServiceLogForm({
     const validItems = items.filter((it) => it.categoryId !== null);
     if (validItems.length === 0) {
       setError(t('write.serviceLog.needCategory'));
+      return;
+    }
+
+    const duplicateKeys = findDuplicateServiceItemKeys(
+      validItems.map((it) => ({
+        key: it.key,
+        categoryId: it.categoryId,
+        name: supportsItemName ? it.name : '',
+        axle: supportsAxle ? it.axle : null,
+      })),
+    );
+    if (duplicateKeys.size > 0) {
+      const msg = supportsItemName
+        ? t('write.serviceLog.nameTaken')
+        : translateErrorCode('service_log.duplicate_category');
+      if (supportsItemName) {
+        const nextErrors: Record<string, string> = {};
+        for (const key of duplicateKeys) {
+          nextErrors[key] = msg;
+        }
+        setItemNameErrors(nextErrors);
+      }
+      setError(msg);
       return;
     }
 
@@ -182,6 +218,7 @@ export function ServiceLogForm({
           return {
             ...(it.id !== undefined ? { id: it.id } : {}),
             category_id: it.categoryId!,
+            ...(supportsItemName ? { name: it.name.trim() } : {}),
             brand: it.brand.trim(),
             specification: it.specification.trim(),
             quantity_ml: qtyMl ?? null,
@@ -201,7 +238,24 @@ export function ServiceLogForm({
       }
       onSaved(result.service_log.id, translatedWarnings);
     } catch (err) {
-      setError(translateError(err));
+      const translated = translateError(err);
+      setError(translated);
+      if (isApiError(err) && err.code === 'service_log.duplicate_category' && supportsItemName) {
+        const nextErrors: Record<string, string> = {};
+        for (const [fieldKey, fieldCode] of Object.entries(err.fields)) {
+          const match = /^items\.(\d+)\.name$/.exec(fieldKey);
+          if (match) {
+            const idx = Number(match[1]);
+            const target = validItems[idx];
+            if (target) {
+              nextErrors[target.key] = translateErrorCode(fieldCode);
+            }
+          }
+        }
+        if (Object.keys(nextErrors).length > 0) {
+          setItemNameErrors(nextErrors);
+        }
+      }
     }
   };
 
@@ -293,7 +347,13 @@ export function ServiceLogForm({
           );
           const itemDefaults =
             item.categoryId !== null ? defaultsByCategory.get(item.categoryId) : undefined;
-          const lastDefault = resolveLastServiceItemDefault(itemDefaults, item.axle, apiVersion);
+          const lastDefault = resolveLastServiceItemDefault(
+            itemDefaults,
+            item.axle,
+            apiVersion,
+            item.name,
+          );
+          const namedDefaults = namedServiceItemDefaults(itemDefaults, apiVersion);
           const hasDefaults = Boolean(itemDefaults?.plan || lastDefault);
 
           return (
@@ -306,9 +366,10 @@ export function ServiceLogForm({
                   <Button
                     label={t('write.serviceLog.removeItem')}
                     variant="ghost"
-                    onPress={() =>
-                      setItems((prev) => prev.filter((other) => other.key !== item.key))
-                    }
+                    onPress={() => {
+                      setItems((prev) => prev.filter((other) => other.key !== item.key));
+                      setItemNameErrors({});
+                    }}
                   />
                 ) : null}
               </View>
@@ -322,6 +383,65 @@ export function ServiceLogForm({
                 onSelect={(categoryId) => updateItem(item.key, { categoryId })}
                 testID={`service-category-select-${idx}`}
               />
+
+              {supportsItemName ? (
+                <Field
+                  label={t('write.serviceLog.itemNameLabel')}
+                  value={item.name}
+                  onChangeText={(text) => updateItem(item.key, { name: text })}
+                  placeholder={t('write.serviceLog.itemNamePlaceholder')}
+                  maxLength={120}
+                  error={itemNameErrors[item.key]}
+                  editable={!isOffline && !isPending}
+                  testID={`service-name-input-${idx}`}
+                />
+              ) : null}
+
+              {namedDefaults.length > 0 ? (
+                <View style={styles.axleGroup}>
+                  <Text style={styles.fieldLabel}>{t('write.serviceLog.previousNames')}</Text>
+                  <View style={styles.chipRow}>
+                    {namedDefaults.map((entry, namedIdx) => {
+                      const selected =
+                        normalizeItemName(item.name) === normalizeItemName(entry.name);
+                      return (
+                        <Pressable
+                          key={`${entry.name}-${namedIdx}`}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          disabled={isOffline || isPending}
+                          onPress={() => {
+                            setItems((prev) =>
+                              prev.map((other) =>
+                                other.key === item.key
+                                  ? applyServiceItemDefaults(
+                                      { ...other, name: entry.name },
+                                      entry,
+                                      availableQuantityUnits,
+                                      prefs.numberFormat,
+                                    )
+                                  : other,
+                              ),
+                            );
+                            setItemNameErrors({});
+                          }}
+                          style={[styles.defaultChip, selected && styles.chipActive]}
+                          testID={`service-named-default-${idx}-${namedIdx}`}
+                        >
+                          <Text
+                            style={[
+                              styles.defaultChipText,
+                              selected && styles.chipTextActive,
+                            ]}
+                          >
+                            {entry.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
 
               {hasDefaults ? (
                 <View style={styles.defaultsRow}>
