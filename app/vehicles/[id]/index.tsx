@@ -7,6 +7,7 @@ import { useOffline } from '@/api/OfflineContext';
 import { canSeeArea, hasUserPermission, useAuth } from '@/auth';
 import { CONDITION_REPORTS_MIN_API_VERSION } from '@/features/condition/helpers';
 import { DAMAGE_MAP_MIN_API_VERSION } from '@/features/damageMap/helpers';
+import { HANDOVER_MIN_API_VERSION } from '@/features/export/exportHandover';
 import {
   type ExportFormat,
   exportVehicleHistory,
@@ -18,6 +19,8 @@ import { shouldShowInspectionsEntry } from '@/features/inspections/helpers';
 import { useInspections } from '@/features/inspections/hooks';
 import { useVehicle, useVehicleFillUps } from '@/features/read/hooks';
 import { fuelTypeLabel } from '@/features/read/labels';
+import { formatSaleSummary, VEHICLE_SALE_MIN_API_VERSION } from '@/features/sale/helpers';
+import { useUnarchiveVehicle } from '@/features/write/mutations';
 import { translateError } from '@/i18n/translateError';
 import { powerW } from '@/lib/format';
 import { useFormatter, vehicleDistanceUnit, vehicleTitle } from '@/lib/useFormatter';
@@ -49,10 +52,12 @@ export default function VehicleOverviewScreen() {
   const [exporting, setExporting] = useState<ExportFormat | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [includePhoto, setIncludePhoto] = useState(false);
+  const [unarchiveError, setUnarchiveError] = useState<string | null>(null);
 
   const vehicleQuery = useVehicle(vehicleId);
   const fillUpsQuery = useVehicleFillUps(vehicleId);
   const inspectionsQuery = useInspections(vehicleId);
+  const unarchiveVehicle = useUnarchiveVehicle(vehicleId);
   const v = vehicleQuery.data;
 
   const showLogbook = canSeeArea(user, 'service_logs.view');
@@ -98,6 +103,24 @@ export default function VehicleOverviewScreen() {
   });
   const canIncludePhotoInPdf =
     apiVersion >= HISTORY_PDF_PHOTO_MIN_API_VERSION && Boolean(v?.avatar_url);
+  const canViewCosts = canSeeArea(user, 'costs.view');
+  const canUseSale = apiVersion >= VEHICLE_SALE_MIN_API_VERSION && canEditVehicle;
+  const canUseHandover = apiVersion >= HANDOVER_MIN_API_VERSION && canExport;
+  const sale = v?.sale ?? null;
+  const saleSummary = sale
+    ? formatSaleSummary(sale, { unit, canViewCosts, fmt, t })
+    : null;
+  const showStatusSection = Boolean(v && (canUseSale || (v.archived && canEditVehicle)));
+
+  const handleUnarchive = async () => {
+    if (!v || isOffline || unarchiveVehicle.isPending) return;
+    setUnarchiveError(null);
+    try {
+      await unarchiveVehicle.mutateAsync();
+    } catch (err) {
+      setUnarchiveError(translateError(err));
+    }
+  };
 
   const handleExport = async (format: ExportFormat) => {
     if (!v || !serverUrl || !token || isOffline) return;
@@ -161,14 +184,28 @@ export default function VehicleOverviewScreen() {
                 {v.license_plate ? (
                   <Text style={styles.plate}>{v.license_plate}</Text>
                 ) : null}
-                {v.shared_by ? (
-                  <Badge
-                    label={t('vehicles.sharedBy', { name: v.shared_by.display_name })}
-                    tone="info"
-                  />
-                ) : null}
+                <View style={styles.badgeRow}>
+                  {v.archived ? (
+                    <Badge
+                      label={sale ? t('vehicles.soldBadge') : t('vehicles.archivedBadge')}
+                      tone={sale ? 'success' : 'neutral'}
+                    />
+                  ) : null}
+                  {v.shared_by ? (
+                    <Badge
+                      label={t('vehicles.sharedBy', { name: v.shared_by.display_name })}
+                      tone="info"
+                    />
+                  ) : null}
+                </View>
               </View>
             </View>
+
+            {saleSummary ? (
+              <View style={styles.saleBanner} testID="vehicle-sale-summary">
+                <Text style={styles.saleSummaryText}>{saleSummary}</Text>
+              </View>
+            ) : null}
 
             {v.has_odometer ? (
               <View style={styles.metricBlock}>
@@ -489,6 +526,67 @@ export default function VehicleOverviewScreen() {
                     testID="vehicle-export-json-button"
                   />
                 </View>
+                {canUseHandover ? (
+                  <Button
+                    label={t('vehicles.handover.open')}
+                    variant="secondary"
+                    disabled={isOffline || exporting !== null}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/vehicles/[id]/handover',
+                        params: { id: String(v.id) },
+                      })
+                    }
+                    testID="vehicle-handover-button"
+                  />
+                ) : null}
+              </Card>
+            </View>
+          ) : null}
+
+          {showStatusSection ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>{t('vehicles.sale.sectionTitle')}</Text>
+              <Card style={styles.exportCard}>
+                {saleSummary ? (
+                  <Text style={styles.saleSummaryText}>{saleSummary}</Text>
+                ) : null}
+                <Text style={styles.statusHint}>
+                  {sale ? t('vehicles.sale.restoreHint') : t('vehicles.sale.hint')}
+                </Text>
+                {unarchiveError ? (
+                  <Text style={styles.errorText} accessibilityRole="alert">
+                    {unarchiveError}
+                  </Text>
+                ) : null}
+                <View style={styles.exportRow}>
+                  {canUseSale ? (
+                    <Button
+                      label={sale ? t('vehicles.sale.correct') : t('vehicles.sale.markSold')}
+                      variant="secondary"
+                      disabled={isOffline || unarchiveVehicle.isPending}
+                      onPress={() =>
+                        router.push({
+                          pathname: '/vehicles/[id]/sale',
+                          params: { id: String(v.id) },
+                        })
+                      }
+                      style={styles.quickActionBtn}
+                      testID="vehicle-sale-button"
+                    />
+                  ) : null}
+                  {v.archived && canEditVehicle ? (
+                    <Button
+                      label={t('vehicles.actions.unarchive')}
+                      variant="secondary"
+                      loading={unarchiveVehicle.isPending}
+                      disabled={isOffline || unarchiveVehicle.isPending}
+                      onPress={() => void handleUnarchive()}
+                      style={styles.quickActionBtn}
+                      testID="vehicle-unarchive-button"
+                    />
+                  ) : null}
+                </View>
               </Card>
             </View>
           ) : null}
@@ -532,6 +630,24 @@ const styles = StyleSheet.create({
   },
   plate: {
     ...typography.bodyStrong,
+    color: colors.textSecondary,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  saleBanner: {
+    borderTopWidth: 1,
+    borderTopColor: colors.borderSubtle,
+    paddingTop: spacing.md,
+  },
+  saleSummaryText: {
+    ...typography.bodyStrong,
+    color: colors.success,
+  },
+  statusHint: {
+    ...typography.caption,
     color: colors.textSecondary,
   },
   metricBlock: {

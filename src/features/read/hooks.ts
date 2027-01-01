@@ -82,6 +82,30 @@ export function useVehicleSpecs(vehicleId: number) {
   });
 }
 
+export function useHandoverDocuments(vehicleId: number, enabled = true) {
+  const { client, status, instance, serverInfo } = useAuth();
+  const track = useTrackedFetch();
+  const apiVersion = instance?.api_version ?? serverInfo?.api_version ?? 0;
+
+  return useQuery({
+    queryKey: queryKeys.handoverDocuments(String(vehicleId)),
+    enabled:
+      status === 'authenticated' &&
+      Boolean(client) &&
+      Number.isFinite(vehicleId) &&
+      apiVersion >= 40 &&
+      enabled,
+    queryFn: async () => {
+      const res = await track(
+        client!.GET('/vehicles/{id}/handover/documents', {
+          params: { path: { id: vehicleId } },
+        }),
+      );
+      return res.documents;
+    },
+  });
+}
+
 export function useServiceCategories() {
   const { client, status } = useAuth();
   const track = useTrackedFetch();

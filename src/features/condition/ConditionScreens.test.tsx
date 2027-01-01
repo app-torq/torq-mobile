@@ -367,6 +367,7 @@ jest.mock('@/features/write/mutations', () => ({
   useCreateRepairWorkLog: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useUpdateRepairWorkLog: () => ({ mutateAsync: jest.fn(), isPending: false }),
   useDeleteRepairWorkLog: () => ({ mutateAsync: jest.fn(), isPending: false }),
+  useUnarchiveVehicle: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
 
 beforeEach(() => {

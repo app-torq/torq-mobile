@@ -299,6 +299,7 @@ jest.mock('@/features/write/mutations', () => ({
   useMarkReminderDone: () => ({ mutateAsync: mockMarkReminderDone, isPending: false }),
   usePauseReminder: () => ({ mutateAsync: mockPauseReminder, isPending: false }),
   useResumeReminder: () => ({ mutateAsync: mockResumeReminder, isPending: false }),
+  useUnarchiveVehicle: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
 
 beforeEach(() => {
