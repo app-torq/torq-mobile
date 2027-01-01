@@ -93,6 +93,7 @@ const DEFAULTS: ServiceItemDefaultEntry[] = [
     service_category_id: 14,
     plan: null,
     last: {
+      name: '',
       brand: 'TRW Rear',
       specification: 'Low dust',
       quantity_ml: null,
@@ -107,6 +108,7 @@ const DEFAULTS: ServiceItemDefaultEntry[] = [
     },
     last_by_axle: {
       front: {
+        name: '',
         brand: 'Brembo Front',
         specification: 'Prime',
         quantity_ml: null,
@@ -120,6 +122,7 @@ const DEFAULTS: ServiceItemDefaultEntry[] = [
         axle: 'front',
       },
       rear: {
+        name: '',
         brand: 'TRW Rear',
         specification: 'Low dust',
         quantity_ml: null,
@@ -134,6 +137,7 @@ const DEFAULTS: ServiceItemDefaultEntry[] = [
       },
       both: null,
     },
+    last_by_name: [],
   },
 ];
 
@@ -220,6 +224,7 @@ describe('ServiceLogForm', () => {
         {
           id: 501,
           category_id: 9,
+          name: '',
           axle: 'front',
           brand: 'ATE',
           specification: 'OEM',

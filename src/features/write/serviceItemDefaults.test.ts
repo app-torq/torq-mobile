@@ -18,6 +18,7 @@ import {
 
 function makeLast(brand: string, axle: string | null, date = '2026-04-01'): ServiceItemLast {
   return {
+    name: '',
     brand,
     specification: '',
     quantity_ml: null,
@@ -174,6 +175,7 @@ describe('serviceItemDefaults', () => {
         rear: rearLast,
         both: null,
       },
+      last_by_name: [],
     };
 
     it('uses last_by_axle on API level 38+ when an axle is selected', () => {
@@ -250,6 +252,7 @@ describe('serviceItemDefaults', () => {
         {
           id: 42,
           category_id: 9,
+          name: '',
           axle: 'front',
           brand: 'ATE',
           specification: 'Ceramic',
