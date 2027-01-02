@@ -93,6 +93,15 @@ const mockBikeVehicle = {
   vehicle_type: 'motorcycle',
 };
 
+const mockVanVehicle = {
+  ...mockCarVehicle,
+  id: 30,
+  make: 'Fiat',
+  model: 'Ducato',
+  nickname: 'Camper',
+  vehicle_type: 'van',
+};
+
 let mockVehicleData = mockCarVehicle;
 
 jest.mock('@/features/read/hooks', () => ({
@@ -300,6 +309,24 @@ describe('Damage Map screens', () => {
     mockVehicleData = mockBikeVehicle;
     await rerender(<VehicleDamageMapScreen />);
     expect(getByTestId('damage-map-outline-motorcycle-left')).toBeTruthy();
+
+    mockVehicleData = mockVanVehicle;
+    await rerender(<VehicleDamageMapScreen />);
+    expect(getByTestId('damage-map-outline-van-left')).toBeTruthy();
+    expect(queryByTestId('damage-map-van-sliding-door')).toBeNull();
+
+    await fireEvent.press(getByTestId('damage-map-view-right'));
+    expect(getByTestId('damage-map-outline-van-right')).toBeTruthy();
+    expect(getByTestId('damage-map-van-sliding-door')).toBeTruthy();
+
+    await fireEvent.press(getByTestId('damage-map-view-top'));
+    expect(getByTestId('damage-map-outline-van-top')).toBeTruthy();
+
+    await fireEvent.press(getByTestId('damage-map-view-front'));
+    expect(getByTestId('damage-map-outline-van-front')).toBeTruthy();
+
+    await fireEvent.press(getByTestId('damage-map-view-rear'));
+    expect(getByTestId('damage-map-outline-van-rear')).toBeTruthy();
   });
 
   it('filters marks by kind and show-fixed toggle', async () => {

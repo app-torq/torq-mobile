@@ -11,7 +11,7 @@ export type Attachment = components['schemas']['Attachment'];
 export const OUTLINE_VIEWS = ['top', 'left', 'right', 'front', 'rear'] as const;
 export type OutlineView = (typeof OUTLINE_VIEWS)[number];
 
-export type OutlineType = 'car' | 'motorcycle';
+export type OutlineType = 'car' | 'motorcycle' | 'van';
 
 export const MARK_KINDS = ['damage', 'rust', 'leak'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
@@ -37,6 +37,14 @@ const MOTORCYCLE_SIZES: Record<OutlineView, OutlineSize> = {
   rear: { width: 140, height: 240 },
 };
 
+const VAN_SIZES: Record<OutlineView, OutlineSize> = {
+  top: { width: 440, height: 200 },
+  left: { width: 440, height: 220 },
+  right: { width: 440, height: 220 },
+  front: { width: 200, height: 230 },
+  rear: { width: 200, height: 230 },
+};
+
 export function isOutlineView(value: string | null | undefined): value is OutlineView {
   return typeof value === 'string' && (OUTLINE_VIEWS as readonly string[]).includes(value);
 }
@@ -46,16 +54,23 @@ export function isMarkKind(value: string | null | undefined): value is MarkKind 
 }
 
 export function resolveOutlineType(vehicleType: string | null | undefined): OutlineType {
-  return vehicleType === 'motorcycle' ? 'motorcycle' : 'car';
+  if (vehicleType === 'motorcycle') return 'motorcycle';
+  if (vehicleType === 'van') return 'van';
+  return 'car';
 }
 
 export function outlineViewBox(
   vehicleType: string | null | undefined,
   view: OutlineView,
 ): OutlineSize {
-  return resolveOutlineType(vehicleType) === 'motorcycle'
-    ? MOTORCYCLE_SIZES[view]
-    : CAR_SIZES[view];
+  switch (resolveOutlineType(vehicleType)) {
+    case 'motorcycle':
+      return MOTORCYCLE_SIZES[view];
+    case 'van':
+      return VAN_SIZES[view];
+    default:
+      return CAR_SIZES[view];
+  }
 }
 
 export function markKindTone(kind: string): BadgeTone {

@@ -55,6 +55,7 @@ describe('damageMap helpers', () => {
 
   it('resolves outline type and viewBox dimensions', () => {
     expect(resolveOutlineType('motorcycle')).toBe('motorcycle');
+    expect(resolveOutlineType('van')).toBe('van');
     expect(resolveOutlineType('car')).toBe('car');
     expect(resolveOutlineType('tractor')).toBe('car');
     expect(resolveOutlineType(undefined)).toBe('car');
@@ -64,6 +65,11 @@ describe('damageMap helpers', () => {
     expect(outlineViewBox('motorcycle', 'top')).toEqual({ width: 400, height: 140 });
     expect(outlineViewBox('motorcycle', 'left')).toEqual({ width: 400, height: 240 });
     expect(outlineViewBox('motorcycle', 'rear')).toEqual({ width: 140, height: 240 });
+    expect(outlineViewBox('van', 'top')).toEqual({ width: 440, height: 200 });
+    expect(outlineViewBox('van', 'left')).toEqual({ width: 440, height: 220 });
+    expect(outlineViewBox('van', 'right')).toEqual({ width: 440, height: 220 });
+    expect(outlineViewBox('van', 'front')).toEqual({ width: 200, height: 230 });
+    expect(outlineViewBox('van', 'rear')).toEqual({ width: 200, height: 230 });
   });
 
   it('maps kinds to tones and colors, handling unknown values safely', () => {

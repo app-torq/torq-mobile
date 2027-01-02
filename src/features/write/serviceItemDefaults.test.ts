@@ -378,15 +378,42 @@ describe('serviceItemDefaults', () => {
       makeCategory(15, 'brake_rotors'),
       makeCategory(20, null, { custom_name: 'Old Custom', archived: true }),
       makeCategory(21, 'fork_oil', { vehicle_type: 'motorcycle' }),
+      makeCategory(22, 'v_belt', { vehicle_type: 'car' }),
     ];
 
-    it('excludes archived categories for new items and translates brake pads & rotors', () => {
+    it('excludes archived categories for new items and translates brake pads, rotors, and v_belt', () => {
       const enT = i18n.getFixedT('en');
       const options = categoryOptionsForItem(categories, null, 'car', enT);
 
       expect(options).toEqual([
         { value: 14, label: 'Brake Pads' },
         { value: 15, label: 'Brake Rotors' },
+        { value: 22, label: 'V-Belt/Serpentine Belt' },
+      ]);
+    });
+
+    it('matches car categories and null categories for vans while excluding motorcycle categories', () => {
+      const enT = i18n.getFixedT('en');
+      const deT = i18n.getFixedT('de');
+      const caT = i18n.getFixedT('ca');
+
+      expect(categoryOptionsForItem(categories, null, 'van', enT)).toEqual([
+        { value: 14, label: 'Brake Pads' },
+        { value: 15, label: 'Brake Rotors' },
+        { value: 22, label: 'V-Belt/Serpentine Belt' },
+      ]);
+      expect(categoryOptionsForItem(categories, null, 'van', deT)).toContainEqual({
+        value: 22,
+        label: 'Keilriemen/Keilrippenriemen',
+      });
+      expect(categoryOptionsForItem(categories, null, 'van', caT)).toContainEqual({
+        value: 22,
+        label: 'Corretja trapezial / poli-V',
+      });
+      expect(categoryOptionsForItem(categories, null, 'motorcycle', enT)).toEqual([
+        { value: 14, label: 'Brake Pads' },
+        { value: 15, label: 'Brake Rotors' },
+        { value: 21, label: 'fork oil' },
       ]);
     });
 
@@ -398,6 +425,7 @@ describe('serviceItemDefaults', () => {
         { value: 9, label: 'Brake Pads/Rotors' },
         { value: 14, label: 'Brake Pads' },
         { value: 15, label: 'Brake Rotors' },
+        { value: 22, label: 'V-Belt/Serpentine Belt' },
       ]);
 
       const deT = i18n.getFixedT('de');
@@ -406,6 +434,7 @@ describe('serviceItemDefaults', () => {
         { value: 9, label: 'Bremsbeläge/-scheiben' },
         { value: 14, label: 'Bremsbeläge' },
         { value: 15, label: 'Bremsscheiben' },
+        { value: 22, label: 'Keilriemen/Keilrippenriemen' },
       ]);
     });
   });
