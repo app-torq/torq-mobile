@@ -202,6 +202,16 @@ export function namedServiceItemDefaults(
   return defaults.last_by_name.filter((entry) => entry.name.trim() !== '');
 }
 
+function categoryAppliesToVehicle(
+  categoryVehicleType: string | null | undefined,
+  vehicleType: string | null | undefined,
+): boolean {
+  if (!categoryVehicleType || !vehicleType) return true;
+  if (categoryVehicleType === vehicleType) return true;
+  // API level 41 contract: car categories also apply to vans.
+  return vehicleType === 'van' && categoryVehicleType === 'car';
+}
+
 /**
  * Builds picker options for a service item's category selector.
  * Excludes archived categories for new items, while preserving an existing
@@ -218,7 +228,7 @@ export function categoryOptionsForItem(
     .filter(
       (cat) =>
         cat.id === currentCategoryId ||
-        (!cat.archived && (!cat.vehicle_type || !vehicleType || cat.vehicle_type === vehicleType)),
+        (!cat.archived && categoryAppliesToVehicle(cat.vehicle_type, vehicleType)),
     )
     .map((cat) => ({
       value: cat.id,

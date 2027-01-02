@@ -715,6 +715,7 @@
     "tires": "Tyres",
     "battery": "Battery",
     "transmission_fluid": "Transmission fluid",
+    "v_belt": "V-Belt/Serpentine Belt",
     "inspection": "Inspection"
   },
   "write": {

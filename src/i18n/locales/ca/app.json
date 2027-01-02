@@ -715,6 +715,7 @@
     "tires": "Pneumàtics",
     "battery": "Bateria",
     "transmission_fluid": "Oli de la transmissió",
+    "v_belt": "Corretja trapezial / poli-V",
     "inspection": "Inspecció"
   },
   "write": {

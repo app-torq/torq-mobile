@@ -715,6 +715,7 @@
     "tires": "Reifen",
     "battery": "Batterie",
     "transmission_fluid": "Getriebeöl",
+    "v_belt": "Keilriemen/Keilrippenriemen",
     "inspection": "Inspektion"
   },
   "write": {
